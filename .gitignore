@@ -13,3 +13,4 @@ tsconfig.tsbuildinfo
 # logs and OS files
 npm-debug.log*
 .DS_Store
+.vercel
