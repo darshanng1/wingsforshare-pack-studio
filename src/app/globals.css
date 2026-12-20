@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn-tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--wash);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-rubik);
+  --font-aero: var(--font-anton);
+  --font-aero-sans: var(--font-rubik);
+  /* the page's palette is LIVE — the colorway switcher tweens these */
+  --color-wash: var(--wash);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+}
+
+:root {
+  /* colorway "Beach" is the landing temper */
+  --wash: #efe7da;
+  --ink: #191410;
+  --soft: rgba(25, 20, 16, 0.55);
+  --accent: #e85a2a;
+  --accent-strong: #b83a12;
+  --background: var(--wash);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--accent);
+  --primary-foreground: var(--wash);
+  --secondary: rgba(25, 20, 16, 0.06);
+  --secondary-foreground: var(--ink);
+  --muted: rgba(25, 20, 16, 0.06);
+  --muted-foreground: var(--soft);
+  --accent-foreground: var(--wash);
+  --destructive: #d43b3b;
+  --border: rgba(25, 20, 16, 0.12);
+  --input: rgba(25, 20, 16, 0.18);
+  --ring: var(--accent);
+  --radius: 1rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--wash);
+  --sidebar-accent: rgba(25, 20, 16, 0.06);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: rgba(25, 20, 16, 0.12);
+  --sidebar-ring: var(--accent);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    background: var(--wash);
+    color: var(--ink);
+  }
+  html {
+    @apply font-sans;
+    background: var(--wash);
+    /* Lenis owns smooth + anchor scrolling */
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--wash);
+  }
+}
+
+.split-parent {
+  overflow: hidden;
+}
+
+/* Solid accessible tones for light text on dark sections (no alpha stacking). */
+.text-wash\/50 { color: #b0a89e; }
+.text-wash\/55 { color: #b8b0a6; }
+.text-wash\/60 { color: #c0b8ae; }
+.text-wash\/70 { color: #d0c9bf; }
+.text-wash\/75 { color: #d6cfc5; }
+.text-wash\/80 { color: #ddd6cc; }
+.text-wash\/85 { color: #e6dfd5; }
+.text-wash\/90 { color: #ece5da; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.rise {
+  animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.marquee-track {
+  animation: marquee 34s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .marquee-track {
+    animation: none;
+  }
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+}
