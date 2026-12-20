@@ -51,6 +51,7 @@ export interface PackConfig {
   secondaryHex: string;
   photoId: PhotoArtId | null;
   stage: StageId;
+  logoDataUrl: string | null;
 }
 
 export interface PackStudioHandle {
@@ -166,6 +167,26 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     const photoRef = useRef<HTMLImageElement | null>(null);
     const photoMetaRef = useRef<PhotoArtAsset | null>(null);
     const loadedPhotoIdRef = useRef<PhotoArtId | null | undefined>(undefined);
+    const logoRef = useRef<HTMLImageElement | null>(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      if (!config.logoDataUrl) {
+        logoRef.current = null;
+        apiRef.current?.apply();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled) return;
+        logoRef.current = img;
+        apiRef.current?.apply();
+      };
+      img.src = config.logoDataUrl;
+      return () => {
+        cancelled = true;
+      };
+    }, [config.logoDataUrl]);
 
     useEffect(() => {
       let cancelled = false;
@@ -337,6 +358,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
         const photoImg = cfg.photoId ? photoRef.current : null;
         const photoMeta = cfg.photoId ? photoMetaRef.current : null;
+        const logoImg = cfg.logoDataUrl ? logoRef.current : null;
 
         if (built) {
           scene.remove(built.group);
@@ -362,7 +384,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           secondaryHex: cfg.secondaryHex,
           designStyle: cfg.designStyle,
           darkTheme: stage.darkLabel,
-          uploadedImage: null,
+          uploadedImage: logoImg,
           photoImage: photoImg,
           photoMeta: photoMeta,
           fitMode: "cover",
@@ -383,7 +405,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           weightText: opts.weightText,
           industryLabel: meta.industryLabel,
           backMode: "auto",
-          uploadedBackImage: null,
+          uploadedBackImage: logoImg,
           uploadedFrontImage: photoImg,
           fitMode: "cover",
           artScale: 1,

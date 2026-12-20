@@ -33,6 +33,17 @@ import {
   PHOTO_ART_ASSETS,
   type PhotoArtId,
 } from "@/lib/pack/photoArtAssets";
+import {
+  deleteDesign,
+  getSession,
+  listDesigns,
+  saveDesign,
+  signIn,
+  signOut,
+  signUp,
+  type SavedDesign,
+  type UserRecord,
+} from "@/lib/pack/userStore";
 
 const PackStudio = dynamic(
   () => import("@/lib/pack/PackStudio").then((m) => m.PackStudio),
@@ -180,6 +191,7 @@ function initialConfig(): PackConfig {
     secondaryHex: coffee.accentHex,
     photoId: "coffee",
     stage: coffee.defaultStage,
+    logoDataUrl: null,
   };
 }
 
@@ -209,7 +221,7 @@ export function Configurator({
   const applyPreset = (id: PhotoArtId) => {
     const art = PHOTO_ART_ASSETS.find((a) => a.id === id);
     if (!art) return;
-    setConfig({
+    setConfig((prev) => ({
       templateId: art.defaultTemplateId,
       brandName: art.defaultBrand,
       subtitle: art.defaultSubtitle,
@@ -220,8 +232,38 @@ export function Configurator({
       secondaryHex: art.accentHex,
       photoId: id,
       stage: art.defaultStage,
-    });
+      logoDataUrl: prev.logoDataUrl,
+    }));
     setSpin(false);
+  };
+
+  const [session, setSession] = useState<UserRecord | null>(() => getSession());
+  const [saved, setSaved] = useState<SavedDesign[]>(() => {
+    const user = getSession();
+    return user ? listDesigns(user.email) : [];
+  });
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const saveCurrentDesign = () => {
+    if (!session) return;
+    const design = saveDesign(
+      session.email,
+      `${config.brandName || "Pack"} · ${meta.shortName}`,
+      config
+    );
+    setSaved((prev) => [design, ...prev]);
+  };
+
+  const removeSavedDesign = (id: string) => {
+    if (!session) return;
+    deleteDesign(session.email, id);
+    setSaved((prev) => prev.filter((d) => d.id !== id));
+  };
+
+  const signOutUser = () => {
+    signOut();
+    setSession(null);
   };
 
   const [seenNonce, setSeenNonce] = useState<number | null>(null);
@@ -229,7 +271,7 @@ export function Configurator({
     setSeenNonce(applyRequest.nonce);
     const preset = SHOWCASE_PRESETS.find((p) => p.id === applyRequest.id);
     if (preset) {
-      setConfig({
+      setConfig((prev) => ({
         templateId: preset.templateId,
         brandName: preset.brand,
         subtitle: preset.subtitle,
@@ -240,27 +282,14 @@ export function Configurator({
         secondaryHex: preset.secondaryHex,
         photoId: preset.photoArtId,
         stage: preset.stage,
-      });
+        logoDataUrl: prev.logoDataUrl,
+      }));
       setSpin(false);
     }
   }
 
   const choosePalette = (primary: string, secondary: string) => {
-    setConfig((prev) => {
-      const leavingPhoto = prev.photoId !== null;
-      return {
-        ...prev,
-        photoId: null,
-        accentHex: primary,
-        secondaryHex: secondary,
-        designStyle: leavingPhoto ? "bold" : prev.designStyle,
-        brandName: leavingPhoto ? "YOUR BRAND" : prev.brandName,
-        subtitle: leavingPhoto ? "Small Batch" : prev.subtitle,
-        weightText: leavingPhoto
-          ? getTemplateMeta(prev.templateId).defaultWeight
-          : prev.weightText,
-      };
-    });
+    setConfig((prev) => ({ ...prev, accentHex: primary, secondaryHex: secondary }));
     setSpin(false);
   };
 
@@ -597,15 +626,47 @@ export function Configurator({
                     const value = e.target.value;
                     setConfig((prev) => ({
                       ...prev,
-                      photoId: null,
                       accentHex: value,
-                      secondaryHex: prev.photoId ? "#f5ead4" : prev.secondaryHex,
                     }));
                   }}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
                 <Plus className="h-4 w-4" />
               </label>
+              <label
+                className="relative flex h-9 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border-2 border-white/20 bg-white/[0.06] px-3 text-[11px] font-semibold text-white/80 transition-colors hover:border-white/60 hover:text-white"
+                title="Upload your logo (PNG/JPG)"
+              >
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  aria-label="Upload brand logo"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setConfig((prev) => ({
+                        ...prev,
+                        logoDataUrl: typeof reader.result === "string" ? reader.result : null,
+                      }));
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = "";
+                  }}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+                {config.logoDataUrl ? "Logo ✓" : "Logo"}
+              </label>
+              {config.logoDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setConfig((prev) => ({ ...prev, logoDataUrl: null }))}
+                  className="h-9 rounded-full border border-white/15 px-3 text-[11px] font-semibold text-white/60 transition-colors hover:border-white/50 hover:text-white"
+                >
+                  Remove logo
+                </button>
+              )}
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -712,19 +773,169 @@ export function Configurator({
                 · {finishLabel} · {meta.shortName}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={addToBrief}
-              className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                added
-                  ? "bg-[#1f7a4d] text-white"
-                  : "bg-accent text-[#141210] hover:-translate-y-0.5 hover:bg-[#ff7442] hover:shadow-[0_14px_30px_-12px_rgba(232,90,42,0.9)]"
-              }`}
-            >
-              {added ? <Check className="h-4 w-4" /> : <Box className="h-4 w-4" />}
-              {added ? "Added to your brief" : "Add this pack to brief"}
-            </button>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={() => saveCurrentDesign()}
+                disabled={!session}
+                title={session ? "Save this design to your account" : "Sign in to save designs"}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:border-white/70 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" />
+                Save design
+              </button>
+              <button
+                type="button"
+                onClick={addToBrief}
+                className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  added
+                    ? "bg-[#1f7a4d] text-white"
+                    : "bg-accent text-[#141210] hover:-translate-y-0.5 hover:bg-[#ff7442] hover:shadow-[0_14px_30px_-12px_rgba(232,90,42,0.9)]"
+                }`}
+              >
+                {added ? <Check className="h-4 w-4" /> : <Box className="h-4 w-4" />}
+                {added ? "Added to your brief" : "Add this pack to brief"}
+              </button>
+            </div>
           </div>
+
+          <section className="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65">
+                  {session ? `Signed in as ${session.name}` : "Your saved designs"}
+                </p>
+                <p className="mt-1 text-[11px] text-white/65">
+                  {session
+                    ? "Designs save to your account and reload any time on this device."
+                    : "Create a free account below to save designs and reload them later."}
+                </p>
+              </div>
+              {session ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    signOutUser();
+                    setSaved([]);
+                  }}
+                  className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/75 hover:border-white/60 hover:text-white"
+                >
+                  Sign out
+                </button>
+              ) : null}
+            </div>
+
+            {session ? (
+              saved.length > 0 ? (
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {saved.map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{d.name}</p>
+                        <p className="text-[11px] text-white/60">
+                          {new Date(d.savedAt).toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfig(d.config)}
+                          className="rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:border-white/70 hover:text-white"
+                        >
+                          Load
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSavedDesign(d.id)}
+                          className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-white/55 hover:border-red-400/60 hover:text-red-300"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-[11px] text-white/55">
+                  Nothing saved yet — design a pack and press “Save design”.
+                </p>
+              )
+            ) : (
+              <form
+                className="mt-4 grid gap-2.5 sm:grid-cols-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const data = new FormData(form);
+                  const email = String(data.get("email") ?? "").trim();
+                  const name = String(data.get("name") ?? "").trim();
+                  const password = String(data.get("password") ?? "");
+                  const mode = String(data.get("mode") ?? "signin");
+                  try {
+                    const user =
+                      mode === "signup"
+                        ? signUp(email, name || email.split("@")[0], password)
+                        : signIn(email, password);
+                    setSession(user);
+                    setSaved(listDesigns(user.email));
+                  } catch (err) {
+                    setAuthError(err instanceof Error ? err.message : "Sign-in failed.");
+                  }
+                }}
+              >
+                <input type="hidden" name="mode" value={authMode} />
+                {authMode === "signup" && (
+                  <input
+                    name="name"
+                    placeholder="Your name"
+                    autoComplete="name"
+                    className="rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2.5 text-sm text-white placeholder:text-white/40"
+                  />
+                )}
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  placeholder="Email"
+                  autoComplete="email"
+                  className="rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2.5 text-sm text-white placeholder:text-white/40"
+                />
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Password (6+ characters)"
+                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                  className="rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2.5 text-sm text-white placeholder:text-white/40"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-[#141210] hover:bg-[#ff7442]"
+                >
+                  {authMode === "signup" ? "Create account" : "Sign in"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(authMode === "signup" ? "signin" : "signup");
+                    setAuthError(null);
+                  }}
+                  className="text-[11px] font-semibold text-white/65 underline hover:text-white sm:col-span-2"
+                >
+                  {authMode === "signup"
+                    ? "Already have an account? Sign in"
+                    : "New here? Create a free account"}
+                </button>
+                {authError && (
+                  <p className="text-[11px] text-red-300 sm:col-span-2">{authError}</p>
+                )}
+              </form>
+            )}
+          </section>
         </div>
       </div>
     </div>

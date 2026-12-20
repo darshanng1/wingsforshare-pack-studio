@@ -48,6 +48,7 @@ function configFor(id: PhotoArtId): PackConfig {
     secondaryHex: art.accentHex,
     photoId: art.id,
     stage: art.defaultStage,
+    logoDataUrl: null,
   };
 }
 

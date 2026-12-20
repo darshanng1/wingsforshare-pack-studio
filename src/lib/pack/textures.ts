@@ -78,6 +78,31 @@ function configureSharpTexture(
   return texture;
 }
 
+function drawLogoBadge(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  width: number,
+  height: number
+) {
+  const badge = Math.round(Math.min(width, height) * 0.18);
+  const pad = Math.round(Math.min(width, height) * 0.06);
+  const x = width - pad - badge;
+  const y = height - pad - badge;
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(x, y, badge, badge, badge * 0.18);
+  ctx.fill();
+  const ratio = Math.min(
+    (badge * 0.78) / img.width,
+    (badge * 0.78) / img.height
+  );
+  const w = img.width * ratio;
+  const h = img.height * ratio;
+  ctx.drawImage(img, x + (badge - w) / 2, y + (badge - h) / 2, w, h);
+  ctx.restore();
+}
+
 function drawArtworkFitted(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -455,8 +480,11 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         opts.artScale ?? 1,
         opts.accentHex
       );
+      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
+      return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, false);
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     } else {
       const style: LabelDesignStyle =
         opts.designStyle || (opts.darkTheme ? "luxe" : "swiss");
@@ -844,6 +872,8 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.font = `600 28px "IBM Plex Mono", monospace`;
         ctx.fillText(`PREMIUM QUALITY  ·  NET ${wt.toUpperCase()}`, width / 2, height - 134);
       }
+
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     }
 
     if (opts.showSafeZones) {
@@ -879,8 +909,11 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         opts.artScale ?? 1,
         opts.accentHex
       );
+      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
+      return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, true);
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     } else {
       const style: LabelDesignStyle =
         opts.designStyle || (opts.darkTheme ? "luxe" : "swiss");
@@ -1351,6 +1384,8 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.arc(vegX + 42, vegY + 42, 23, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     }
 
     if (opts.showSafeZones) {
@@ -1422,7 +1457,7 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
 
     const mode = opts.backMode || (opts.uploadedBackImage ? "custom" : "auto");
 
-    if (opts.uploadedBackImage && (mode === "custom" || mode === "auto")) {
+    if (opts.uploadedBackImage && mode === "custom") {
       drawArtworkFitted(
         ctx,
         opts.uploadedBackImage,
