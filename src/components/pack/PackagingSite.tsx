@@ -675,14 +675,16 @@ export function PackagingSite() {
                         : "border border-ink/10 bg-white"
                     }`}
                   >
-                    {featured && (
-                      <span className="absolute right-6 top-6 rounded-full bg-accent px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-ink">
-                        Most popular
-                      </span>
-                    )}
-                    <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${featured ? "text-accent" : "text-ink/55"}`}>
-                      {s.turnaround}
-                    </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${featured ? "text-accent" : "text-ink/55"}`}>
+                        {s.turnaround}
+                      </p>
+                      {featured && (
+                        <span className="-mt-1 shrink-0 rounded-full bg-accent px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-ink">
+                          Most popular
+                        </span>
+                      )}
+                    </div>
                     <h3 className="mt-4 max-w-[13ch] font-aero text-3xl uppercase leading-[0.95]">
                       {s.name}
                     </h3>

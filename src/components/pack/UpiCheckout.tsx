@@ -148,9 +148,8 @@ export function UpiCheckout({
 
   return (
     <div className="fixed inset-0 z-[60]">
-      <button
-        type="button"
-        aria-label="Close UPI payment"
+      <div
+        aria-hidden="true"
         onClick={onClose}
         className="absolute inset-0 bg-ink/55 backdrop-blur-sm"
       />
