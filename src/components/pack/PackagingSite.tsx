@@ -152,7 +152,7 @@ const STEPS = [
 function scrollToId(id: string) {
   if (typeof window === "undefined") return;
   if (window.__lenis) {
-    window.__lenis.scrollTo(`#${id}`);
+    window.__lenis.scrollTo(`#${id}`, { duration: 0.45, force: true });
   } else {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
@@ -293,14 +293,16 @@ export function PackagingSite() {
   return (
     <div ref={rootRef} className="relative min-h-screen overflow-x-clip bg-wash font-aero-sans text-ink">
       {/* ---------------- nav ---------------- */}
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-wash/85 backdrop-blur-xl">
+      <header className="relative z-40 border-b border-ink/10 bg-wash">
         <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5" aria-label="WingsForShare home">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-wash">
               <WingsMark className="h-6 w-6" />
             </span>
-            <span className="font-aero text-xl leading-none tracking-wide sm:text-2xl">
-              WINGS<span className="text-accent-strong">FOR</span>SHARE
+            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
+              <span>WINGS</span>
+              <span className="text-accent-strong">FOR</span>
+              <span>SHARE</span>
             </span>
           </a>
 
@@ -913,8 +915,10 @@ export function PackagingSite() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-wash text-ink">
                   <WingsMark className="h-6 w-6" />
                 </span>
-                <span className="font-aero text-2xl leading-none tracking-wide">
-                  WINGS<span className="text-accent">FOR</span>SHARE
+                <span className="inline-flex items-baseline gap-[0.02em] font-aero text-2xl leading-none tracking-wide">
+                  <span>WINGS</span>
+                  <span className="text-accent">FOR</span>
+                  <span>SHARE</span>
                 </span>
               </a>
               <p className="mt-4 max-w-[38ch] text-sm leading-relaxed text-wash/60">
@@ -968,8 +972,10 @@ export function PackagingSite() {
             className="absolute right-0 top-0 flex h-full w-[84%] max-w-sm flex-col bg-wash p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <span className="font-aero text-2xl tracking-wide">
-                WINGS<span className="text-accent-strong">FOR</span>SHARE
+              <span className="inline-flex items-baseline gap-[0.02em] font-aero text-2xl tracking-wide">
+                <span>WINGS</span>
+                <span className="text-accent-strong">FOR</span>
+                <span>SHARE</span>
               </span>
               <button
                 type="button"

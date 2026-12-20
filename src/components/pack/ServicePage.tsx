@@ -81,6 +81,7 @@ function Logo({ className = "h-6 w-6" }: { className?: string }) {
 
 export function ServicePage() {
   const [checkoutItems, setCheckoutItems] = useState<UpiOrderItem[] | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const payForService = (s: ServicePackage) => {
     setCheckoutItems([
@@ -95,7 +96,7 @@ export function ServicePage() {
 
   return (
     <div id="top" className="min-h-screen bg-wash font-aero-sans text-ink">
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-wash/85 backdrop-blur-md">
+      <header className="relative z-40 border-b border-ink/10 bg-wash">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
           <a
             href={MERCHANT.website}
@@ -105,8 +106,10 @@ export function ServicePage() {
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-wash">
               <Logo className="h-5 w-5" />
             </span>
-            <span className="font-aero text-xl leading-none tracking-wide sm:text-2xl">
-              WINGS<span className="text-accent-strong">FOR</span>SHARE
+            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
+              <span>WINGS</span>
+              <span className="text-accent-strong">FOR</span>
+              <span>SHARE</span>
             </span>
           </a>
           <nav className="hidden items-center gap-6 text-sm font-medium text-ink/70 md:flex" aria-label="Page">
@@ -442,22 +445,38 @@ export function ServicePage() {
               </p>
             </div>
             <div className="divide-y divide-ink/10 border-y border-ink/10">
-              {SERVICE_FAQ.map((item) => (
-                <details key={item.q} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold marker:content-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                    {item.q}
-                    <span
-                      aria-hidden="true"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/15 text-lg leading-none transition-transform group-open:rotate-45"
+              {SERVICE_FAQ.map((item, i) => {
+                const isOpen = openFaq === i;
+                return (
+                  <div key={item.q} className="py-5">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-answer-${i}`}
+                      onClick={() => setOpenFaq(isOpen ? null : i)}
+                      className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 max-w-[68ch] text-sm leading-relaxed text-ink/70">
-                    {item.a}
-                  </p>
-                </details>
-              ))}
+                      {item.q}
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/15 text-lg leading-none transition-transform ${
+                          isOpen ? "rotate-45" : ""
+                        }`}
+                      >
+                        +
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p
+                        id={`faq-answer-${i}`}
+                        className="mt-3 max-w-[68ch] text-sm leading-relaxed text-ink/70"
+                      >
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -535,8 +554,10 @@ export function ServicePage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-wash text-ink">
               <Logo className="h-6 w-6" />
             </span>
-            <span className="font-aero text-2xl leading-none tracking-wide">
-              WINGS<span className="text-accent">FOR</span>SHARE
+            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-2xl leading-none tracking-wide">
+              <span>WINGS</span>
+              <span className="text-accent">FOR</span>
+              <span>SHARE</span>
             </span>
           </a>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-wash/80">

@@ -20,7 +20,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
-    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, anchors: true });
+    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
     window.__lenis = lenis;
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -28,7 +28,23 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     gsap.ticker.add(raf);
     gsap.ticker.lagSmoothing(0);
 
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const anchor = (e.target as Element | null)?.closest?.('a[href^="#"]');
+      const href = anchor?.getAttribute("href");
+      if (!href || href.length < 2) return;
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      lenis.scrollTo(target, { duration: 0.45, force: true });
+      history.replaceState(null, "", href);
+    };
+    document.addEventListener("click", onClick);
+
     return () => {
+      document.removeEventListener("click", onClick);
       gsap.ticker.remove(raf);
       lenis.destroy();
       delete window.__lenis;
