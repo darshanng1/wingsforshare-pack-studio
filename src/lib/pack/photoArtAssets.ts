@@ -1,13 +1,13 @@
 import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 
-const coffeeArtUrl = "/art/coffee_pack_art_1797698876247.jpg";
-const cacaoArtUrl = "/art/cacao_bar_art_1797698876755.jpg";
-const maltArtUrl = "/art/malt_tin_art_1797698876746.jpg";
-const mintArtUrl = "/art/mint_tube_art_1797698876066.jpg";
-const tonicArtUrl = "/art/tonic_can_art_1797698875148.jpg";
-const serumArtUrl = "/art/serum_noir_art_1797698900498.jpg";
-const spiceArtUrl = "/art/spice_pack_art_1797698900694.jpg";
-const honeyArtUrl = "/art/honey_jar_art_1797698902686.jpg";
+const coffeeArtUrl = "/art/coffee_pack_art_1797698876247.webp";
+const cacaoArtUrl = "/art/cacao_bar_art_1797698876755.webp";
+const maltArtUrl = "/art/malt_tin_art_1797698876746.webp";
+const mintArtUrl = "/art/mint_tube_art_1797698876066.webp";
+const tonicArtUrl = "/art/tonic_can_art_1797698875148.webp";
+const serumArtUrl = "/art/serum_noir_art_1797698900498.webp";
+const spiceArtUrl = "/art/spice_pack_art_1797698900694.webp";
+const honeyArtUrl = "/art/honey_jar_art_1797698902686.webp";
 
 export type PhotoArtId =
   | "coffee"

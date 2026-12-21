@@ -345,6 +345,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       let backTexture: THREE.CanvasTexture | null = null;
 
       let dirty = true;
+      let builtOnce = false;
       let visible = true;
       let disposed = false;
       let transitionActive = false;
@@ -485,6 +486,11 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         built = nextBuilt;
         scene.add(built.group);
 
+        if (!builtOnce) {
+          builtOnce = true;
+          setReady(true);
+        }
+
         if (labelTexture) labelTexture.dispose();
         if (backTexture) backTexture.dispose();
         labelTexture = newLabel;
@@ -547,7 +553,6 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
       apiRef.current = { apply, goToPreset, exportPng };
       apply();
-      setReady(true);
 
       const onControlChange = () => {
         dirty = true;

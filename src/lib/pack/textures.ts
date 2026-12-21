@@ -103,6 +103,31 @@ function drawLogoBadge(
   ctx.restore();
 }
 
+/**
+ * Draws the uploaded brand logo as a compact lockup (never as label artwork).
+ * `x` is the left edge when align="left", or the centre when align="center";
+ * `y` is the vertical centre.
+ */
+function drawLogoLockup(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  maxW: number,
+  maxH: number,
+  align: "left" | "center"
+) {
+  const safeW = Math.max(1, img.width);
+  const safeH = Math.max(1, img.height);
+  const ratio = Math.min(maxW / safeW, maxH / safeH);
+  const w = Math.max(1, safeW * ratio);
+  const h = Math.max(1, safeH * ratio);
+  const dx = align === "center" ? x - w / 2 : x;
+  ctx.save();
+  ctx.drawImage(img, dx, y - h / 2, w, h);
+  ctx.restore();
+}
+
 function drawArtworkFitted(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -234,6 +259,7 @@ function drawPhotoRetailLabel(
   opts: LabelOptions,
   isPortrait: boolean
 ) {
+  const accent = (opts.accentHex || meta.accentHex).toUpperCase();
   // Full-bleed edge-to-edge macro photo
   drawArtworkFitted(ctx, img, width, height, "cover", 1, meta.primaryHex);
 
@@ -283,16 +309,27 @@ function drawPhotoRetailLabel(
 
     const baseY = isPortrait ? 286 : 196;
 
-    // Fine top gold/accent hairline rule + eyebrow
-    ctx.fillStyle = meta.accentHex;
-    ctx.fillRect(padX, baseY - 54, isPortrait ? 116 : 84, isPortrait ? 6 : 5);
-
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = meta.mutedInkHex;
     const eyeSize = isPortrait ? 28 : 20;
-    ctx.font = `600 ${eyeSize}px "IBM Plex Mono", monospace`;
-    ctx.fillText(meta.eyebrow, padX, baseY, maxTextW);
+    if (opts.uploadedImage) {
+      drawLogoLockup(
+        ctx,
+        opts.uploadedImage,
+        padX,
+        baseY - (isPortrait ? 26 : 16),
+        Math.min(maxTextW * 0.62, isPortrait ? 360 : 280),
+        isPortrait ? 86 : 56,
+        "left"
+      );
+    } else {
+      // Fine top gold/accent hairline rule + eyebrow
+      ctx.fillStyle = accent;
+      ctx.fillRect(padX, baseY - 54, isPortrait ? 116 : 84, isPortrait ? 6 : 5);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = meta.mutedInkHex;
+      ctx.font = `600 ${eyeSize}px "IBM Plex Mono", monospace`;
+      ctx.fillText(meta.eyebrow, padX, baseY, maxTextW);
+    }
 
     // Crisp brand title auto-scaled to fit cleanly within safe zone
     ctx.fillStyle = meta.inkHex;
@@ -317,7 +354,7 @@ function drawPhotoRetailLabel(
     const afterTitleY = titleStartY + lines.length * (size * 1.04) + (isPortrait ? 16 : 10);
 
     // Thin accent divider
-    ctx.fillStyle = meta.accentHex;
+    ctx.fillStyle = accent;
     ctx.fillRect(padX, afterTitleY, isPortrait ? 148 : 112, isPortrait ? 5 : 4);
 
     // Subtitle
@@ -331,7 +368,7 @@ function drawPhotoRetailLabel(
     // Bottom real retail spec row (measured to prevent overlap)
     const bottomY = isPortrait ? height - 150 : height - 108;
     const wtLabel = `NET ${wt}`;
-    ctx.fillStyle = meta.accentHex;
+    ctx.fillStyle = accent;
     ctx.font = `700 ${isPortrait ? 34 : 24}px "IBM Plex Mono", monospace`;
     ctx.fillText(wtLabel, padX, bottomY);
     const wtWidth = ctx.measureText(wtLabel).width;
@@ -372,7 +409,7 @@ function drawPhotoRetailLabel(
 
     // Subtle luxury top framing border (hairline foil frame)
     if (!isDarkInk && isPortrait) {
-      ctx.strokeStyle = `${meta.accentHex}88`;
+      ctx.strokeStyle = `${accent}88`;
       ctx.lineWidth = 3;
       ctx.strokeRect(64, 64, width - 128, height - 128);
     }
@@ -381,11 +418,23 @@ function drawPhotoRetailLabel(
     const eyeY = isPortrait ? 196 : 108;
     const maxCenterW = isPortrait ? width - 220 : width - 560;
 
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = meta.accentHex;
-    ctx.font = `600 ${isPortrait ? 28 : 20}px "IBM Plex Mono", monospace`;
-    ctx.fillText(meta.eyebrow, cx, eyeY, maxCenterW);
+    if (opts.uploadedImage) {
+      drawLogoLockup(
+        ctx,
+        opts.uploadedImage,
+        cx,
+        isPortrait ? 128 : 72,
+        Math.min(maxCenterW * 0.62, isPortrait ? 420 : 320),
+        isPortrait ? 100 : 54,
+        "center"
+      );
+    } else {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = accent;
+      ctx.font = `600 ${isPortrait ? 28 : 20}px "IBM Plex Mono", monospace`;
+      ctx.fillText(meta.eyebrow, cx, eyeY, maxCenterW);
+    }
 
     ctx.fillStyle = meta.inkHex;
     let size = isPortrait
@@ -409,7 +458,7 @@ function drawPhotoRetailLabel(
     const afterTitleY = titleStartY + lines.length * (size * 1.03) + (isPortrait ? 10 : 4);
 
     // Symmetrical accent hairlines
-    ctx.fillStyle = meta.accentHex;
+    ctx.fillStyle = accent;
     const ruleW = isPortrait ? 120 : 84;
     ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
     ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
@@ -446,7 +495,7 @@ function drawPhotoRetailLabel(
     ctx.fillStyle = isDarkInk ? "rgba(15,76,73,0.1)" : "rgba(0,0,0,0.32)";
     drawRoundedRect(ctx, cx - pillW / 2, specY - pillH / 2, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = isDarkInk ? "rgba(15,76,73,0.28)" : `${meta.accentHex}99`;
+    ctx.strokeStyle = isDarkInk ? "rgba(15,76,73,0.28)" : `${accent}99`;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -470,21 +519,8 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    if (opts.uploadedImage) {
-      drawArtworkFitted(
-        ctx,
-        opts.uploadedImage,
-        width,
-        height,
-        opts.fitMode || "cover",
-        opts.artScale ?? 1,
-        opts.accentHex
-      );
-      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
-      return configureSharpTexture(canvas, opts.maxAnisotropy);
-    } else if (opts.photoImage && opts.photoMeta) {
+    if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, false);
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     } else {
       const style: LabelDesignStyle =
         opts.designStyle || (opts.darkTheme ? "luxe" : "swiss");
@@ -899,21 +935,8 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    if (opts.uploadedImage) {
-      drawArtworkFitted(
-        ctx,
-        opts.uploadedImage,
-        width,
-        height,
-        opts.fitMode || "cover",
-        opts.artScale ?? 1,
-        opts.accentHex
-      );
-      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
-      return configureSharpTexture(canvas, opts.maxAnisotropy);
-    } else if (opts.photoImage && opts.photoMeta) {
+    if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, true);
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
     } else {
       const style: LabelDesignStyle =
         opts.designStyle || (opts.darkTheme ? "luxe" : "swiss");

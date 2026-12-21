@@ -30,7 +30,12 @@ import {
   DESIGN_STYLES,
   SHOWCASE_PRESETS,
   STUDIO_PALETTES,
+  type LabelDesignStyle,
 } from "@/lib/pack/designThemes";
+import {
+  PHOTO_ART_ASSETS,
+  type PhotoArtId,
+} from "@/lib/pack/photoArtAssets";
 import { getSession, signIn, signOut, signUp, type UserRecord } from "@/lib/pack/userStore";
 import {
   createRequest,
@@ -120,6 +125,17 @@ const PRESET_LABELS: Record<CameraPresetId, string> = {
   top: "Top",
 };
 
+const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  coffee: "editorial",
+  cacao: "heritage",
+  malt: "bold",
+  mint: "minimal",
+  tonic: "colorblock",
+  serum: "luxe",
+  spice: "heritage",
+  honey: "editorial",
+};
+
 const INPUT =
   "w-full rounded-xl border border-ink/15 bg-wash px-3.5 py-2.5 text-sm font-medium text-ink outline-none transition-colors placeholder:text-ink/30 focus:border-accent focus:ring-2 focus:ring-accent/20";
 const LABEL =
@@ -201,9 +217,7 @@ export function PortalApp() {
     const user = getSession();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSession(user);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (user) setRequests(listRequests(user.email));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
 
@@ -278,6 +292,22 @@ export function PortalApp() {
     setDraft((d) =>
       d ? { ...d, config: { ...d.config, ...presetConfig(templateId) } } : d,
     );
+
+  const pickArtwork = (photoId: PhotoArtId | null) => {
+    if (!photoId) {
+      patchConfig({ photoId: null });
+      return;
+    }
+    const art = PHOTO_ART_ASSETS.find((a) => a.id === photoId);
+    if (!art) return;
+    patchConfig({
+      photoId,
+      designStyle: PHOTO_STYLES[photoId],
+      finishId: art.defaultFinish,
+      accentHex: art.primaryHex,
+      secondaryHex: art.accentHex,
+    });
+  };
 
   const persist = (status?: PortalStatus): PortalRequest | null => {
     if (!session || !draft) return null;
@@ -746,8 +776,44 @@ export function PortalApp() {
               <section className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
                 <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em]">
                   <span className="mr-2 font-mono text-[11px] text-accent-strong">04</span>
-                  Colour, layout &amp; finish
+                  Artwork, colour &amp; finish
                 </h2>
+
+                <p className={`${LABEL} mt-4`}>Label artwork</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => pickArtwork(null)}
+                    aria-pressed={draft.config.photoId === null}
+                    className={`rounded-2xl border px-3 py-2 text-left text-[12px] font-semibold leading-tight transition-colors ${
+                      draft.config.photoId === null
+                        ? "border-ink bg-ink text-wash"
+                        : "border-ink/10 bg-wash hover:border-ink/30"
+                    }`}
+                  >
+                    Graphic label
+                    <span className="block text-[10px] font-normal opacity-70">No photo · layout style</span>
+                  </button>
+                  {PHOTO_ART_ASSETS.map((a) => {
+                    const active = draft.config.photoId === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => pickArtwork(a.id)}
+                        aria-pressed={active}
+                        className={`rounded-2xl border px-3 py-2 text-left text-[12px] font-semibold leading-tight transition-colors ${
+                          active
+                            ? "border-ink bg-ink text-wash"
+                            : "border-ink/10 bg-wash hover:border-ink/30"
+                        }`}
+                      >
+                        {a.label}
+                        <span className="block text-[10px] font-normal opacity-70">Photo artwork</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <p className={`${LABEL} mt-4`}>Palette</p>
                 <div className="flex flex-wrap gap-2">
@@ -778,7 +844,9 @@ export function PortalApp() {
                   })}
                 </div>
 
-                <p className={`${LABEL} mt-5`}>Label layout</p>
+                <p className={`${LABEL} mt-5`}>
+                  Label layout <span className="font-normal normal-case tracking-normal text-ink/40">(used with graphic labels)</span>
+                </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {DESIGN_STYLES.map((s) => {
                     const active = draft.config.designStyle === s.id;
@@ -820,6 +888,9 @@ export function PortalApp() {
                 </div>
 
                 <p className={`${LABEL} mt-5`}>Your logo (optional)</p>
+                <p className="mb-3 text-[11px] leading-snug text-ink/50">
+                  PNG with a transparent background works best. Your logo is placed at the top of the label — it never covers the artwork.
+                </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-dashed border-ink/30 px-4 text-sm font-semibold transition-colors hover:border-ink/60">
                     <Upload className="h-4 w-4" />
@@ -895,7 +966,7 @@ export function PortalApp() {
             </div>
 
             {/* ------------- 3D column ------------- */}
-            <aside className="lg:sticky lg:top-24 lg:h-fit">
+            <aside className="order-first lg:order-none lg:sticky lg:top-24 lg:h-fit">
               <div className="overflow-hidden rounded-3xl border border-ink/10 bg-ink text-wash shadow-xl">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-wash/60">
