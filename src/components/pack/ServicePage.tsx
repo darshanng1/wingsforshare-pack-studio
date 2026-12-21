@@ -14,6 +14,7 @@ import {
   QrCode,
 } from "lucide-react";
 import { UpiCheckout } from "./UpiCheckout";
+import { BrandLogo } from "@/components/brandlogo";
 import {
   MERCHANT,
   PACK_FORMAT_NAMES,
@@ -103,14 +104,7 @@ export function ServicePage() {
             className="flex items-center gap-2.5"
             aria-label="WingsForShare home"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-wash">
-              <Logo className="h-5 w-5" />
-            </span>
-            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
-              <span>WINGS</span>
-              <span className="text-accent-strong">FOR</span>
-              <span>SHARE</span>
-            </span>
+            <BrandLogo />
           </a>
           <nav className="hidden items-center gap-6 text-sm font-medium text-ink/70 md:flex" aria-label="Page">
             <a href="#packages" className="transition-colors hover:text-ink">

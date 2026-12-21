@@ -31,6 +31,7 @@ import {
   type ServicePackage,
   type UpiOrderItem,
 } from "@/lib/pack/services";
+import { BrandLogo } from "@/components/brandlogo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -297,14 +298,7 @@ export function PackagingSite() {
       <header className="relative z-40 border-b border-ink/10 bg-wash">
         <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5" aria-label="WingsForShare home">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-wash">
-              <WingsMark className="h-6 w-6" />
-            </span>
-            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
-              <span>WINGS</span>
-              <span className="text-accent-strong">FOR</span>
-              <span>SHARE</span>
-            </span>
+            <BrandLogo />
           </a>
 
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
@@ -566,7 +560,10 @@ export function PackagingSite() {
               </div>
               <p className="max-w-[40ch] text-[15px] leading-relaxed text-ink/70 sm:text-base">
                 Every preset below is a live pack in the studio above. Tap one, swap the
-                name and colours, and it becomes yours.
+                name and colours, and it becomes yours.{" "}
+                <Link href="/portal" className="font-semibold text-accent-strong underline underline-offset-4">
+                  Browse all 28 designs in the client portal →
+                </Link>
               </p>
             </div>
 
@@ -951,6 +948,14 @@ export function PackagingSite() {
               <Link href="/portal" className="text-accent transition-colors hover:text-wash">
                 Client portal
               </Link>
+              <a
+                href="https://www.wingsforshare.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent transition-colors hover:text-wash"
+              >
+                wingsforshare.com ↗
+              </a>
               <a
                 href={`tel:${MERCHANT.phoneTel}`}
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-wash"

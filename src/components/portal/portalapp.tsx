@@ -42,6 +42,7 @@ import {
   DESIGN_LIBRARY,
   type PackDesignPreset,
 } from "@/lib/pack/designlibrary";
+import { BrandLogo } from "@/components/brandlogo";
 import { getSession, signIn, signOut, signUp, type UserRecord } from "@/lib/pack/userStore";
 import {
   createRequest,
@@ -188,16 +189,6 @@ function formatDate(ts: number) {
     month: "short",
     year: "numeric",
   });
-}
-
-function Logo() {
-  return (
-    <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
-      <span>WINGS</span>
-      <span className="text-accent-strong">FOR</span>
-      <span>SHARE</span>
-    </span>
-  );
 }
 
 export function PortalApp() {
@@ -486,10 +477,7 @@ export function PortalApp() {
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-wash/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5" aria-label="WingsForShare 3D studio">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-wash font-aero text-lg">
-              W
-            </span>
-            <Logo />
+            <BrandLogo />
             <span className="ml-1 hidden rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60 md:inline">
               Client portal
             </span>
@@ -507,6 +495,14 @@ export function PortalApp() {
             <Link href="/portal" className="text-ink">
               Client portal
             </Link>
+            <a
+              href="https://www.wingsforshare.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              wingsforshare.com ↗
+            </a>
           </nav>
           <div className="flex items-center gap-2">
             {session && (

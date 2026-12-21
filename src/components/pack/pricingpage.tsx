@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
+import { BrandLogo } from "@/components/brandlogo";
 
 const USD_INR = 88;
 
@@ -107,14 +108,7 @@ export function PricingPage() {
       <header className="border-b border-ink/10">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5" aria-label="WingsForShare 3D studio">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-wash font-aero text-lg">
-              W
-            </span>
-            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-xl leading-none tracking-wide sm:text-2xl">
-              <span>WINGS</span>
-              <span className="text-accent-strong">FOR</span>
-              <span>SHARE</span>
-            </span>
+            <BrandLogo />
           </Link>
           <nav className="flex items-center gap-5 text-sm font-medium text-ink/60" aria-label="Pricing page">
             <Link href="/" className="transition-colors hover:text-ink">
@@ -126,6 +120,14 @@ export function PricingPage() {
             <Link href="/pricing" className="font-semibold text-ink">
               Pricing
             </Link>
+            <a
+              href="https://www.wingsforshare.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              wingsforshare.com ↗
+            </a>
           </nav>
         </div>
       </header>
