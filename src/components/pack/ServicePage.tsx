@@ -122,6 +122,9 @@ export function ServicePage() {
             <a href="#faq" className="transition-colors hover:text-ink">
               FAQ
             </a>
+            <Link href="/portal" className="font-semibold text-accent-strong transition-colors hover:text-ink">
+              Client portal
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <a
@@ -566,6 +569,9 @@ export function ServicePage() {
             </a>
             <Link href="/" className="transition-colors hover:text-wash">
               3D Studio
+            </Link>
+            <Link href="/portal" className="transition-colors hover:text-wash">
+              Client portal
             </Link>
             <a href="#packages" className="transition-colors hover:text-wash">
               Packages

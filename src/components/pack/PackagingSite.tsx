@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -322,6 +323,12 @@ export function PackagingSite() {
             >
               Service page
             </a>
+            <Link
+              href="/portal"
+              className="text-sm font-semibold text-ink underline-offset-4 transition-colors hover:underline"
+            >
+              Client portal
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -941,6 +948,9 @@ export function PackagingSite() {
               >
                 Service page
               </a>
+              <Link href="/portal" className="text-accent transition-colors hover:text-wash">
+                Client portal
+              </Link>
               <a
                 href={`tel:${MERCHANT.phoneTel}`}
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-wash"
@@ -1014,6 +1024,14 @@ export function PackagingSite() {
                 Service page
                 <ArrowUpRight className="h-5 w-5 text-accent" />
               </a>
+              <Link
+                href="/portal"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-between border-b border-ink/10 py-4 font-aero text-3xl uppercase"
+              >
+                Client portal
+                <ArrowUpRight className="h-5 w-5 text-accent" />
+              </Link>
             </nav>
             <a
               href="#studio"
