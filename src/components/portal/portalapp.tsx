@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Check,
   Download,
+  FileDown,
   LogOut,
   Plus,
   RotateCw,
@@ -36,6 +37,7 @@ import {
   PHOTO_ART_ASSETS,
   type PhotoArtId,
 } from "@/lib/pack/photoArtAssets";
+import { buildDielineSvg, dielineFileName } from "@/lib/pack/dieline";
 import { getSession, signIn, signOut, signUp, type UserRecord } from "@/lib/pack/userStore";
 import {
   createRequest,
@@ -283,14 +285,19 @@ export function PortalApp() {
       return {
         ...d,
         category,
-        config: { ...d.config, ...presetConfig(nextTemplate) },
+        config: { ...d.config, ...presetConfig(nextTemplate), dimensions: null },
       };
     });
   };
 
   const pickTemplate = (templateId: TemplateId) =>
     setDraft((d) =>
-      d ? { ...d, config: { ...d.config, ...presetConfig(templateId) } } : d,
+      d
+        ? {
+            ...d,
+            config: { ...d.config, ...presetConfig(templateId), dimensions: null },
+          }
+        : d,
     );
 
   const pickArtwork = (photoId: PhotoArtId | null) => {
@@ -392,6 +399,38 @@ export function PortalApp() {
     const reader = new FileReader();
     reader.onload = () => patchConfig({ logoDataUrl: String(reader.result) });
     reader.readAsDataURL(file);
+  };
+
+  const onArtworkFile = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      setEditorError("Artwork file is over 6 MB — export a smaller PNG or JPG.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => patchConfig({ artworkDataUrl: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
+
+  const downloadDieline = () => {
+    if (!draft) return;
+    const m = getTemplateMeta(draft.config.templateId);
+    const dims = draft.config.dimensions ?? {
+      widthMm: m.widthMm,
+      heightMm: m.heightMm,
+      depthMm: m.depthMm,
+    };
+    const svg = buildDielineSvg(draft.config.templateId, dims);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = dielineFileName(draft.config.templateId, dims);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setFlash("Dieline SVG downloaded.");
   };
 
   const meta = useMemo(
@@ -714,6 +753,64 @@ export function PortalApp() {
                       );
                     })}
                 </div>
+
+                <div className="mt-4 border-t border-ink/10 pt-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/55">
+                      Size (mm)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => patchConfig({ dimensions: null })}
+                      className="text-[11px] font-semibold text-ink/55 underline underline-offset-2 hover:text-ink"
+                    >
+                      Reset to standard
+                    </button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ["widthMm", "Width"],
+                        ["heightMm", "Height"],
+                        ["depthMm", "Depth"],
+                      ] as const
+                    ).map(([key, labelText]) => (
+                      <div key={key}>
+                        <label
+                          htmlFor={`dim-${key}`}
+                          className="mb-1 block text-[10px] uppercase tracking-wide text-ink/50"
+                        >
+                          {labelText}
+                        </label>
+                        <input
+                          id={`dim-${key}`}
+                          type="number"
+                          min={10}
+                          max={600}
+                          className={INPUT}
+                          value={draft.config.dimensions?.[key] ?? meta?.[key] ?? 0}
+                          onChange={(e) => {
+                            const fallback = meta ?? {
+                              widthMm: 160,
+                              heightMm: 230,
+                              depthMm: 80,
+                            };
+                            const base = draft.config.dimensions ?? {
+                              widthMm: fallback.widthMm,
+                              heightMm: fallback.heightMm,
+                              depthMm: fallback.depthMm,
+                            };
+                            const next = Math.max(
+                              10,
+                              Math.min(600, Number(e.target.value) || base[key]),
+                            );
+                            patchConfig({ dimensions: { ...base, [key]: next } });
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </section>
 
               <section className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
@@ -920,6 +1017,67 @@ export function PortalApp() {
                     </>
                   )}
                 </div>
+
+                <p className={`${LABEL} mt-5`}>Or upload your finished label artwork</p>
+                <p className="mb-3 text-[11px] leading-snug text-ink/50">
+                  A complete front-label design (PNG / JPG) replaces the generated label — like Photoshop smart-object mockups. Match the dieline proportions for best results.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-dashed border-ink/30 px-4 text-sm font-semibold transition-colors hover:border-ink/60">
+                    <Upload className="h-4 w-4" />
+                    {draft.config.artworkDataUrl ? "Replace artwork" : "Upload artwork"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      onChange={(e) => onArtworkFile(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  {draft.config.artworkDataUrl && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={draft.config.artworkDataUrl}
+                        alt="Uploaded label artwork preview"
+                        className="h-11 w-16 rounded-lg border border-ink/10 bg-white object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => patchConfig({ artworkDataUrl: null })}
+                        className="text-xs font-semibold text-ink/60 underline underline-offset-2 hover:text-ink"
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <p className={`${LABEL} mt-5`}>Backdrop</p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["daylight", "Daylight"],
+                      ["warm", "Warm"],
+                      ["podium", "Podium"],
+                      ["dark", "Dark"],
+                    ] as const
+                  ).map(([id, name]) => {
+                    const active = draft.config.stage === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => patchConfig({ stage: id })}
+                        aria-pressed={active}
+                        className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                          active ? "border-ink bg-ink text-wash" : "border-ink/15 hover:border-ink/40"
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
               </section>
 
               <section className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
@@ -961,6 +1119,13 @@ export function PortalApp() {
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-5 text-sm font-semibold transition-colors hover:border-ink/45"
                 >
                   <Download className="h-4 w-4" /> Download render
+                </button>
+                <button
+                  type="button"
+                  onClick={downloadDieline}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-5 text-sm font-semibold transition-colors hover:border-ink/45"
+                >
+                  <FileDown className="h-4 w-4" /> Dieline SVG
                 </button>
               </div>
             </div>

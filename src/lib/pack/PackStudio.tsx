@@ -52,6 +52,10 @@ export interface PackConfig {
   photoId: PhotoArtId | null;
   stage: StageId;
   logoDataUrl: string | null;
+  /** Full label artwork uploaded by the client (replaces the generated label). */
+  artworkDataUrl?: string | null;
+  /** Optional custom pack size in mm; falls back to template defaults. */
+  dimensions?: { widthMm: number; heightMm: number; depthMm: number } | null;
 }
 
 export interface PackStudioHandle {
@@ -168,6 +172,26 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     const photoMetaRef = useRef<PhotoArtAsset | null>(null);
     const loadedPhotoIdRef = useRef<PhotoArtId | null | undefined>(undefined);
     const logoRef = useRef<HTMLImageElement | null>(null);
+    const artworkRef = useRef<HTMLImageElement | null>(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      if (!config.artworkDataUrl) {
+        artworkRef.current = null;
+        apiRef.current?.apply();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled) return;
+        artworkRef.current = img;
+        apiRef.current?.apply();
+      };
+      img.src = config.artworkDataUrl;
+      return () => {
+        cancelled = true;
+      };
+    }, [config.artworkDataUrl]);
 
     useEffect(() => {
       let cancelled = false;
@@ -360,6 +384,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const photoImg = cfg.photoId ? photoRef.current : null;
         const photoMeta = cfg.photoId ? photoMetaRef.current : null;
         const logoImg = cfg.logoDataUrl ? logoRef.current : null;
+        const artworkImg = cfg.artworkDataUrl ? artworkRef.current : null;
 
         if (built) {
           scene.remove(built.group);
@@ -386,6 +411,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           designStyle: cfg.designStyle,
           darkTheme: stage.darkLabel,
           uploadedImage: logoImg,
+          artworkImage: artworkImg,
           photoImage: photoImg,
           photoMeta: photoMeta,
           fitMode: "cover",
@@ -420,7 +446,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const nextBuilt = buildTemplate(cfg.templateId, {
           accentHex: cfg.accentHex,
           finishId: cfg.finishId,
-          dimensions: {
+          dimensions: cfg.dimensions ?? {
             widthMm: meta.widthMm,
             heightMm: meta.heightMm,
             depthMm: meta.depthMm,

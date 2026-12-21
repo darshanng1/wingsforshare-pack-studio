@@ -19,6 +19,8 @@ export interface LabelOptions {
   designStyle?: LabelDesignStyle;
   darkTheme?: boolean;
   uploadedImage?: HTMLImageElement | null;
+  /** Full-label artwork uploaded by the client. Replaces the generated label art. */
+  artworkImage?: HTMLImageElement | null;
   photoImage?: HTMLImageElement | null;
   photoMeta?: PhotoArtAsset | null;
   fitMode?: ArtworkFitMode;
@@ -519,7 +521,11 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    if (opts.photoImage && opts.photoMeta) {
+    if (opts.artworkImage) {
+      drawArtworkFitted(ctx, opts.artworkImage, width, height, "cover", 1, opts.accentHex);
+      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
+      return configureSharpTexture(canvas, opts.maxAnisotropy);
+    } else if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, false);
     } else {
       const style: LabelDesignStyle =
@@ -935,7 +941,11 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    if (opts.photoImage && opts.photoMeta) {
+    if (opts.artworkImage) {
+      drawArtworkFitted(ctx, opts.artworkImage, width, height, "cover", 1, opts.accentHex);
+      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
+      return configureSharpTexture(canvas, opts.maxAnisotropy);
+    } else if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, true);
     } else {
       const style: LabelDesignStyle =
