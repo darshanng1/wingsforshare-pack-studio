@@ -38,6 +38,10 @@ import {
   type PhotoArtId,
 } from "@/lib/pack/photoArtAssets";
 import { buildDielineSvg, dielineFileName } from "@/lib/pack/dieline";
+import {
+  DESIGN_LIBRARY,
+  type PackDesignPreset,
+} from "@/lib/pack/designlibrary";
 import { getSession, signIn, signOut, signUp, type UserRecord } from "@/lib/pack/userStore";
 import {
   createRequest,
@@ -316,6 +320,37 @@ export function PortalApp() {
     });
   };
 
+  const applyDesign = (design: PackDesignPreset) => {
+    setDraft((d) => {
+      if (!d) return d;
+      return {
+        ...d,
+        category: design.category,
+        productName: d.productName.trim()
+          ? d.productName
+          : `${design.brand} — ${design.subtitle}`,
+        config: {
+          ...d.config,
+          templateId: design.templateId,
+          brandName: design.brand,
+          subtitle: design.subtitle,
+          weightText: design.weight,
+          finishId: design.finish,
+          designStyle: design.designStyle,
+          accentHex: design.accentHex,
+          secondaryHex: design.secondaryHex,
+          photoId: design.photoId,
+          stage: design.stage,
+          dimensions: null,
+          artworkDataUrl: null,
+        },
+      };
+    });
+    setPreset("hero");
+    setSpin(false);
+    setFlash(`Applied “${design.name}” — tweak anything below.`);
+  };
+
   const persist = (status?: PortalStatus): PortalRequest | null => {
     if (!session || !draft) return null;
     if (!draft.productName.trim()) {
@@ -465,6 +500,9 @@ export function PortalApp() {
             </Link>
             <Link href="/services/3d-packaging-design" className="transition-colors hover:text-ink">
               Service page
+            </Link>
+            <Link href="/pricing" className="transition-colors hover:text-ink">
+              Pricing
             </Link>
             <Link href="/portal" className="text-ink">
               Client portal
@@ -680,6 +718,43 @@ export function PortalApp() {
           <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_1.04fr]">
             {/* ------------- form column ------------- */}
             <div className="space-y-5">
+              <section className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em]">
+                  <span className="mr-2 font-mono text-[11px] text-accent-strong">00</span>
+                  Design library
+                </h2>
+                <p className="mt-1 text-[11px] text-ink/55">
+                  {DESIGN_LIBRARY.length} finished looks — one click sets the pack, artwork, palette, finish and backdrop.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {DESIGN_LIBRARY.map((design) => {
+                    const active =
+                      draft.config.templateId === design.templateId &&
+                      draft.config.photoId === design.photoId &&
+                      draft.config.accentHex.toLowerCase() === design.accentHex.toLowerCase() &&
+                      draft.config.brandName === design.brand;
+                    return (
+                      <button
+                        key={design.id}
+                        type="button"
+                        onClick={() => applyDesign(design)}
+                        aria-pressed={active}
+                        className={`rounded-2xl border px-3 py-2 text-left transition-colors ${
+                          active
+                            ? "border-ink bg-ink text-wash"
+                            : "border-ink/10 bg-wash hover:border-ink/30"
+                        }`}
+                      >
+                        <span className="block text-[12px] font-semibold leading-tight">
+                          {design.name}
+                        </span>
+                        <span className="block text-[10px] opacity-70">{design.subtitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
               <section className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
                 <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em]">
                   <span className="mr-2 font-mono text-[11px] text-accent-strong">01</span>

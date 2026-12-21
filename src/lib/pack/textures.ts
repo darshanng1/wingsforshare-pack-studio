@@ -124,9 +124,28 @@ function drawLogoLockup(
   const ratio = Math.min(maxW / safeW, maxH / safeH);
   const w = Math.max(1, safeW * ratio);
   const h = Math.max(1, safeH * ratio);
-  const dx = align === "center" ? x - w / 2 : x;
+
+  // Soft white brand plate so any logo stays legible on any artwork.
+  const padX = Math.max(10, h * 0.34);
+  const padY = Math.max(8, h * 0.24);
+  const plateW = w + padX * 2;
+  const plateH = h + padY * 2;
+  const r = Math.min(plateH * 0.3, 38);
+  const px = align === "center" ? x - plateW / 2 : x;
+  const py = y - plateH / 2;
+
   ctx.save();
-  ctx.drawImage(img, dx, y - h / 2, w, h);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+  ctx.shadowBlur = Math.max(8, h * 0.24);
+  ctx.shadowOffsetY = Math.max(2, h * 0.06);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.beginPath();
+  ctx.roundRect(px, py, plateW, plateH, r);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.drawImage(img, px + padX, py + padY, w, h);
   ctx.restore();
 }
 
@@ -317,9 +336,9 @@ function drawPhotoRetailLabel(
         ctx,
         opts.uploadedImage,
         padX,
-        baseY - (isPortrait ? 26 : 16),
-        Math.min(maxTextW * 0.62, isPortrait ? 360 : 280),
-        isPortrait ? 86 : 56,
+        baseY - (isPortrait ? 42 : 26),
+        Math.min(maxTextW * 0.62, isPortrait ? 360 : 300),
+        isPortrait ? 82 : 64,
         "left"
       );
     } else {
@@ -425,9 +444,9 @@ function drawPhotoRetailLabel(
         ctx,
         opts.uploadedImage,
         cx,
-        isPortrait ? 128 : 72,
-        Math.min(maxCenterW * 0.62, isPortrait ? 420 : 320),
-        isPortrait ? 100 : 54,
+        isPortrait ? 150 : 76,
+        Math.min(maxCenterW * 0.62, isPortrait ? 420 : 360),
+        isPortrait ? 100 : 70,
         "center"
       );
     } else {
