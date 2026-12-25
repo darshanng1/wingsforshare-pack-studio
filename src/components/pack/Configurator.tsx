@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowUpRight,
   Box,
   Check,
   Download,
@@ -344,9 +346,22 @@ export function Configurator({
           <span className="hidden rounded-full border border-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60 md:inline">
             {meta.dimensionsLabel}
           </span>
-          <span className="rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/80">
+          <span className="hidden rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/80 sm:inline">
             {finishLabel} finish
           </span>
+          <Link
+            href="/studio"
+            onClick={() => {
+              try {
+                window.sessionStorage.setItem("wfs.studio.handoff", JSON.stringify(config));
+              } catch {
+                // ignore storage quota errors
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#141210] transition-colors hover:bg-[#ff7442]"
+          >
+            Full Studio <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </div>
 

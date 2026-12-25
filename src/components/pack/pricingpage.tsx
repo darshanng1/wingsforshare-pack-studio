@@ -112,7 +112,10 @@ export function PricingPage() {
           </Link>
           <nav className="flex items-center gap-5 text-sm font-medium text-ink/60" aria-label="Pricing page">
             <Link href="/" className="transition-colors hover:text-ink">
-              3D Studio
+              Home
+            </Link>
+            <Link href="/studio" className="font-semibold text-accent-strong transition-colors hover:text-ink">
+              Full 3D Studio
             </Link>
             <Link href="/portal" className="transition-colors hover:text-ink">
               Client portal

@@ -541,7 +541,15 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
     ctx.imageSmoothingQuality = "high";
 
     if (opts.artworkImage) {
-      drawArtworkFitted(ctx, opts.artworkImage, width, height, "cover", 1, opts.accentHex);
+      drawArtworkFitted(
+        ctx,
+        opts.artworkImage,
+        width,
+        height,
+        opts.fitMode || "cover",
+        opts.artScale ?? 1,
+        opts.accentHex
+      );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
@@ -961,7 +969,15 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
     ctx.imageSmoothingQuality = "high";
 
     if (opts.artworkImage) {
-      drawArtworkFitted(ctx, opts.artworkImage, width, height, "cover", 1, opts.accentHex);
+      drawArtworkFitted(
+        ctx,
+        opts.artworkImage,
+        width,
+        height,
+        opts.fitMode || "cover",
+        opts.artScale ?? 1,
+        opts.accentHex
+      );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
