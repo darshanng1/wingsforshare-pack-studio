@@ -29,6 +29,9 @@ interface UpiCheckoutProps {
   items: UpiOrderItem[];
   onEmptyAction?: () => void;
   emptyActionLabel?: string;
+  defaultName?: string;
+  onPaymentConfirm?: (info: { orderRef: string; utr: string; amountInr: number }) => void;
+  confirmLabel?: string;
 }
 
 function cleanPhone(value: string) {
@@ -42,10 +45,13 @@ export function UpiCheckout({
   items,
   onEmptyAction,
   emptyActionLabel = "Browse scopes",
+  defaultName = "",
+  onPaymentConfirm,
+  confirmLabel = "I've paid — unlock downloads",
 }: UpiCheckoutProps) {
   const [step, setStep] = useState<"details" | "pay">("details");
   const [orderRef, setOrderRef] = useState(() => makeOrderRef());
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [utr, setUtr] = useState("");
@@ -406,11 +412,29 @@ export function UpiCheckout({
                 </label>
               </div>
 
+              {onPaymentConfirm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTouched((t) => ({ ...t, utr: true }));
+                    if (utr.trim().length < 6) return;
+                    onPaymentConfirm({
+                      orderRef,
+                      utr: utr.trim(),
+                      amountInr: total,
+                    });
+                  }}
+                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Check className="h-4 w-4" /> {confirmLabel}
+                </button>
+              )}
+
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#1f7a4d] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#17603c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-3 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#1f7a4d] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#17603c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <MessageCircle className="h-4 w-4" /> Confirm order on WhatsApp
               </a>

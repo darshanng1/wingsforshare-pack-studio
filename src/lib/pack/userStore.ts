@@ -9,6 +9,18 @@ export interface SavedDesign {
   config: PackConfig;
 }
 
+export type UnlockTier = "render" | "bundle";
+
+export interface UnlockRecord {
+  id: string;
+  tier: UnlockTier;
+  orderRef: string;
+  utr: string;
+  amountInr: number;
+  packLabel: string;
+  unlockedAt: number;
+}
+
 export interface UserRecord {
   email: string;
   name: string;
@@ -17,6 +29,7 @@ export interface UserRecord {
 const SESSION_KEY = "wfs.session";
 const USERS_KEY = "wfs.users";
 const DESIGNS_KEY = (email: string) => `wfs.designs.${email}`;
+const UNLOCKS_KEY = (email: string) => `wfs.unlocks.${email}`;
 
 function readJson<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
@@ -96,4 +109,23 @@ export function deleteDesign(email: string, id: string) {
     DESIGNS_KEY(email),
     listDesigns(email).filter((d) => d.id !== id)
   );
+}
+
+export function listUnlocks(email: string): UnlockRecord[] {
+  return readJson<UnlockRecord[]>(UNLOCKS_KEY(email)) ?? [];
+}
+
+export function recordUnlock(
+  email: string,
+  input: Omit<UnlockRecord, "id" | "unlockedAt">
+): UnlockRecord {
+  const existing = listUnlocks(email);
+  const rec: UnlockRecord = {
+    ...input,
+    id: `u${Date.now()}`,
+    unlockedAt: Date.now(),
+  };
+  existing.unshift(rec);
+  writeJson(UNLOCKS_KEY(email), existing.slice(0, 50));
+  return rec;
 }

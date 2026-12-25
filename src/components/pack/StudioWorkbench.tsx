@@ -21,6 +21,8 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutGrid,
+  Lock,
+  LogOut,
   Palette,
   RotateCcw,
   RotateCw,
@@ -28,6 +30,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Unlock,
   Upload,
   X,
 } from "lucide-react";
@@ -65,6 +68,19 @@ import {
 } from "@/lib/pack/artworkAnalysis";
 import type { ArtworkFitMode, BackPrintMode } from "@/lib/pack/textures";
 import { BrandLogo } from "@/components/brandlogo";
+import { UpiCheckout } from "@/components/pack/UpiCheckout";
+import type { UpiOrderItem } from "@/lib/pack/services";
+import {
+  getSession,
+  listUnlocks,
+  recordUnlock,
+  signIn,
+  signOut,
+  signUp,
+  type UnlockRecord,
+  type UnlockTier,
+  type UserRecord,
+} from "@/lib/pack/userStore";
 
 const PackStudio = dynamic(
   () => import("@/lib/pack/PackStudio").then((m) => m.PackStudio),
@@ -190,6 +206,14 @@ function readInitialConfig(): PackConfig {
 export function StudioWorkbench() {
   const [config, setConfig] = useState<PackConfig>(defaultConfig);
   const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<UserRecord | null>(null);
+  const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [checkoutTier, setCheckoutTier] = useState<UnlockTier | null>(null);
   const [tab, setTab] = useState<InspectorTab>("shape");
   const [viewMode, setViewMode] = useState<ViewportMode>("3d");
   const [industry, setIndustry] = useState<IndustryId>("all");
@@ -208,10 +232,16 @@ export function StudioWorkbench() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const user = getSession();
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSession(user);
+    if (user) setUnlocks(listUnlocks(user.email));
     setConfig(readInitialConfig());
     setHydrated(true);
   }, []);
+
+  const hasRenderUnlock = unlocks.some((u) => u.tier === "render" || u.tier === "bundle");
+  const hasBundleUnlock = unlocks.some((u) => u.tier === "bundle");
 
   useEffect(() => {
     if (!hydrated) return;
@@ -429,27 +459,47 @@ export function StudioWorkbench() {
     window.setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
 
-  const handleExportPng = (forceTransparent?: boolean) => {
+  const handleExportPng = (forceTransparent?: boolean, forceWatermark?: boolean) => {
     if (viewMode !== "3d") setViewMode("3d");
+    const watermark = forceWatermark ?? !hasRenderUnlock;
     const res =
       RESOLUTION_PRESETS.find((r) => r.id === resolutionId) ?? RESOLUTION_PRESETS[1];
-    const transparent = forceTransparent ?? exportTransparent;
+    const transparent = forceTransparent ?? (watermark ? false : exportTransparent);
     studioRef.current?.exportPng({
-      width: res.width,
-      height: res.height,
+      width: watermark ? 1280 : res.width,
+      height: watermark ? 960 : res.height,
       transparent,
-      filenameSuffix: transparent ? `${res.id}-cutout` : `${res.id}-render`,
+      watermark,
+      filenameSuffix: watermark
+        ? "preview-watermarked"
+        : transparent
+          ? `${res.id}-cutout`
+          : `${res.id}-render`,
     });
-    notify(`Exported ${res.label}${transparent ? " (transparent)" : ""}`);
+    notify(
+      watermark
+        ? "Watermarked preview PNG downloaded."
+        : `Exported clean ${res.label}${transparent ? " (transparent)" : ""}`,
+    );
   };
 
   const handleExportProofSheet = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 bundle to unlock clean proof sheets.");
+      return;
+    }
     if (viewMode !== "3d") setViewMode("3d");
-    studioRef.current?.exportProofSheet();
-    notify("4-angle proof sheet downloaded.");
+    studioRef.current?.exportProofSheet(false);
+    notify("Clean 4-angle proof sheet downloaded.");
   };
 
   const handleExportGlb = async () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 bundle to unlock the 3D .GLB model.");
+      return;
+    }
     if (!studioRef.current) return;
     try {
       setBusyAction("glb");
@@ -463,14 +513,99 @@ export function StudioWorkbench() {
   };
 
   const handleExportDieline = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 bundle to unlock the 1:1 dieline SVG.");
+      return;
+    }
     const blob = new Blob([dielineSvg], { type: "image/svg+xml;charset=utf-8" });
     downloadBlob(blob, dielineFileName(config.templateId, activeDims));
     notify("Dieline SVG downloaded.");
   };
 
   const handleExportFlat = (side: "front" | "back") => {
-    studioRef.current?.exportFlatArtwork(side);
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 bundle to unlock flat print labels.");
+      return;
+    }
+    studioRef.current?.exportFlatArtwork(side, false);
     notify(`${side === "front" ? "Front" : "Back"} flat label PNG downloaded.`);
+  };
+
+  const handleAuthSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      const email = authEmail.trim().toLowerCase();
+      if (!email) throw new Error("Enter your email.");
+      if (authPassword.length < 4) throw new Error("Password must be at least 4 characters.");
+      const user =
+        authMode === "signup"
+          ? signUp(email, authName.trim() || email.split("@")[0], authPassword)
+          : signIn(email, authPassword);
+      setSession(user);
+      setUnlocks(listUnlocks(user.email));
+      setAuthPassword("");
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not sign in.");
+    }
+  };
+
+  const handleSignOut = () => {
+    signOut();
+    setSession(null);
+    setUnlocks([]);
+    setExportOpen(false);
+    setCheckoutTier(null);
+  };
+
+  const startUnlockCheckout = (tier: UnlockTier) => {
+    setExportOpen(false);
+    setCheckoutTier(tier);
+  };
+
+  const checkoutItems: UpiOrderItem[] = useMemo(() => {
+    if (!checkoutTier) return [];
+    const packLabel = `${(config.brandName || meta.defaultBrand).toUpperCase()} · ${meta.shortName} (${dimLabel})`;
+    if (checkoutTier === "render") {
+      return [
+        {
+          id: `render-${meta.id}`,
+          title: "Single Clean Studio Render",
+          subtitle: `${packLabel} · Watermark-free HD/2K/4K PNG & Cutout`,
+          priceInr: 99,
+        },
+      ];
+    }
+    return [
+      {
+        id: `bundle-${meta.id}`,
+        title: "Full Pack Download Bundle",
+        subtitle: `${packLabel} · 4K PNG, Proof Sheet, SVG Dieline, .GLB 3D & Flat Art`,
+        priceInr: 499,
+      },
+    ];
+  }, [checkoutTier, config.brandName, meta.defaultBrand, meta.id, meta.shortName, dimLabel]);
+
+  const handlePaymentConfirm = (info: { orderRef: string; utr: string; amountInr: number }) => {
+    if (!session || !checkoutTier) return;
+    const packLabel = `${(config.brandName || meta.defaultBrand).toUpperCase()} · ${meta.shortName}`;
+    recordUnlock(session.email, {
+      tier: checkoutTier,
+      orderRef: info.orderRef,
+      utr: info.utr,
+      amountInr: info.amountInr,
+      packLabel,
+    });
+    setUnlocks(listUnlocks(session.email));
+    setCheckoutTier(null);
+    setExportOpen(true);
+    notify(
+      checkoutTier === "bundle"
+        ? "Unlocked! All clean downloads are ready."
+        : "Unlocked! Clean watermark-free PNG downloads are ready.",
+    );
   };
 
   const handleExportProjectJson = () => {
@@ -515,6 +650,180 @@ export function StudioWorkbench() {
     setSpin(false);
     notify("Reset to default pack.");
   };
+
+  if (!hydrated) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#111010] text-sm text-white/60">
+        Loading 3D studio…
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#111010] text-[#f4efe7]">
+        <header className="flex h-16 items-center justify-between border-b border-white/10 bg-[#171514] px-5 sm:px-8">
+          <Link href="/" className="shrink-0" aria-label="WingsForShare Home">
+            <span className="inline-flex rounded-lg bg-[#f4efe7] px-2.5 py-1.5">
+              <BrandLogo className="h-6 w-auto" />
+            </span>
+          </Link>
+          <Link
+            href="/"
+            className="rounded-full border border-white/15 px-4 py-1.5 text-xs font-semibold text-white/75 hover:border-white/45 hover:text-white"
+          >
+            Back to home
+          </Link>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-5 py-12 sm:px-8">
+          <div className="grid w-full gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
+                WingsForShare · Customer 3D Studio
+              </p>
+              <h1 className="mt-4 font-aero text-[clamp(2.6rem,6vw,4.5rem)] uppercase leading-[0.92] text-white">
+                Input. Preview in 3D.
+                <br />
+                Pay &amp; Download.
+              </h1>
+              <p className="mt-4 max-w-[46ch] text-sm leading-relaxed text-white/70 sm:text-base">
+                Sign in to customize any of 15 3D packaging shapes, upload your own artwork,
+                check the live preview with your team, and pay only when you&apos;re ready for
+                clean, watermark-free files.
+              </p>
+              <ol className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ["01", "Sign in"],
+                  ["02", "Give input"],
+                  ["03", "3D preview"],
+                  ["04", "Pay & download"],
+                ].map(([n, label]) => (
+                  <li
+                    key={n}
+                    className="rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3"
+                  >
+                    <span className="block font-mono text-[10px] text-accent">{n}</span>
+                    <span className="mt-1 block text-xs font-semibold text-white">{label}</span>
+                  </li>
+                ))}
+              </ol>
+              <ul className="mt-6 space-y-2 text-xs text-white/65">
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 text-accent" />
+                  Free watermarked preview before paying
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 text-accent" />
+                  ₹99 single clean render (HD/2K/4K + transparent cutout)
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 text-accent" />
+                  ₹499 full bundle (4-angle proof, SVG dieline, .GLB 3D &amp; flat print labels)
+                </li>
+              </ul>
+            </div>
+
+            <form
+              onSubmit={handleAuthSubmit}
+              className="rounded-3xl border border-white/15 bg-[#171514] p-6 shadow-2xl sm:p-8"
+            >
+              <div className="flex rounded-full border border-white/10 bg-black/30 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setAuthError(null);
+                  }}
+                  className={`flex-1 rounded-full py-2 transition-colors ${
+                    authMode === "signin" ? "bg-[#f4efe7] text-[#141210]" : "text-white/65"
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signup");
+                    setAuthError(null);
+                  }}
+                  className={`flex-1 rounded-full py-2 transition-colors ${
+                    authMode === "signup" ? "bg-[#f4efe7] text-[#141210]" : "text-white/65"
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                {authMode === "signup" && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                      Your name
+                    </span>
+                    <input
+                      type="text"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="Anita Sharma"
+                      autoComplete="name"
+                      className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-accent"
+                    />
+                  </label>
+                )}
+                <label className="block">
+                  <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                    Email
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@brand.com"
+                    autoComplete="email"
+                    className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-accent"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                    Password
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={4}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                    className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-accent"
+                  />
+                </label>
+
+                {authError && (
+                  <p role="alert" className="text-xs font-medium text-red-300">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+                >
+                  {authMode === "signup" ? "Create account & open studio" : "Sign in & open studio"}
+                </button>
+              </div>
+              <p className="mt-4 text-[11px] leading-relaxed text-white/45">
+                MVP mode: accounts and unlock receipts are saved locally in this browser.
+                Your artwork is never uploaded to a server.
+              </p>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#111010] text-[#f4efe7]">
@@ -570,12 +879,48 @@ export function StudioWorkbench() {
           >
             Site
           </Link>
+          <span
+            className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide sm:inline-flex ${
+              hasBundleUnlock
+                ? "bg-emerald-500/20 text-emerald-300"
+                : hasRenderUnlock
+                  ? "bg-amber-500/20 text-amber-200"
+                  : "border border-white/15 text-white/60"
+            }`}
+          >
+            {hasBundleUnlock ? (
+              <>
+                <Unlock className="h-3 w-3" /> Bundle Paid
+              </>
+            ) : hasRenderUnlock ? (
+              <>
+                <Unlock className="h-3 w-3" /> Render Paid
+              </>
+            ) : (
+              <>
+                <Lock className="h-3 w-3" /> Preview
+              </>
+            )}
+          </span>
+          <span className="hidden max-w-[120px] truncate text-xs text-white/65 xl:inline">
+            {session.name}
+          </span>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            title="Sign out"
+            aria-label="Sign out"
+            className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/65 transition-colors hover:border-white/45 hover:text-white sm:inline-flex"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => setExportOpen(true)}
             className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#141210] transition-colors hover:bg-[#ff7442]"
           >
-            <Download className="h-3.5 w-3.5" /> Export
+            {hasRenderUnlock ? <Download className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+            {hasRenderUnlock ? "Download" : "Pay & Export"}
           </button>
         </div>
       </header>
@@ -1417,7 +1762,7 @@ export function StudioWorkbench() {
 
           {/* 3D Canvas (kept mounted so exports work seamlessly) */}
           <div
-            className={`h-full w-full flex-1 ${viewMode === "dieline" ? "hidden" : "block"}`}
+            className={`relative h-full w-full flex-1 ${viewMode === "dieline" ? "hidden" : "block"}`}
           >
             <PackStudio
               ref={studioRef}
@@ -1428,6 +1773,16 @@ export function StudioWorkbench() {
               onSpinStop={() => setSpin(false)}
               onArtworkDrop={handleFrontArtworkFile}
             />
+            {!hasRenderUnlock && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+              >
+                <span className="-rotate-[22deg] select-none whitespace-nowrap text-center font-aero text-4xl uppercase tracking-[0.28em] text-black/[0.08] drop-shadow-[0_1px_0_rgba(255,255,255,0.22)] sm:text-5xl">
+                  WINGSFORSHARE · PREVIEW
+                </span>
+              </div>
+            )}
           </div>
 
           {/* 2D Live Dieline Viewer */}
@@ -1562,13 +1917,17 @@ export function StudioWorkbench() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-                  Output Center · 100% browser-side
+                  {hasBundleUnlock
+                    ? "Bundle Unlocked · Watermark-free"
+                    : hasRenderUnlock
+                      ? "Clean Render Unlocked"
+                      : "Step 4 · Preview, Pay & Download"}
                 </p>
                 <h2
                   id="export-title"
                   className="mt-1 font-aero text-3xl uppercase leading-none text-white"
                 >
-                  Export your pack
+                  {hasRenderUnlock ? "Download your files" : "Like the preview? Unlock it."}
                 </h2>
                 <p className="mt-1.5 text-xs text-white/60">
                   {meta.name} · {dimLabel} · {finishLabel} finish
@@ -1584,56 +1943,132 @@ export function StudioWorkbench() {
               </button>
             </div>
 
-            {/* PNG Render Settings */}
-            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Camera className="h-4 w-4 text-accent" /> Studio Render (.PNG)
-                </h3>
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-white/75">
-                  <input
-                    type="checkbox"
-                    checked={exportTransparent}
-                    onChange={(e) => setExportTransparent(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#e85a2a]"
-                  />
-                  Transparent background
-                </label>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {RESOLUTION_PRESETS.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setResolutionId(r.id)}
-                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold transition-colors ${
-                      resolutionId === r.id
-                        ? "border-accent bg-accent/15 text-white"
-                        : "border-white/10 text-white/65 hover:border-white/30"
+            {/* Free preview option + Pay to Unlock cards */}
+            {!hasBundleUnlock && (
+              <div className="mt-5 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {!hasRenderUnlock && (
+                    <div className="flex flex-col rounded-2xl border border-white/15 bg-white/[0.03] p-4">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
+                        Single Clean Render
+                      </span>
+                      <span className="mt-1 font-aero text-4xl leading-none text-white">₹99</span>
+                      <span className="mt-1.5 text-[11px] leading-snug text-white/60">
+                        Removes watermark on HD / 2K / 4K PNG &amp; transparent cutout.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => startUnlockCheckout("render")}
+                        className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-white/30 text-xs font-semibold text-white transition-colors hover:border-accent hover:bg-accent hover:text-[#141210]"
+                      >
+                        <Lock className="h-3.5 w-3.5" /> Pay ₹99 via UPI
+                      </button>
+                    </div>
+                  )}
+
+                  <div
+                    className={`flex flex-col rounded-2xl border border-accent/60 bg-accent/10 p-4 ${
+                      hasRenderUnlock ? "sm:col-span-2" : ""
                     }`}
                   >
-                    {r.label}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                        Full Pack Bundle
+                      </span>
+                      <span className="rounded-full bg-accent px-2 py-0.5 text-[9px] font-bold uppercase text-[#141210]">
+                        Best value
+                      </span>
+                    </div>
+                    <span className="mt-1 font-aero text-4xl leading-none text-white">₹499</span>
+                    <span className="mt-1.5 text-[11px] leading-snug text-white/75">
+                      Unlocks clean 4K PNG, transparent cutout, 4-angle proof sheet,
+                      1:1 SVG dieline, .GLB 3D model &amp; front/back print PNGs.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startUnlockCheckout("bundle")}
+                      className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-xs font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+                    >
+                      <Lock className="h-3.5 w-3.5" /> Pay ₹499 via UPI to Unlock All
+                    </button>
+                  </div>
+                </div>
+
+                {!hasRenderUnlock && (
+                  <button
+                    type="button"
+                    onClick={() => handleExportPng(false, true)}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.02] text-xs font-semibold text-white/80 hover:border-white/40 hover:text-white"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Download Free Watermarked Preview PNG
                   </button>
-                ))}
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => handleExportPng()}
-                className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
-              >
-                <Download className="h-4 w-4" />
-                Download {exportTransparent ? "Cutout PNG" : "Studio PNG"}
-              </button>
-            </div>
+            )}
+
+            {/* PNG Render Settings */}
+            {hasRenderUnlock && (
+              <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Unlock className="h-4 w-4 text-emerald-300" /> Clean Studio Render (.PNG)
+                  </h3>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80">
+                    <input
+                      type="checkbox"
+                      checked={exportTransparent}
+                      onChange={(e) => setExportTransparent(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-[#e85a2a]"
+                    />
+                    Transparent background
+                  </label>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {RESOLUTION_PRESETS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setResolutionId(r.id)}
+                      className={`rounded-xl border px-3 py-2 text-[11px] font-semibold transition-colors ${
+                        resolutionId === r.id
+                          ? "border-accent bg-accent/15 text-white"
+                          : "border-white/15 text-white/70 hover:border-white/35"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleExportPng(undefined, false)}
+                  className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+                >
+                  <Download className="h-4 w-4" />
+                  Download Clean {exportTransparent ? "Cutout PNG" : "Studio PNG"}
+                </button>
+              </div>
+            )}
 
             {/* Other Outputs Grid */}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={handleExportProofSheet}
-                className="flex flex-col items-start rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition-colors hover:border-accent"
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
               >
-                <LayoutGrid className="h-5 w-5 text-accent" />
+                <div className="flex w-full items-center justify-between">
+                  <LayoutGrid className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
                 <span className="mt-2.5 text-sm font-semibold text-white">
                   4-Angle Proof Sheet (.PNG)
                 </span>
@@ -1646,9 +2081,20 @@ export function StudioWorkbench() {
                 type="button"
                 onClick={handleExportGlb}
                 disabled={busyAction === "glb"}
-                className="flex flex-col items-start rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition-colors hover:border-accent disabled:opacity-60"
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
               >
-                <Box className="h-5 w-5 text-accent" />
+                <div className="flex w-full items-center justify-between">
+                  <Box className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
                 <span className="mt-2.5 text-sm font-semibold text-white">
                   {busyAction === "glb"
                     ? "Generating 3D model…"
@@ -1662,9 +2108,20 @@ export function StudioWorkbench() {
               <button
                 type="button"
                 onClick={handleExportDieline}
-                className="flex flex-col items-start rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition-colors hover:border-accent"
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
               >
-                <FileCode2 className="h-5 w-5 text-accent" />
+                <div className="flex w-full items-center justify-between">
+                  <FileCode2 className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
                 <span className="mt-2.5 text-sm font-semibold text-white">
                   1:1 mm Dieline (.SVG)
                 </span>
@@ -1678,7 +2135,10 @@ export function StudioWorkbench() {
                 onClick={handleExportProjectJson}
                 className="flex flex-col items-start rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition-colors hover:border-accent"
               >
-                <FileJson className="h-5 w-5 text-accent" />
+                <div className="flex w-full items-center justify-between">
+                  <FileJson className="h-5 w-5 text-accent" />
+                  <span className="text-[9px] font-semibold uppercase text-emerald-400">Free</span>
+                </div>
                 <span className="mt-2.5 text-sm font-semibold text-white">
                   Project File (.WFS.JSON)
                 </span>
@@ -1690,7 +2150,12 @@ export function StudioWorkbench() {
 
             {/* Flat print texture exports */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
-              <span className="text-xs font-semibold text-white/75">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-white/75">
+                {hasBundleUnlock ? (
+                  <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5 text-white/45" />
+                )}
                 Flat print artwork textures:
               </span>
               <div className="flex gap-2">
@@ -1713,6 +2178,16 @@ export function StudioWorkbench() {
           </div>
         </div>
       )}
+
+      {/* ---------------- UPI Payment Checkout Drawer ---------------- */}
+      <UpiCheckout
+        open={checkoutTier !== null}
+        onClose={() => setCheckoutTier(null)}
+        items={checkoutItems}
+        defaultName={session.name}
+        onPaymentConfirm={handlePaymentConfirm}
+        confirmLabel="I've paid — unlock downloads"
+      />
     </div>
   );
 }

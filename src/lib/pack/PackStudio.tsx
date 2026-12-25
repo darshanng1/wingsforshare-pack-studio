@@ -77,14 +77,15 @@ export interface ExportPngOptions {
   width?: number;
   height?: number;
   transparent?: boolean;
+  watermark?: boolean;
   filenameSuffix?: string;
 }
 
 export interface PackStudioHandle {
   exportPng: (options?: ExportPngOptions) => void;
-  exportProofSheet: () => void;
+  exportProofSheet: (watermark?: boolean) => void;
   exportGlb: () => Promise<void>;
-  exportFlatArtwork: (side: "front" | "back") => void;
+  exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
   goToPreset: (preset: CameraPresetId) => void;
   resetView: () => void;
 }
@@ -203,9 +204,9 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       goToPreset: (preset: CameraPresetId) => void;
       resetView: () => void;
       exportPng: (options?: ExportPngOptions) => void;
-      exportProofSheet: () => void;
+      exportProofSheet: (watermark?: boolean) => void;
       exportGlb: () => Promise<void>;
-      exportFlatArtwork: (side: "front" | "back") => void;
+      exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
     } | null>(null);
 
     const photoRef = useRef<HTMLImageElement | null>(null);
@@ -306,12 +307,12 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
     useImperativeHandle(ref, () => ({
       exportPng: (opts?: ExportPngOptions) => apiRef.current?.exportPng(opts),
-      exportProofSheet: () => apiRef.current?.exportProofSheet(),
+      exportProofSheet: (wm?: boolean) => apiRef.current?.exportProofSheet(wm),
       exportGlb: async () => {
         await apiRef.current?.exportGlb();
       },
-      exportFlatArtwork: (side: "front" | "back") =>
-        apiRef.current?.exportFlatArtwork(side),
+      exportFlatArtwork: (side: "front" | "back", wm?: boolean) =>
+        apiRef.current?.exportFlatArtwork(side, wm),
       goToPreset: (p: CameraPresetId) => apiRef.current?.goToPreset(p),
       resetView: () => apiRef.current?.resetView(),
     }));
@@ -639,6 +640,27 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         goToPreset("hero");
       };
 
+      const drawPreviewWatermark = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(-0.42);
+        const fontSize = Math.max(22, Math.round(Math.min(w, h) * 0.055));
+        ctx.font = `700 ${fontSize}px Helvetica, Arial, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const stepX = fontSize * 12;
+        const stepY = fontSize * 4.2;
+        for (let y = -h; y <= h; y += stepY) {
+          for (let x = -w; x <= w; x += stepX) {
+            ctx.fillStyle = "rgba(255,255,255,0.28)";
+            ctx.fillText("WINGSFORSHARE · PREVIEW", x, y);
+            ctx.fillStyle = "rgba(20,18,16,0.18)";
+            ctx.fillText("WINGSFORSHARE · PREVIEW", x + 2, y + 2);
+          }
+        }
+        ctx.restore();
+      };
+
       const exportPng = (options?: ExportPngOptions) => {
         if (!built) return;
         const outW = options?.width ?? 1800;
@@ -673,7 +695,10 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(renderer.domElement, 0, 0, outW, outH);
-          const suffix = options?.filenameSuffix || (forceTransparent ? "cutout" : "render");
+          if (options?.watermark) drawPreviewWatermark(ctx, outW, outH);
+          const suffix =
+            options?.filenameSuffix ||
+            (options?.watermark ? "preview-watermarked" : forceTransparent ? "cutout" : "render");
           triggerDownload(copy.toDataURL("image/png"), `${makeSlug()}-${suffix}.png`);
         }
 
@@ -687,7 +712,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         dirty = true;
       };
 
-      const exportProofSheet = () => {
+      const exportProofSheet = (watermark = false) => {
         if (!built) return;
         const cfg = configRef.current;
         const meta = getTemplateMeta(cfg.templateId);
@@ -813,6 +838,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         controls.update();
         dirty = true;
 
+        if (watermark) drawPreviewWatermark(ctx, sheetW, sheetH);
         triggerDownload(sheet.toDataURL("image/png"), `${makeSlug()}-4-angle-proof.png`);
       };
 
@@ -849,11 +875,22 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         });
       };
 
-      const exportFlatArtwork = (side: "front" | "back") => {
+      const exportFlatArtwork = (side: "front" | "back", watermark = false) => {
         const tex = side === "front" ? labelTexture : backTexture;
         const canvas = tex?.image as HTMLCanvasElement | undefined;
         if (!canvas || typeof canvas.toDataURL !== "function") return;
-        triggerDownload(canvas.toDataURL("image/png"), `${makeSlug()}-${side}-label.png`);
+        if (!watermark) {
+          triggerDownload(canvas.toDataURL("image/png"), `${makeSlug()}-${side}-label.png`);
+          return;
+        }
+        const copy = document.createElement("canvas");
+        copy.width = canvas.width;
+        copy.height = canvas.height;
+        const ctx = copy.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(canvas, 0, 0);
+        drawPreviewWatermark(ctx, copy.width, copy.height);
+        triggerDownload(copy.toDataURL("image/png"), `${makeSlug()}-${side}-label-preview.png`);
       };
 
       apiRef.current = {
