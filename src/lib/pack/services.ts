@@ -1,7 +1,7 @@
 export const MERCHANT = {
   brandName: "WingsForShare",
-  payeeName: "WingsForShare",
-  upiId: process.env.NEXT_PUBLIC_UPI_ID || "wingsforshare@upi",
+  payeeName: "Darshan N.G",
+  upiId: process.env.NEXT_PUBLIC_UPI_ID || "darshanng@okicici",
   phoneDisplay: "+91 86187 64541",
   phoneTel: "+918618764541",
   whatsappNumber: "918618764541",
