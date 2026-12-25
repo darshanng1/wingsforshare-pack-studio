@@ -867,6 +867,12 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       };
       apply();
 
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          if (!disposed) apply();
+        });
+      }
+
       const onControlChange = () => {
         dirty = true;
       };

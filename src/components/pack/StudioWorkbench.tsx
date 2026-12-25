@@ -81,13 +81,16 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v1";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v2";
 const HANDOFF_KEY = "wfs.studio.handoff";
 
 type InspectorTab = "shape" | "artwork" | "style" | "stage";
 type ViewportMode = "3d" | "dieline";
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  matcha: "minimal",
+  espresso: "editorial",
+  parfumerie: "editorial",
   coffee: "editorial",
   cacao: "heritage",
   malt: "bold",
@@ -142,18 +145,18 @@ const FINISH_HINTS: Record<MaterialFinishId, string> = {
 };
 
 function defaultConfig(): PackConfig {
-  const coffee = PHOTO_ART_ASSETS.find((a) => a.id === "coffee") ?? PHOTO_ART_ASSETS[0];
+  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "espresso") ?? PHOTO_ART_ASSETS[0];
   return {
-    templateId: coffee.defaultTemplateId,
-    brandName: coffee.defaultBrand,
-    subtitle: coffee.defaultSubtitle,
-    weightText: coffee.defaultWeight,
-    finishId: coffee.defaultFinish,
-    designStyle: PHOTO_STYLES[coffee.id],
-    accentHex: coffee.primaryHex,
-    secondaryHex: coffee.accentHex,
-    photoId: coffee.id,
-    stage: coffee.defaultStage,
+    templateId: hero.defaultTemplateId,
+    brandName: hero.defaultBrand,
+    subtitle: hero.defaultSubtitle,
+    weightText: hero.defaultWeight,
+    finishId: hero.defaultFinish,
+    designStyle: PHOTO_STYLES[hero.id],
+    accentHex: hero.primaryHex,
+    secondaryHex: hero.accentHex,
+    photoId: hero.id,
+    stage: hero.defaultStage,
     logoDataUrl: null,
     artworkDataUrl: null,
     backArtworkDataUrl: null,

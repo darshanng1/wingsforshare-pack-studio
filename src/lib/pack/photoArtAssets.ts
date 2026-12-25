@@ -1,5 +1,8 @@
 import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 
+const matchaArtUrl = "/art/matcha_editorial_art.jpg";
+const espressoArtUrl = "/art/espresso_reserve_art.jpg";
+const parfumerieArtUrl = "/art/parfumerie_silk_art.jpg";
 const coffeeArtUrl = "/art/coffee_pack_art_1797698876247.webp";
 const cacaoArtUrl = "/art/cacao_bar_art_1797698876755.webp";
 const maltArtUrl = "/art/malt_tin_art_1797698876746.webp";
@@ -10,6 +13,9 @@ const spiceArtUrl = "/art/spice_pack_art_1797698900694.webp";
 const honeyArtUrl = "/art/honey_jar_art_1797698902686.webp";
 
 export type PhotoArtId =
+  | "matcha"
+  | "espresso"
+  | "parfumerie"
   | "coffee"
   | "cacao"
   | "malt"
@@ -41,6 +47,66 @@ export interface PhotoArtAsset {
 }
 
 export const PHOTO_ART_ASSETS: PhotoArtAsset[] = [
+  {
+    id: "matcha",
+    label: "Kyoto Matcha",
+    src: matchaArtUrl,
+    layout: "top-center-dark",
+    serifTitle: true,
+    inkHex: "#263325",
+    mutedInkHex: "#556452",
+    accentHex: "#c4b08e",
+    primaryHex: "#3f5038",
+    eyebrow: "FIRST HARVEST · UJI, KYOTO",
+    footerTag: "CEREMONIAL GRADE TEA",
+    vegMark: false,
+    defaultTemplateId: "tin",
+    defaultBrand: "KURO MATCHA",
+    defaultSubtitle: "Ceremonial Tea",
+    defaultWeight: "100 g",
+    defaultFinish: "matte",
+    defaultStage: "podium",
+  },
+  {
+    id: "espresso",
+    label: "Atelier Roast",
+    src: espressoArtUrl,
+    layout: "top-center-dark",
+    serifTitle: true,
+    inkHex: "#231711",
+    mutedInkHex: "#5f493b",
+    accentHex: "#c99a62",
+    primaryHex: "#2b1d16",
+    eyebrow: "SINGLE ESTATE · MICRO LOT",
+    footerTag: "SLOW ROASTED RESERVE",
+    vegMark: false,
+    defaultTemplateId: "pouch",
+    defaultBrand: "VELVET ROAST",
+    defaultSubtitle: "Filter Coffee",
+    defaultWeight: "250 g",
+    defaultFinish: "matte",
+    defaultStage: "warm",
+  },
+  {
+    id: "parfumerie",
+    label: "Silk Botanical",
+    src: parfumerieArtUrl,
+    layout: "top-center-dark",
+    serifTitle: true,
+    inkHex: "#2a2018",
+    mutedInkHex: "#6f5d4e",
+    accentHex: "#c8a982",
+    primaryHex: "#6f5942",
+    eyebrow: "HAUTE BOTANIQUE · NO. 04",
+    footerTag: "COLD-PRESSED ELIXIR",
+    vegMark: false,
+    defaultTemplateId: "bottle",
+    defaultBrand: "MAISON SOLIS",
+    defaultSubtitle: "Botanical Serum",
+    defaultWeight: "30 ml",
+    defaultFinish: "matte",
+    defaultStage: "daylight",
+  },
   {
     id: "coffee",
     label: "Coffee",

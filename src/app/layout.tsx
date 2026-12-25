@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Rubik } from "next/font/google";
+import { Anton, Cormorant_Garamond, DM_Sans, Rubik } from "next/font/google";
 import "./globals.css";
 
 const anton = Anton({
@@ -12,6 +12,18 @@ const rubik = Rubik({
   variable: "--font-rubik",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
+});
+
+const cormorant = Cormorant_Garamond({
+  variable: "--font-editorial",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const dmSans = DM_Sans({
+  variable: "--font-modern",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = "https://www.wingsforshare.com";
@@ -93,7 +105,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${anton.variable} ${rubik.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${anton.variable} ${rubik.variable} ${cormorant.variable} ${dmSans.variable} h-full antialiased`}
+    >
       <body className="min-h-full bg-wash font-aero-sans text-ink transition-colors">
         <script
           type="application/ld+json"

@@ -81,6 +81,9 @@ const TEMPLATE_OPTIONS: { id: TemplateId; label: string }[] = [
 ];
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  matcha: "minimal",
+  espresso: "editorial",
+  parfumerie: "editorial",
   coffee: "editorial",
   cacao: "heritage",
   malt: "bold",
@@ -96,14 +99,14 @@ const STYLE_OPTIONS: { id: LabelDesignStyle; name: string }[] = DESIGN_STYLES.ma
 );
 
 const PALETTE_OPTIONS = [
-  { name: "Forest", primary: "#14532d", secondary: "#d4a853" },
-  { name: "Cobalt", primary: "#1e3a8a", secondary: "#38bdf8" },
-  { name: "Terracotta", primary: "#9a3412", secondary: "#f59e0b" },
-  { name: "Cacao", primary: "#3f1d0b", secondary: "#e59a3c" },
-  { name: "Plum", primary: "#581c87", secondary: "#f472b6" },
-  { name: "Noir", primary: "#141821", secondary: "#d4a853" },
-  { name: "Crimson", primary: "#991b1b", secondary: "#fde68a" },
-  { name: "Kraft", primary: "#8a623c", secondary: "#f5ead4" },
+  { name: "Obsidian", primary: "#151413", secondary: "#cbb07a" },
+  { name: "Eucalyptus", primary: "#2f4034", secondary: "#c4b08e" },
+  { name: "Espresso", primary: "#2b1d16", secondary: "#c99a62" },
+  { name: "Oxblood", primary: "#4a1c20", secondary: "#d1b078" },
+  { name: "Matcha", primary: "#3f5038", secondary: "#d4c39c" },
+  { name: "Midnight", primary: "#1b263b", secondary: "#c5ccd6" },
+  { name: "Terracotta", primary: "#8a422b", secondary: "#e2be96" },
+  { name: "Sand", primary: "#6f5942", secondary: "#e6dbc8" },
 ];
 
 const STAGE_OPTIONS: { id: StageId; label: string; swatch: string }[] = [
@@ -181,18 +184,18 @@ export interface AddedPack {
 }
 
 function initialConfig(): PackConfig {
-  const coffee = PHOTO_ART_ASSETS.find((a) => a.id === "coffee")!;
+  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "espresso") ?? PHOTO_ART_ASSETS[0];
   return {
-    templateId: coffee.defaultTemplateId,
-    brandName: coffee.defaultBrand,
-    subtitle: coffee.defaultSubtitle,
-    weightText: coffee.defaultWeight,
-    finishId: coffee.defaultFinish,
-    designStyle: PHOTO_STYLES.coffee,
-    accentHex: coffee.primaryHex,
-    secondaryHex: coffee.accentHex,
-    photoId: "coffee",
-    stage: coffee.defaultStage,
+    templateId: hero.defaultTemplateId,
+    brandName: hero.defaultBrand,
+    subtitle: hero.defaultSubtitle,
+    weightText: hero.defaultWeight,
+    finishId: hero.defaultFinish,
+    designStyle: PHOTO_STYLES[hero.id],
+    accentHex: hero.primaryHex,
+    secondaryHex: hero.accentHex,
+    photoId: hero.id,
+    stage: hero.defaultStage,
     logoDataUrl: null,
   };
 }

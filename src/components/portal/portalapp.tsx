@@ -133,6 +133,9 @@ const PRESET_LABELS: Record<CameraPresetId, string> = {
 };
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  matcha: "minimal",
+  espresso: "editorial",
+  parfumerie: "editorial",
   coffee: "editorial",
   cacao: "heritage",
   malt: "bold",

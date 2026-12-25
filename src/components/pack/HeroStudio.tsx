@@ -23,6 +23,9 @@ const PackStudio = dynamic(
 );
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  matcha: "minimal",
+  espresso: "editorial",
+  parfumerie: "editorial",
   coffee: "editorial",
   cacao: "heritage",
   malt: "bold",
@@ -33,7 +36,7 @@ const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
   honey: "editorial",
 };
 
-const HERO_IDS: PhotoArtId[] = ["coffee", "cacao", "serum", "tonic"];
+const HERO_IDS: PhotoArtId[] = ["espresso", "matcha", "parfumerie", "serum"];
 
 function configFor(id: PhotoArtId): PackConfig {
   const art = PHOTO_ART_ASSETS.find((a) => a.id === id) ?? PHOTO_ART_ASSETS[0];
@@ -53,7 +56,7 @@ function configFor(id: PhotoArtId): PackConfig {
 }
 
 export function HeroStudio() {
-  const [activeId, setActiveId] = useState<PhotoArtId>("coffee");
+  const [activeId, setActiveId] = useState<PhotoArtId>("espresso");
   const [spin, setSpin] = useState(
     () =>
       typeof window === "undefined" ||

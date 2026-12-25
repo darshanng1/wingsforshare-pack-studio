@@ -289,8 +289,8 @@ function drawPhotoRetailLabel(
   const wt = (opts.weightText?.trim() || meta.defaultWeight).toUpperCase();
   const lines = splitBrandLines(brand, isPortrait ? 10 : 12);
   const titleFontFamily = meta.serifTitle
-    ? 'Fraunces, Georgia, serif'
-    : '"Plus Jakarta Sans", Arial, sans-serif';
+    ? '"Cormorant Garamond", Georgia, serif'
+    : '"DM Sans", "Helvetica Neue", Arial, sans-serif';
 
   // Subtle edge depth vignette so the label feels printed onto curved 3D stock
   const vig = ctx.createRadialGradient(
@@ -382,7 +382,7 @@ function drawPhotoRetailLabel(
     ctx.fillStyle = meta.mutedInkHex;
     const subSize = isPortrait ? 50 : 34;
     ctx.font = `500 ${subSize}px ${
-      meta.serifTitle ? "Fraunces, Georgia, serif" : '"Plus Jakarta Sans", Arial, sans-serif'
+      meta.serifTitle ? '"Cormorant Garamond", Georgia, serif' : '"DM Sans", "Helvetica Neue", Arial, sans-serif'
     }`;
     ctx.fillText(sub, padX, afterTitleY + (isPortrait ? 72 : 52), maxTextW);
 
@@ -415,8 +415,14 @@ function drawPhotoRetailLabel(
   } else {
     // Centered upper negative space composition (Coffee Pouch, Mint Tube, Spice Sachet, Tonic Can)
     const isDarkInk = meta.layout === "top-center-dark";
+    // Soft top wash ONLY where needed so watercolor/silk/shadow textures stay crystal clear
     const topGrad = ctx.createLinearGradient(0, 0, 0, height * 0.56);
-    if (isDarkInk) {
+    const isNewQuietArt =
+      meta.id === "matcha" || meta.id === "espresso" || meta.id === "parfumerie";
+    if (isNewQuietArt) {
+      topGrad.addColorStop(0, "rgba(255,255,255,0)");
+      topGrad.addColorStop(1, "rgba(255,255,255,0)");
+    } else if (isDarkInk) {
       topGrad.addColorStop(0, "rgba(255,255,255,0.48)");
       topGrad.addColorStop(0.7, "rgba(255,255,255,0.16)");
       topGrad.addColorStop(1, "rgba(255,255,255,0)");
@@ -429,7 +435,11 @@ function drawPhotoRetailLabel(
     ctx.fillRect(0, 0, width, height * 0.56);
 
     // Subtle luxury top framing border (hairline foil frame)
-    if (!isDarkInk && isPortrait) {
+    if (isNewQuietArt && isPortrait) {
+      ctx.strokeStyle = `${meta.primaryHex}33`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(58, 58, width - 116, height - 116);
+    } else if (!isDarkInk && isPortrait) {
       ctx.strokeStyle = `${accent}88`;
       ctx.lineWidth = 3;
       ctx.strokeRect(64, 64, width - 128, height - 128);
@@ -452,7 +462,7 @@ function drawPhotoRetailLabel(
     } else {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = accent;
+      ctx.fillStyle = isNewQuietArt ? meta.primaryHex : accent;
       ctx.font = `600 ${isPortrait ? 28 : 20}px "IBM Plex Mono", monospace`;
       ctx.fillText(meta.eyebrow, cx, eyeY, maxCenterW);
     }
@@ -479,45 +489,57 @@ function drawPhotoRetailLabel(
     const afterTitleY = titleStartY + lines.length * (size * 1.03) + (isPortrait ? 10 : 4);
 
     // Symmetrical accent hairlines
-    ctx.fillStyle = accent;
+    ctx.fillStyle = isNewQuietArt ? meta.accentHex : accent;
     const ruleW = isPortrait ? 120 : 84;
-    ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
-    ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
+    ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 3 : 2);
+    ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 3 : 2);
     ctx.save();
-    ctx.translate(cx, afterTitleY + 2);
+    ctx.translate(cx, afterTitleY + 1.5);
     ctx.rotate(Math.PI / 4);
-    const dS = isPortrait ? 12 : 9;
+    const dS = isPortrait ? 10 : 8;
     ctx.fillRect(-dS / 2, -dS / 2, dS, dS);
     ctx.restore();
 
     // Subtitle
     ctx.fillStyle = meta.mutedInkHex;
     ctx.font = `500 ${isPortrait ? 54 : 34}px ${
-      meta.serifTitle ? "Fraunces, Georgia, serif" : '"Plus Jakarta Sans", Arial, sans-serif'
+      meta.serifTitle ? '"Cormorant Garamond", Georgia, serif' : '"DM Sans", "Helvetica Neue", Arial, sans-serif'
     }`;
     ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 74 : 50), maxCenterW);
 
     // Compact clean spec pill dynamically sized from measured text width
     const specY = afterTitleY + (isPortrait ? 152 : 106);
     const specText = `NET ${wt}  ·  ${
-      meta.id === "coffee"
-        ? "100% ARABICA"
-        : meta.id === "spice"
-          ? "PURE SPICE"
-          : meta.id === "mint"
-            ? "FLUORIDE FREE"
-            : "CRAFT BATCH"
+      meta.id === "coffee" || meta.id === "espresso"
+        ? "SINGLE ORIGIN"
+        : meta.id === "matcha"
+          ? "FIRST HARVEST"
+          : meta.id === "parfumerie"
+            ? "SMALL BATCH"
+            : meta.id === "spice"
+              ? "PURE SPICE"
+              : meta.id === "mint"
+                ? "FLUORIDE FREE"
+                : "CRAFT BATCH"
     }`;
     const pillFontSize = isPortrait ? 26 : 19;
     ctx.font = `700 ${pillFontSize}px "IBM Plex Mono", monospace`;
     const measuredPillTextW = ctx.measureText(specText).width;
     const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 420 : 320, measuredPillTextW + (isPortrait ? 76 : 56)));
     const pillH = isPortrait ? 60 : 44;
-    ctx.fillStyle = isDarkInk ? "rgba(15,76,73,0.1)" : "rgba(0,0,0,0.32)";
+    ctx.fillStyle = isNewQuietArt
+      ? "rgba(255,255,255,0.45)"
+      : isDarkInk
+        ? "rgba(15,76,73,0.1)"
+        : "rgba(0,0,0,0.32)";
     drawRoundedRect(ctx, cx - pillW / 2, specY - pillH / 2, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = isDarkInk ? "rgba(15,76,73,0.28)" : `${accent}99`;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isNewQuietArt
+      ? `${meta.primaryHex}55`
+      : isDarkInk
+        ? "rgba(15,76,73,0.28)"
+        : `${accent}99`;
+    ctx.lineWidth = isNewQuietArt ? 1.5 : 2;
     ctx.stroke();
 
     ctx.fillStyle = meta.inkHex;
@@ -566,7 +588,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
       const secInk = pickContrastInk(secondary);
 
       if (style === "swiss") {
-        ctx.fillStyle = "#fafaf9";
+        ctx.fillStyle = "#f4efe6";
         ctx.fillRect(0, 0, width, height);
         addPaperGrain(ctx, width, height, 0.015);
 
@@ -600,7 +622,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#475569";
-        ctx.font = `600 26px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 26px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("SIGNATURE COLLECTION", 220, 118);
 
         ctx.textAlign = "right";
@@ -612,11 +634,11 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "left";
         ctx.fillStyle = "#0f172a";
         const size = brand.length > 14 ? 104 : brand.length > 10 ? 128 : 154;
-        ctx.font = `700 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${size}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(brand, 218, height / 2 - 42);
 
         ctx.fillStyle = "#334155";
-        ctx.font = `500 46px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 46px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, 220, height / 2 + 78);
 
         // Minimal accent square + footer spec
@@ -628,7 +650,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#64748b";
-        ctx.font = `500 24px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 24px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("100% Authentic", width - 96, height - 106);
       } else if (style === "colorblock") {
         ctx.fillStyle = primary;
@@ -648,13 +670,13 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = secInk;
-        ctx.font = `700 32px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 32px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(wt.toUpperCase(), 258, height - 147);
 
         // Top-left crisp kicker on primary color
         ctx.textAlign = "left";
         ctx.fillStyle = primaryInk;
-        ctx.font = `700 30px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 30px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("CRAFTED", 96, 134);
         ctx.fillText("DAILY", 96, 174);
 
@@ -669,11 +691,11 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         const cx = width * 0.62;
         ctx.fillStyle = primary;
         const size = brand.length > 14 ? 90 : brand.length > 10 ? 114 : 138;
-        ctx.font = `700 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${size}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(brand, cx, height / 2 - 42);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 44px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 44px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, cx, height / 2 + 64);
 
         ctx.fillStyle = secondary;
@@ -702,7 +724,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
 
         ctx.fillStyle = "#14161b";
         const size = brand.length > 14 ? 104 : brand.length > 10 ? 128 : 156;
-        ctx.font = `600 ${size}px Fraunces, Georgia, serif`;
+        ctx.font = `600 ${size}px "Cormorant Garamond", Georgia, serif`;
         ctx.fillText(brand, 456, height / 2 - 22);
 
         ctx.strokeStyle = "rgba(20, 22, 27, 0.16)";
@@ -713,7 +735,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.stroke();
 
         ctx.fillStyle = "#334155";
-        ctx.font = `400 48px Fraunces, Georgia, serif`;
+        ctx.font = `400 48px "Cormorant Garamond", Georgia, serif`;
         ctx.fillText(sub, 460, height / 2 + 132);
 
         ctx.textAlign = "right";
@@ -744,7 +766,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillStyle = primaryInk;
-        ctx.font = `700 28px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 28px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("ORIGINAL FORMULA  ·  HIGH PURITY", 88, 48);
 
         ctx.textAlign = "right";
@@ -755,7 +777,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "left";
         ctx.fillStyle = primaryInk;
         const size = brand.length > 13 ? 116 : brand.length > 9 ? 148 : 178;
-        ctx.font = `700 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${size}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(brand, 88, height / 2 - 20);
 
         // High-contrast subtitle pill
@@ -764,7 +786,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.fill();
 
         ctx.fillStyle = primaryInk === "#ffffff" ? primary : "#ffffff";
-        ctx.font = `700 40px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 40px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), 132, height / 2 + 137);
       } else if (style === "split") {
         // Contemporary 50/50 vertical duo-tone DTC split (Oatly / RxBar / Cold Brew aesthetic)
@@ -783,14 +805,14 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.font = `700 32px "IBM Plex Mono", monospace`;
         ctx.fillText("BATCH 01", 88, 128);
 
-        ctx.font = `700 112px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 112px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         const splitLines = splitBrandLines(brand, 8);
         splitLines.forEach((ln, idx) => {
           ctx.fillText(ln, 88, height / 2 - 44 + idx * 116);
         });
 
         ctx.fillStyle = "#0f172a";
-        ctx.font = `700 58px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 58px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, width * 0.44 + 78, height / 2 - 38);
 
         ctx.strokeStyle = "rgba(15,23,42,0.16)";
@@ -828,7 +850,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
 
         ctx.fillStyle = "#0f172a";
         const size = brand.length > 14 ? 92 : brand.length > 10 ? 116 : 140;
-        ctx.font = `600 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 ${size}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(brand, 100, height / 2 + 12);
 
         ctx.strokeStyle = "rgba(15,23,42,0.14)";
@@ -839,7 +861,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.stroke();
 
         ctx.fillStyle = "#334155";
-        ctx.font = `500 38px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 38px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, 104, height - 106);
 
         ctx.textAlign = "right";
@@ -848,7 +870,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.fillText(wt, width - 104, height - 106);
       } else if (style === "luxe") {
         // Obsidian matte & brushed gold prestige
-        ctx.fillStyle = "#11151d";
+        ctx.fillStyle = "#131211";
         ctx.fillRect(0, 0, width, height);
         addPaperGrain(ctx, width, height, 0.025);
 
@@ -882,14 +904,14 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
 
         ctx.fillStyle = "#ffffff";
         const size = brand.length > 14 ? 98 : brand.length > 10 ? 124 : 148;
-        ctx.font = `500 ${size}px Fraunces, Georgia, serif`;
+        ctx.font = `500 ${size}px "Cormorant Garamond", Georgia, serif`;
         ctx.fillText(brand, width / 2, height / 2 - 22);
 
         ctx.fillStyle = secondary;
         ctx.fillRect(width / 2 - 120, height / 2 + 64, 240, 2);
 
         ctx.fillStyle = "#e2e8f0";
-        ctx.font = `500 40px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 40px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), width / 2, height / 2 + 128);
 
         ctx.fillStyle = "rgba(255,255,255,0.58)";
@@ -916,7 +938,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = primary;
-        ctx.font = `700 26px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 26px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("ARTISAN HERITAGE  ·  EST. 2026", width / 2, 168);
 
         ctx.fillStyle = "#111318";
@@ -934,7 +956,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.restore();
 
         ctx.fillStyle = "#2d3139";
-        ctx.font = `600 42px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 42px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), width / 2, height / 2 + 136);
 
         ctx.fillStyle = "rgba(17,19,24,0.65)";
@@ -994,7 +1016,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
       const secInk = pickContrastInk(secondary);
 
       if (style === "swiss") {
-        ctx.fillStyle = "#fafaf9";
+        ctx.fillStyle = "#f4efe6";
         ctx.fillRect(0, 0, width, height);
         addPaperGrain(ctx, width, height, 0.016);
 
@@ -1017,7 +1039,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.textAlign = "left";
         ctx.fillStyle = "#0f172a";
         const brandSize = lines.length > 1 ? 148 : lines[0].length > 9 ? 150 : 186;
-        ctx.font = `700 ${brandSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${brandSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, 96, 396 + idx * (brandSize * 1.04));
         });
@@ -1031,7 +1053,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.stroke();
 
         ctx.fillStyle = primary;
-        ctx.font = `600 66px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 66px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, 96, afterTitleY + 92);
 
         // Minimal modern graphic window block
@@ -1059,7 +1081,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.textAlign = "center";
         ctx.font = `700 44px "IBM Plex Mono", monospace`;
         ctx.fillText("100%", 0, -14);
-        ctx.font = `600 28px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 28px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("PURE CRAFT", 0, 38);
         ctx.restore();
 
@@ -1081,7 +1103,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
 
         ctx.textAlign = "right";
         ctx.fillStyle = primary;
-        ctx.font = `700 32px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 32px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("FRESH SEALED", width - 96, 1756);
       } else if (style === "colorblock") {
         // Bold modern DTC arched color-block layout
@@ -1105,13 +1127,13 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = secInk;
-        ctx.font = `700 34px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 34px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("NEW BATCH · FRESH", width / 2, 171);
 
         // Expressive centered brand inside arch
         ctx.fillStyle = primary;
         const brandSize = lines.length > 1 ? 148 : lines[0].length > 9 ? 146 : 184;
-        ctx.font = `700 ${brandSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${brandSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, width / 2, 740 + idx * (brandSize * 1.04));
         });
@@ -1122,7 +1144,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fill();
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 64px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 64px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, width / 2, midY + 94);
 
         // Organic dot cluster accent
@@ -1154,14 +1176,14 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
 
         ctx.fillStyle = "#14161b";
         const brandSize = lines.length > 1 ? 156 : lines[0].length > 9 ? 158 : 196;
-        ctx.font = `600 ${brandSize}px Fraunces, Georgia, serif`;
+        ctx.font = `600 ${brandSize}px "Cormorant Garamond", Georgia, serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, width / 2, 412 + idx * (brandSize * 1.05));
         });
 
         const subY = 412 + lines.length * (brandSize * 1.05) + 18;
         ctx.fillStyle = "#475569";
-        ctx.font = `400 62px Fraunces, Georgia, serif`;
+        ctx.font = `400 62px "Cormorant Garamond", Georgia, serif`;
         ctx.fillText(sub, width / 2, subY);
 
         drawEditorialMark(ctx, width / 2, 1180, 210, primary);
@@ -1180,7 +1202,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
 
         ctx.textAlign = "right";
         ctx.fillStyle = primary;
-        ctx.font = `500 34px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 34px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("Small Batch Origin", width - 192, 1696);
       } else if (style === "bold") {
         // High-energy shelf-popping modern CPG poster layout
@@ -1196,7 +1218,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fillStyle = secInk;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = `700 84px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 84px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), 0, 0);
         ctx.restore();
 
@@ -1212,7 +1234,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         // Massive stacked bold brand
         ctx.fillStyle = primaryInk;
         const brandSize = lines.length > 1 ? 186 : lines[0].length > 9 ? 174 : 216;
-        ctx.font = `700 ${brandSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${brandSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, width / 2, 470 + idx * (brandSize * 0.98));
         });
@@ -1241,17 +1263,17 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fillText("SIGNATURE  ·  BATCH 01", 104, 154);
 
         const brandSize = lines.length > 1 ? 156 : lines[0].length > 9 ? 152 : 192;
-        ctx.font = `700 ${brandSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 ${brandSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, 104, 480 + idx * (brandSize * 1.04));
         });
 
         ctx.fillStyle = "#0f172a";
-        ctx.font = `700 84px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 84px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, 104, 1188);
 
         ctx.fillStyle = "#475569";
-        ctx.font = `500 36px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 36px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("Crafted in small batches for daily quality.", 104, 1296);
 
         ctx.strokeStyle = "rgba(15,23,42,0.16)";
@@ -1286,17 +1308,17 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
 
         ctx.fillStyle = "#0f172a";
         const brandSize = lines.length > 1 ? 148 : lines[0].length > 9 ? 146 : 182;
-        ctx.font = `600 ${brandSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 ${brandSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, 104, 520 + idx * (brandSize * 1.06));
         });
 
         ctx.fillStyle = "#334155";
-        ctx.font = `500 62px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 62px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub, 108, 1140);
 
         ctx.fillStyle = "#64748b";
-        ctx.font = `400 36px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `400 36px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("Pure ingredients · Clean batch finish", 108, 1236);
 
         ctx.strokeStyle = "rgba(15,23,42,0.16)";
@@ -1316,7 +1338,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fillText("STUDIO EDITION", width - 108, 1696);
       } else if (style === "luxe") {
         // Dark obsidian & brushed gold luxury design
-        ctx.fillStyle = "#11151d";
+        ctx.fillStyle = "#131211";
         ctx.fillRect(0, 0, width, height);
         addPaperGrain(ctx, width, height, 0.025);
 
@@ -1348,7 +1370,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
 
         ctx.fillStyle = "#ffffff";
         const brandSize = lines.length > 1 ? 156 : lines[0].length > 9 ? 154 : 188;
-        ctx.font = `500 ${brandSize}px Fraunces, Georgia, serif`;
+        ctx.font = `500 ${brandSize}px "Cormorant Garamond", Georgia, serif`;
         lines.forEach((ln, idx) => {
           ctx.fillText(ln, width / 2, 590 + idx * (brandSize * 1.06));
         });
@@ -1358,7 +1380,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fillRect(width / 2 - 180, midY, 360, 3);
 
         ctx.fillStyle = "#e2e8f0";
-        ctx.font = `500 54px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `500 54px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), width / 2, midY + 104);
 
         drawEditorialMark(ctx, width / 2, 1340, 148, secondary);
@@ -1380,7 +1402,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = primaryInk;
-        ctx.font = `700 38px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 38px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("ARTISAN HERITAGE  ·  SMALL BATCH", width / 2, 120);
 
         ctx.strokeStyle = primary;
@@ -1407,7 +1429,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.restore();
 
         ctx.fillStyle = primary;
-        ctx.font = `700 62px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `700 62px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(sub.toUpperCase(), width / 2, midY + 106);
 
         ctx.save();
@@ -1424,7 +1446,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fillStyle = primaryInk;
         ctx.font = `700 38px "IBM Plex Mono", monospace`;
         ctx.fillText("EST. 2026", 0, -14);
-        ctx.font = `600 28px "Plus Jakarta Sans", Arial, sans-serif`;
+        ctx.font = `600 28px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText("100% PURE", 0, 38);
         ctx.restore();
 
@@ -1574,7 +1596,7 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
     }
 
     const isDarkBack = opts.designStyle === "luxe";
-    const bgHex = isDarkBack ? "#11151d" : "#fbfaf7";
+    const bgHex = isDarkBack ? "#131211" : "#fbfaf7";
     const ink = isDarkBack ? "#f8fafc" : "#0f172a";
     const mutedInk = isDarkBack ? "#cbd5e1" : "#334155";
     const borderInk = isDarkBack ? "rgba(212,168,83,0.65)" : "#0f172a";
@@ -1592,11 +1614,11 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
 
       ctx.fillStyle = ink;
       ctx.textAlign = "left";
-      ctx.font = `600 44px Fraunces, Georgia, serif`;
+      ctx.font = `600 44px "Cormorant Garamond", Georgia, serif`;
       ctx.fillText(copy.heading, 78, 128);
 
       ctx.fillStyle = mutedInk;
-      ctx.font = `500 26px "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.font = `500 26px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
       ctx.fillText(copy.line1, 78, 184);
       ctx.fillText(copy.line2, 78, 224);
 
@@ -1604,7 +1626,7 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       ctx.lineWidth = 3;
       ctx.strokeRect(78, 276, 820, 396);
       ctx.fillStyle = ink;
-      ctx.font = `700 28px "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.font = `700 28px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
       ctx.fillText(copy.tableTitle, 112, 330);
 
       copy.rows.forEach(([k, v], i) => {
@@ -1627,7 +1649,7 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
 
       ctx.textAlign = "left";
       ctx.fillStyle = ink;
-      ctx.font = `600 30px Fraunces, Georgia, serif`;
+      ctx.font = `600 30px "Cormorant Garamond", Georgia, serif`;
       ctx.fillText((opts.brandName || "BRAND").toUpperCase().slice(0, 18), 960, 130);
 
       ctx.fillStyle = mutedInk;
@@ -1652,11 +1674,11 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
 
       ctx.fillStyle = ink;
       ctx.textAlign = "left";
-      ctx.font = `600 66px Fraunces, Georgia, serif`;
+      ctx.font = `600 66px "Cormorant Garamond", Georgia, serif`;
       ctx.fillText(copy.heading, 136, 224);
 
       ctx.fillStyle = mutedInk;
-      ctx.font = `500 38px "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.font = `500 38px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
       ctx.fillText(copy.line1, 136, 336);
       ctx.fillText(copy.line2, 136, 398);
 
@@ -1665,7 +1687,7 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       ctx.strokeRect(136, 504, width - 272, 496);
 
       ctx.fillStyle = ink;
-      ctx.font = `700 44px "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.font = `700 44px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
       ctx.fillText(copy.tableTitle, 188, 588);
 
       ctx.font = `600 38px monospace`;
