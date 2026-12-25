@@ -86,23 +86,11 @@ function drawLogoBadge(
   width: number,
   height: number
 ) {
-  const badge = Math.round(Math.min(width, height) * 0.18);
-  const pad = Math.round(Math.min(width, height) * 0.06);
-  const x = width - pad - badge;
-  const y = height - pad - badge;
-  ctx.save();
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-  ctx.beginPath();
-  ctx.roundRect(x, y, badge, badge, badge * 0.18);
-  ctx.fill();
-  const ratio = Math.min(
-    (badge * 0.78) / img.width,
-    (badge * 0.78) / img.height
-  );
-  const w = img.width * ratio;
-  const h = img.height * ratio;
-  ctx.drawImage(img, x + (badge - w) / 2, y + (badge - h) / 2, w, h);
-  ctx.restore();
+  const isPortrait = height > width;
+  const maxW = Math.round(width * (isPortrait ? 0.38 : 0.24));
+  const maxH = Math.round(height * (isPortrait ? 0.085 : 0.14));
+  const y = Math.round(height * (isPortrait ? 0.082 : 0.12));
+  drawLogoLockup(ctx, img, width / 2, y, maxW, maxH, "center");
 }
 
 /**
@@ -119,26 +107,26 @@ function drawLogoLockup(
   maxH: number,
   align: "left" | "center"
 ) {
-  const safeW = Math.max(1, img.width);
-  const safeH = Math.max(1, img.height);
+  const safeW = Math.max(1, img.naturalWidth || img.width || 300);
+  const safeH = Math.max(1, img.naturalHeight || img.height || 120);
   const ratio = Math.min(maxW / safeW, maxH / safeH);
   const w = Math.max(1, safeW * ratio);
   const h = Math.max(1, safeH * ratio);
 
   // Soft white brand plate so any logo stays legible on any artwork.
-  const padX = Math.max(10, h * 0.34);
-  const padY = Math.max(8, h * 0.24);
+  const padX = Math.max(12, h * 0.32);
+  const padY = Math.max(8, h * 0.22);
   const plateW = w + padX * 2;
   const plateH = h + padY * 2;
-  const r = Math.min(plateH * 0.3, 38);
+  const r = Math.min(plateH * 0.28, 36);
   const px = align === "center" ? x - plateW / 2 : x;
   const py = y - plateH / 2;
 
   ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
-  ctx.shadowBlur = Math.max(8, h * 0.24);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+  ctx.shadowBlur = Math.max(8, h * 0.22);
   ctx.shadowOffsetY = Math.max(2, h * 0.06);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
   ctx.beginPath();
   ctx.roundRect(px, py, plateW, plateH, r);
   ctx.fill();
@@ -572,6 +560,7 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         opts.artScale ?? 1,
         opts.accentHex
       );
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
@@ -1000,6 +989,7 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         opts.artScale ?? 1,
         opts.accentHex
       );
+      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
