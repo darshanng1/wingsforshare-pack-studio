@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
-import { BrandLogo } from "@/components/brandlogo";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const USD_INR = 88;
 
@@ -105,35 +105,7 @@ function inr(n: number) {
 export function PricingPage() {
   return (
     <div className="min-h-screen bg-wash text-ink">
-      <header className="border-b border-ink/10">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="WingsForShare 3D studio">
-            <BrandLogo />
-          </Link>
-          <nav className="flex items-center gap-5 text-sm font-medium text-ink/60" aria-label="Pricing page">
-            <Link href="/" className="transition-colors hover:text-ink">
-              Home
-            </Link>
-            <Link href="/studio" className="font-semibold text-accent-strong transition-colors hover:text-ink">
-              Full 3D Studio
-            </Link>
-            <Link href="/portal" className="transition-colors hover:text-ink">
-              Client portal
-            </Link>
-            <Link href="/pricing" className="font-semibold text-ink">
-              Pricing
-            </Link>
-            <a
-              href="https://www.wingsforshare.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-ink"
-            >
-              wingsforshare.com ↗
-            </a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader activePath="/pricing" />
 
       <main className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/55">

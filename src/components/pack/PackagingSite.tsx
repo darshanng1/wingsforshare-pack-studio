@@ -10,7 +10,6 @@ import {
   Box,
   Check,
   Mail,
-  Menu,
   MessageCircle,
   Phone,
   ShoppingBag,
@@ -31,7 +30,7 @@ import {
   type ServicePackage,
   type UpiOrderItem,
 } from "@/lib/pack/services";
-import { BrandLogo } from "@/components/brandlogo";
+import { SiteHeader } from "@/components/SiteHeader";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -295,76 +294,25 @@ export function PackagingSite() {
   return (
     <div ref={rootRef} className="relative min-h-screen overflow-x-clip bg-wash font-aero-sans text-ink">
       {/* ---------------- nav ---------------- */}
-      <header className="relative z-40 border-b border-ink/10 bg-wash">
-        <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
-          <a href="#top" className="flex items-center gap-2.5" aria-label="WingsForShare home">
-            <BrandLogo />
-          </a>
-
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                className="text-sm font-medium text-ink/65 transition-colors hover:text-ink"
-              >
-                {link.label}
-              </a>
-            ))}
-            <Link
-              href="/studio"
-              className="text-sm font-semibold text-accent-strong underline-offset-4 transition-colors hover:underline"
-            >
-              Full Studio
-            </Link>
-            <a
-              href={MERCHANT.servicePath}
-              className="text-sm font-medium text-ink/65 underline-offset-4 transition-colors hover:text-ink hover:underline"
-            >
-              Service page
-            </a>
-            <Link
-              href="/portal"
-              className="text-sm font-medium text-ink/65 underline-offset-4 transition-colors hover:text-ink hover:underline"
-            >
-              Client portal
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setBagOpen(true)}
-              aria-label={`Open brief, ${brief.length} pack${brief.length === 1 ? "" : "s"}`}
-              className="relative flex h-11 items-center gap-2 rounded-full border border-ink/15 px-3.5 text-sm font-semibold transition-colors hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Brief</span>
-              {brief.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-ink">
-                  {brief.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 transition-colors hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-
-            <a
-              href="#studio"
-              className="hidden h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:inline-flex"
-            >
-              Start a pack <ArrowUpRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        activePath="/"
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            aria-label={`Open brief, ${brief.length} pack${brief.length === 1 ? "" : "s"}`}
+            className="relative flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3.5 text-sm font-semibold transition-colors hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            <span className="hidden sm:inline">Brief</span>
+            {brief.length > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-ink">
+                {brief.length}
+              </span>
+            )}
+          </button>
+        }
+      />
 
       <main id="top">
         {/* ---------------- hero ---------------- */}

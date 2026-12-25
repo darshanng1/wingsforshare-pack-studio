@@ -42,7 +42,7 @@ import {
   DESIGN_LIBRARY,
   type PackDesignPreset,
 } from "@/lib/pack/designlibrary";
-import { BrandLogo } from "@/components/brandlogo";
+import { SiteHeader } from "@/components/SiteHeader";
 import {
   getSession,
   resetPassword,
@@ -486,57 +486,20 @@ export function PortalApp() {
 
   return (
     <div className="min-h-screen bg-wash text-ink">
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-wash/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="WingsForShare 3D studio">
-            <BrandLogo />
-            <span className="ml-1 hidden rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60 md:inline">
-              Client portal
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-ink/60 md:flex" aria-label="Portal">
-            <Link href="/" className="transition-colors hover:text-ink">
-              Home
-            </Link>
-            <Link href="/studio" className="font-semibold text-accent-strong transition-colors hover:text-ink">
-              Full 3D Studio
-            </Link>
-            <Link href="/services/3d-packaging-design" className="transition-colors hover:text-ink">
-              Service page
-            </Link>
-            <Link href="/pricing" className="transition-colors hover:text-ink">
-              Pricing
-            </Link>
-            <Link href="/portal" className="text-ink">
-              Client portal
-            </Link>
-            <a
-              href="https://www.wingsforshare.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-ink"
+      <SiteHeader
+        activePath="/portal"
+        rightSlot={
+          session ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink/15 px-3.5 text-sm font-semibold transition-colors hover:border-ink/45"
             >
-              wingsforshare.com ↗
-            </a>
-          </nav>
-          <div className="flex items-center gap-2">
-            {session && (
-              <>
-                <span className="hidden max-w-[220px] truncate rounded-full border border-ink/15 px-3 py-1.5 text-xs font-semibold text-ink/70 sm:inline">
-                  {session.name || session.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink/15 px-3.5 text-sm font-semibold transition-colors hover:border-ink/45"
-                >
-                  <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
+            </button>
+          ) : null
+        }
+      />
 
       {!session ? (
         <main className="mx-auto flex max-w-[1400px] items-center px-5 py-12 sm:px-8 lg:min-h-[calc(100vh-4rem)]">

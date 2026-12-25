@@ -14,7 +14,7 @@ import {
   QrCode,
 } from "lucide-react";
 import { UpiCheckout } from "./UpiCheckout";
-import { BrandLogo } from "@/components/brandlogo";
+import { SiteHeader } from "@/components/SiteHeader";
 import {
   MERCHANT,
   PACK_FORMAT_NAMES,
@@ -97,45 +97,17 @@ export function ServicePage() {
 
   return (
     <div id="top" className="min-h-screen bg-wash font-aero-sans text-ink">
-      <header className="relative z-40 border-b border-ink/10 bg-wash">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
+      <SiteHeader
+        activePath="/services/3d-packaging-design"
+        rightSlot={
           <a
-            href={MERCHANT.website}
-            className="flex items-center gap-2.5"
-            aria-label="WingsForShare home"
+            href="#packages"
+            className="hidden h-10 items-center rounded-full border border-ink/15 px-4 text-sm font-semibold transition-colors hover:border-ink/45 sm:inline-flex"
           >
-            <BrandLogo />
+            Pay via UPI
           </a>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-ink/70 md:flex" aria-label="Page">
-            <a href="#packages" className="transition-colors hover:text-ink">
-              Packages
-            </a>
-            <a href="#process" className="transition-colors hover:text-ink">
-              Process
-            </a>
-            <a href="#faq" className="transition-colors hover:text-ink">
-              FAQ
-            </a>
-            <Link href="/portal" className="font-semibold text-accent-strong transition-colors hover:text-ink">
-              Client portal
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <a
-              href={`tel:${MERCHANT.phoneTel}`}
-              className="hidden h-11 items-center gap-2 rounded-full border border-ink/15 px-4 text-sm font-semibold transition-colors hover:border-ink/45 sm:inline-flex"
-            >
-              <Phone className="h-4 w-4" /> {MERCHANT.phoneDisplay}
-            </a>
-            <a
-              href="#packages"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-5"
-            >
-              Pay via UPI
-            </a>
-          </div>
-        </div>
-      </header>
+        }
+      />
 
       <main>
         {/* ---------------- hero ---------------- */}
