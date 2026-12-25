@@ -280,6 +280,7 @@ export function StudioWorkbench() {
   const [includeArtInDieline, setIncludeArtInDieline] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [logoMode, setLogoMode] = useState<"none" | "upload" | "need">("none");
   const [analysis, setAnalysis] = useState<ArtworkAnalysis | null>(null);
 
   const studioRef = useRef<PackStudioHandle>(null);
@@ -1387,46 +1388,112 @@ export function StudioWorkbench() {
                         className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-accent"
                       />
                     </label>
-                    <div className="flex items-center gap-2 pt-1">
-                      <label className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.04] px-3 text-xs font-semibold text-white/85 hover:border-white/50">
-                        <Upload className="h-3.5 w-3.5" />
-                        {config.logoDataUrl ? "Replace logo" : "Upload logo"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          className="sr-only"
-                          onChange={(e) => {
-                            handleLogoFile(e.target.files?.[0] ?? null);
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      {config.logoDataUrl && (
-                        <button
-                          type="button"
-                          onClick={() => patch({ logoDataUrl: null })}
-                          aria-label="Remove logo"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 text-white/60 hover:text-red-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                    <div className="border-t border-white/10 pt-3">
+                      <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                        Brand Logo
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            ["none", "No Logo"],
+                            ["upload", "Have Logo"],
+                            ["need", "Need Logo"],
+                          ] as const
+                        ).map(([mode, lbl]) => {
+                          const active =
+                            mode === "upload"
+                              ? logoMode === "upload" || Boolean(config.logoDataUrl)
+                              : mode === "need"
+                                ? logoMode === "need" && !config.logoDataUrl
+                                : logoMode === "none" && !config.logoDataUrl;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              onClick={() => {
+                                setLogoMode(mode);
+                                if (mode === "none" || mode === "need") {
+                                  patch({ logoDataUrl: null });
+                                }
+                              }}
+                              className={`rounded-lg border py-1.5 text-[10px] font-semibold transition-colors ${
+                                active
+                                  ? "border-accent bg-accent/20 text-white"
+                                  : "border-white/10 bg-white/[0.03] text-white/60 hover:text-white"
+                              }`}
+                            >
+                              {lbl}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    {!config.logoDataUrl && (
-                      <div className="rounded-xl border border-accent/35 bg-accent/10 p-3">
-                        <p className="text-[11px] font-semibold text-white">
-                          Don&apos;t have a logo yet?
+
+                    {(logoMode === "upload" || config.logoDataUrl) && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <label className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent/60 bg-accent/10 px-3 text-xs font-semibold text-white hover:bg-accent/20">
+                          <Upload className="h-3.5 w-3.5 text-accent" />
+                          {config.logoDataUrl ? "Replace logo" : "Upload PNG / SVG logo"}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            className="sr-only"
+                            onChange={(e) => {
+                              setLogoMode("upload");
+                              handleLogoFile(e.target.files?.[0] ?? null);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {config.logoDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              patch({ logoDataUrl: null });
+                              setLogoMode("none");
+                            }}
+                            aria-label="Remove logo"
+                            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 text-white/60 hover:text-red-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {logoMode === "need" && !config.logoDataUrl && (
+                      <div className="rounded-xl border border-accent/40 bg-accent/10 p-3.5">
+                        <p className="text-xs font-semibold text-white">
+                          Need a professional brand logo?
                         </p>
-                        <p className="mt-0.5 text-[10px] leading-snug text-white/70">
-                          Order a custom vector logo (SVG + PNG + PDF, 2 concepts) right with your pack.
+                        <p className="mt-1 text-[11px] leading-snug text-white/75">
+                          Get a custom vector logo (SVG + PNG + PDF, 2 concepts) designed by WingsForShare to fit your packaging perfectly.
                         </p>
-                        <button
-                          type="button"
-                          onClick={addLogoDesignToCart}
-                          className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-[11px] font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
-                        >
-                          <Sparkles className="h-3 w-3" /> Order Logo Design (+₹499)
-                        </button>
+                        <div className="mt-3 grid gap-2">
+                          <button
+                            type="button"
+                            onClick={addLogoDesignToCart}
+                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-xs font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" /> Add Logo Design to Cart (+₹499)
+                          </button>
+                          <a
+                            href="https://www.wingsforshare.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-white/25 text-xs font-semibold text-white transition-colors hover:border-accent hover:text-accent"
+                          >
+                            Connect on wingsforshare.com ↗
+                          </a>
+                          <a
+                            href={`mailto:info@wingsforshare.com?subject=${encodeURIComponent(
+                              `Logo Design Request — ${config.brandName || meta.defaultBrand}`,
+                            )}`}
+                            className="text-center text-[10px] font-semibold text-white/65 underline underline-offset-2 hover:text-white"
+                          >
+                            Or email info@wingsforshare.com
+                          </a>
+                        </div>
                       </div>
                     )}
                     {config.logoDataUrl && (

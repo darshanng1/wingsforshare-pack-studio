@@ -597,33 +597,50 @@ function compositeDedicatedLogoBand(
     return out;
   }
 
-  // Dedicated reserved band for "top", "top-left", and "bottom" — ZERO overlap!
+  // Dedicated reserved band for "top", "top-left", and "bottom" — ZERO overlap AND zero squash!
   const isDarkLabel = opts.designStyle === "luxe" && !opts.artworkImage && !opts.photoImage;
+  let sampledBg: string | null = null;
+  try {
+    const sCtx = sourceCanvas.getContext("2d");
+    if (sCtx) {
+      const px = sCtx.getImageData(8, pos === "bottom" ? height - 8 : 8, 1, 1).data;
+      if (px[3] > 200) {
+        sampledBg = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
+      }
+    }
+  } catch {
+    sampledBg = null;
+  }
+
   const plate = opts.logoPlate ?? "white";
+  const artBg = sampledBg ?? (isDarkLabel ? "#131211" : "#f4efe6");
   const bandBg =
     plate === "dark"
       ? "#141312"
       : plate === "white"
         ? "#faf7f2"
-        : isDarkLabel
-          ? "#141312"
-          : "#f4efe6";
-  const dividerColor =
-    bandBg === "#141312" ? "rgba(203,176,122,0.5)" : "rgba(25,20,16,0.14)";
+        : artBg;
+  const bandIsDark =
+    plate === "dark" ||
+    (plate === "none" && isDarkLabel);
+  const dividerColor = bandIsDark ? "rgba(203,176,122,0.45)" : "rgba(25,20,16,0.14)";
 
-  const bandH = Math.round(height * (isPortrait ? 0.165 : 0.22));
+  const bandH = Math.round(height * (isPortrait ? 0.16 : 0.22));
   const artH = height - bandH;
   const artY = pos === "bottom" ? 0 : bandH;
   const bandY = pos === "bottom" ? artH : 0;
 
-  // Fill background cleanly
-  ctx.fillStyle = bandBg;
+  // Fill entire background with artwork edge color so side mattes blend invisibly
+  ctx.fillStyle = artBg;
   ctx.fillRect(0, 0, width, height);
 
-  // Draw the full printed label cleanly inside the remaining un-occluded zone
-  ctx.drawImage(sourceCanvas, 0, artY, width, artH);
+  // Draw the full printed label proportionally (NO vertical squashing!)
+  const fitScale = artH / height;
+  const drawArtW = Math.round(width * fitScale);
+  const drawArtX = Math.round((width - drawArtW) / 2);
+  ctx.drawImage(sourceCanvas, drawArtX, artY, drawArtW, artH);
 
-  // Dedicated logo header/footer band with crisp divider hairline
+  // Dedicated clean logo slot above/below the label
   ctx.fillStyle = bandBg;
   ctx.fillRect(0, bandY, width, bandH);
   ctx.fillStyle = dividerColor;

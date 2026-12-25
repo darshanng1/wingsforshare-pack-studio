@@ -74,6 +74,23 @@ export function signOut() {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
+export function resetPassword(email: string, newPassword: string): UserRecord {
+  const key = email.trim().toLowerCase();
+  const users = readJson<Record<string, { name: string; pass: string }>>(USERS_KEY) ?? {};
+  const rec = users[key];
+  if (!rec) {
+    throw new Error("No account found for this email on this device. Please create an account.");
+  }
+  if (newPassword.length < 4) {
+    throw new Error("New password must be at least 4 characters.");
+  }
+  users[key] = { ...rec, pass: hash(newPassword) };
+  writeJson(USERS_KEY, users);
+  const user = { email: key, name: rec.name };
+  writeJson(SESSION_KEY, user);
+  return user;
+}
+
 function hash(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;

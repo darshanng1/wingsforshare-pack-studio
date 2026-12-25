@@ -39,6 +39,7 @@ import {
   deleteDesign,
   getSession,
   listDesigns,
+  resetPassword,
   saveDesign,
   signIn,
   signOut,
@@ -247,7 +248,7 @@ export function Configurator({
     const user = getSession();
     return user ? listDesigns(user.email) : [];
   });
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | "reset">("signin");
   const [authError, setAuthError] = useState<string | null>(null);
 
   const saveCurrentDesign = () => {
@@ -896,7 +897,9 @@ export function Configurator({
                     const user =
                       mode === "signup"
                         ? signUp(email, name || email.split("@")[0], password)
-                        : signIn(email, password);
+                        : mode === "reset"
+                          ? resetPassword(email, password)
+                          : signIn(email, password);
                     setSession(user);
                     setSaved(listDesigns(user.email));
                   } catch (err) {
@@ -925,29 +928,58 @@ export function Configurator({
                   name="password"
                   type="password"
                   required
-                  minLength={6}
-                  placeholder="Password (6+ characters)"
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                  minLength={4}
+                  placeholder={authMode === "reset" ? "New password (4+ chars)" : "Password (4+ chars)"}
+                  autoComplete={authMode === "signin" ? "current-password" : "new-password"}
                   className="rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2.5 text-sm text-white placeholder:text-white/40"
                 />
                 <button
                   type="submit"
                   className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-[#141210] hover:bg-[#ff7442]"
                 >
-                  {authMode === "signup" ? "Create account" : "Sign in"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode(authMode === "signup" ? "signin" : "signup");
-                    setAuthError(null);
-                  }}
-                  className="text-[11px] font-semibold text-white/65 underline hover:text-white sm:col-span-2"
-                >
                   {authMode === "signup"
-                    ? "Already have an account? Sign in"
-                    : "New here? Create a free account"}
+                    ? "Create account"
+                    : authMode === "reset"
+                      ? "Reset & sign in"
+                      : "Sign in"}
                 </button>
+                <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode(authMode === "signup" ? "signin" : "signup");
+                      setAuthError(null);
+                    }}
+                    className="text-white/65 underline hover:text-white"
+                  >
+                    {authMode === "signup"
+                      ? "Already have an account? Sign in"
+                      : "New here? Create a free account"}
+                  </button>
+                  {authMode === "signin" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("reset");
+                        setAuthError(null);
+                      }}
+                      className="text-accent underline hover:text-white"
+                    >
+                      Forgot password?
+                    </button>
+                  ) : authMode === "reset" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("signin");
+                        setAuthError(null);
+                      }}
+                      className="text-white/65 underline hover:text-white"
+                    >
+                      Back to sign in
+                    </button>
+                  ) : null}
+                </div>
                 {authError && (
                   <p className="text-[11px] text-red-300 sm:col-span-2">{authError}</p>
                 )}

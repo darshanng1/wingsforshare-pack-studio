@@ -43,7 +43,14 @@ import {
   type PackDesignPreset,
 } from "@/lib/pack/designlibrary";
 import { BrandLogo } from "@/components/brandlogo";
-import { getSession, signIn, signOut, signUp, type UserRecord } from "@/lib/pack/userStore";
+import {
+  getSession,
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  type UserRecord,
+} from "@/lib/pack/userStore";
 import {
   createRequest,
   deleteRequest,
@@ -200,7 +207,7 @@ export function PortalApp() {
   const [mounted, setMounted] = useState(false);
   const [draft, setDraft] = useState<PortalRequest | null>(null);
 
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | "reset">("signin");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -231,7 +238,9 @@ export function PortalApp() {
       const user =
         authMode === "signup"
           ? signUp(email, authName.trim() || email.split("@")[0], authPassword)
-          : signIn(email, authPassword);
+          : authMode === "reset"
+            ? resetPassword(email, authPassword)
+            : signIn(email, authPassword);
       setSession(user);
       setRequests(listRequests(user.email));
       setDraft(null);
@@ -625,9 +634,23 @@ export function PortalApp() {
                   />
                 </div>
                 <div>
-                  <label className={LABEL} htmlFor="portal-password">
-                    Password
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/55" htmlFor="portal-password">
+                      {authMode === "reset" ? "New password" : "Password"}
+                    </label>
+                    {authMode === "signin" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode("reset");
+                          setAuthError(null);
+                        }}
+                        className="text-[11px] font-semibold text-accent-strong underline underline-offset-2 hover:text-ink"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
                   <input
                     id="portal-password"
                     className={INPUT}
@@ -637,7 +660,7 @@ export function PortalApp() {
                     value={authPassword}
                     onChange={(e) => setAuthPassword(e.target.value)}
                     placeholder="••••••••"
-                    autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                    autoComplete={authMode === "signin" ? "current-password" : "new-password"}
                   />
                 </div>
                 {authError && (
@@ -649,9 +672,25 @@ export function PortalApp() {
                   type="submit"
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-wash"
                 >
-                  {authMode === "signup" ? "Create account" : "Sign in"}
+                  {authMode === "signup"
+                    ? "Create account"
+                    : authMode === "reset"
+                      ? "Reset password & sign in"
+                      : "Sign in"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
+                {authMode === "reset" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("signin");
+                      setAuthError(null);
+                    }}
+                    className="w-full text-center text-xs font-semibold text-ink/65 underline underline-offset-2 hover:text-ink"
+                  >
+                    Back to sign in
+                  </button>
+                )}
               </div>
               <p className="mt-4 text-xs leading-relaxed text-ink/50">
                 Accounts and requests are kept in this browser for this demo. Your pack designs are
