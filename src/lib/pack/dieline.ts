@@ -6,11 +6,33 @@ export interface DielineDims {
   depthMm: number;
 }
 
+export interface DielineOptions {
+  brandName?: string;
+  subtitle?: string;
+  /** Optional front artwork data URL to preview inside the print panel. */
+  frontArtworkDataUrl?: string | null;
+}
+
+export interface DielineMeta {
+  flatWidthMm: number;
+  flatHeightMm: number;
+  panelSummary: string;
+}
+
 const CUT = "#14110f";
 const FOLD = "#e85a2a";
 const INK = "#4b463f";
 
 type Pt = [number, number];
+
+function escXml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
 function poly(points: Pt[]): string {
   return (
@@ -27,7 +49,7 @@ function line(x1: number, y1: number, x2: number, y2: number, fold = true): stri
 }
 
 function label(x: number, y: number, text: string, size = 3.2, opacity = 0.75): string {
-  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" fill="${INK}" fill-opacity="${opacity}" text-anchor="middle">${text}</text>`;
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" fill="${INK}" fill-opacity="${opacity}" text-anchor="middle">${escXml(text)}</text>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,46 +223,114 @@ function bagDieline(w: number, h: number, d: number) {
   return { width: total, height: h, body };
 }
 
-export function buildDielineSvg(templateId: TemplateId, dims: DielineDims): string {
+export function getDielineMeta(templateId: TemplateId, dims: DielineDims): DielineMeta {
+  const meta = getTemplateMeta(templateId);
+  const w = Math.max(20, Math.round(dims.widthMm));
+  const h = Math.max(20, Math.round(dims.heightMm));
+  const d = Math.max(10, Math.round(dims.depthMm));
+  switch (meta.dielineKind) {
+    case "pouch":
+      return {
+        flatWidthMm: w,
+        flatHeightMm: h,
+        panelSummary: `Front ${w} × ${h} mm · Gusset ${d} mm`,
+      };
+    case "wrap": {
+      const circ = Math.round(Math.PI * d);
+      return {
+        flatWidthMm: circ + 8,
+        flatHeightMm: h,
+        panelSummary: `Wrap ${circ} mm + 8 mm seam × ${h} mm`,
+      };
+    }
+    case "hex": {
+      const side = Math.max(18, Math.round((Math.PI * d) / 6));
+      return {
+        flatWidthMm: side * 6 + 12,
+        flatHeightMm: h,
+        panelSummary: `6 × ${side} mm panels + 12 mm glue`,
+      };
+    }
+    case "bag":
+      return {
+        flatWidthMm: 2 * w + 2 * d,
+        flatHeightMm: h,
+        panelSummary: `Front/Back ${w} mm · 2 × ${d} mm gussets`,
+      };
+    case "box":
+    case "mailer":
+    default: {
+      const tuck = Math.max(12, Math.min(22, h * 0.09));
+      return {
+        flatWidthMm: Math.round(15 + 2 * d + w),
+        flatHeightMm: Math.round(2 * tuck + 2 * d + h),
+        panelSummary: `Glue + 2×${d} side + ${w} front + flaps`,
+      };
+    }
+  }
+}
+
+export function buildDielineSvg(
+  templateId: TemplateId,
+  dims: DielineDims,
+  options?: DielineOptions,
+): string {
   const meta = getTemplateMeta(templateId);
   const w = Math.max(20, Math.round(dims.widthMm));
   const h = Math.max(20, Math.round(dims.heightMm));
   const d = Math.max(10, Math.round(dims.depthMm));
 
   let art: { width: number; height: number; body: string };
+  let frontRect: { x: number; y: number; w: number; h: number } | null = null;
   switch (meta.dielineKind) {
     case "pouch":
       art = pouchDieline(w, h, d);
+      frontRect = { x: w * 0.05, y: h * 0.14, w: w * 0.9, h: h * 0.76 };
       break;
     case "wrap":
       art = wrapDieline(w, h, d);
+      frontRect = { x: 8, y: h * 0.13, w: Math.round(Math.PI * d), h: h * 0.74 };
       break;
     case "hex":
       art = hexDieline(w, h, d);
       break;
     case "bag":
       art = bagDieline(w, h, d);
+      frontRect = { x: 0, y: 20, w, h: h - 20 };
       break;
     case "box":
     case "mailer":
-    default:
+    default: {
       art = boxDieline(w, h, d);
+      const glue = 15;
+      const tuck = Math.max(12, Math.min(22, h * 0.09));
+      frontRect = { x: glue + d, y: tuck + d, w, h };
       break;
+    }
   }
+
+  const artOverlay =
+    options?.frontArtworkDataUrl && frontRect
+      ? `<image href="${options.frontArtworkDataUrl}" x="${frontRect.x.toFixed(1)}" y="${frontRect.y.toFixed(1)}" width="${frontRect.w.toFixed(1)}" height="${frontRect.h.toFixed(1)}" preserveAspectRatio="xMidYMid slice" opacity="0.88" />`
+      : "";
 
   const pad = 18;
   const header = 22;
   const footer = 14;
   const pageW = art.width + pad * 2;
   const pageH = art.height + pad * 2 + header + footer;
+  const brandSuffix = options?.brandName?.trim()
+    ? ` · ${escXml(options.brandName.trim())}`
+    : "";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${pageW}mm" height="${pageH}mm" viewBox="0 0 ${pageW} ${pageH}">
   <rect width="${pageW}" height="${pageH}" fill="#ffffff" />
-  <text x="${pad}" y="${pad + 6}" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#14110f">${meta.name} — dieline</text>
-  <text x="${pad}" y="${pad + 12.5}" font-family="Helvetica, Arial, sans-serif" font-size="3.2" fill="${INK}">${w} × ${h} × ${d} mm · WingsForShare 3D Packaging Studio</text>
+  <text x="${pad}" y="${pad + 6}" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#14110f">${escXml(meta.name)} — dieline${brandSuffix}</text>
+  <text x="${pad}" y="${pad + 12.5}" font-family="Helvetica, Arial, sans-serif" font-size="3.2" fill="${INK}">${w} × ${h} × ${d} mm · Flat sheet ${Math.round(art.width)} × ${Math.round(art.height)} mm · WingsForShare 3D Packaging Studio</text>
   <g transform="translate(${pad}, ${pad + header})">
     ${art.body}
+    ${artOverlay}
   </g>
   <g transform="translate(${pad}, ${pageH - 8})">
     <line x1="0" y1="-2" x2="7" y2="-2" stroke="${CUT}" stroke-width="0.6" />

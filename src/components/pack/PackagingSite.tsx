@@ -311,15 +311,21 @@ export function PackagingSite() {
                 {link.label}
               </a>
             ))}
+            <Link
+              href="/studio"
+              className="text-sm font-semibold text-accent-strong underline-offset-4 transition-colors hover:underline"
+            >
+              Full Studio
+            </Link>
             <a
               href={MERCHANT.servicePath}
-              className="text-sm font-semibold text-accent-strong underline-offset-4 transition-colors hover:underline"
+              className="text-sm font-medium text-ink/65 underline-offset-4 transition-colors hover:text-ink hover:underline"
             >
               Service page
             </a>
             <Link
               href="/portal"
-              className="text-sm font-semibold text-ink underline-offset-4 transition-colors hover:underline"
+              className="text-sm font-medium text-ink/65 underline-offset-4 transition-colors hover:text-ink hover:underline"
             >
               Client portal
             </Link>
@@ -413,18 +419,18 @@ export function PackagingSite() {
                 style={{ animationDelay: "260ms" }}
               >
                 <Magnetic strength={0.18}>
-                  <a
-                    href="#studio"
+                  <Link
+                    href="/studio"
                     className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-ink px-7 text-[15px] font-semibold text-wash transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
-                    Design your pack <ArrowRight className="h-4 w-4" />
-                  </a>
+                    Open Full 3D Studio <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </Magnetic>
                 <a
-                  href="#pricing"
+                  href="#studio"
                   className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-ink/20 px-7 text-[15px] font-semibold transition-colors hover:border-ink hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  See simple pricing
+                  Quick preview below
                 </a>
               </div>
 

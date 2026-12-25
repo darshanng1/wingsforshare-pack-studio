@@ -133,6 +133,9 @@ const PRESET_LABELS: Record<CameraPresetId, string> = {
 };
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  matcha: "minimal",
+  espresso: "editorial",
+  parfumerie: "editorial",
   coffee: "editorial",
   cacao: "heritage",
   malt: "bold",
@@ -484,7 +487,10 @@ export function PortalApp() {
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-medium text-ink/60 md:flex" aria-label="Portal">
             <Link href="/" className="transition-colors hover:text-ink">
-              3D Studio
+              Home
+            </Link>
+            <Link href="/studio" className="font-semibold text-accent-strong transition-colors hover:text-ink">
+              Full 3D Studio
             </Link>
             <Link href="/services/3d-packaging-design" className="transition-colors hover:text-ink">
               Service page

@@ -9,6 +9,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import {
   buildTemplate,
   disposeGroupResources,
@@ -20,6 +21,8 @@ import {
   createLabelTexture,
   createPaperMicroBumpTexture,
   createPouchFrontTexture,
+  type ArtworkFitMode,
+  type BackPrintMode,
   type LabelOptions,
 } from "./textures";
 import {
@@ -54,13 +57,36 @@ export interface PackConfig {
   logoDataUrl: string | null;
   /** Full label artwork uploaded by the client (replaces the generated label). */
   artworkDataUrl?: string | null;
+  /** Optional custom back panel artwork uploaded by the client. */
+  backArtworkDataUrl?: string | null;
+  /** Back panel rendering mode. */
+  backMode?: BackPrintMode;
+  /** How uploaded front/back artwork fits the label surface. */
+  fitMode?: ArtworkFitMode;
+  /** Scale multiplier for uploaded artwork (0.5 – 1.6). */
+  artScale?: number;
+  /** Toggle live bleed & safe-zone print guides on the 3D label. */
+  showSafeZones?: boolean;
+  /** Render the 3D stage with a transparent background (for cutout previews/PNGs). */
+  transparentBg?: boolean;
   /** Optional custom pack size in mm; falls back to template defaults. */
   dimensions?: { widthMm: number; heightMm: number; depthMm: number } | null;
 }
 
+export interface ExportPngOptions {
+  width?: number;
+  height?: number;
+  transparent?: boolean;
+  filenameSuffix?: string;
+}
+
 export interface PackStudioHandle {
-  exportPng: () => void;
+  exportPng: (options?: ExportPngOptions) => void;
+  exportProofSheet: () => void;
+  exportGlb: () => Promise<void>;
+  exportFlatArtwork: (side: "front" | "back") => void;
   goToPreset: (preset: CameraPresetId) => void;
+  resetView: () => void;
 }
 
 interface PackStudioProps {
@@ -68,6 +94,10 @@ interface PackStudioProps {
   preset: CameraPresetId;
   spin: boolean;
   onSpinStop?: () => void;
+  /** Enable mouse-wheel / pinch zoom (recommended on full-screen /studio view). */
+  enableZoom?: boolean;
+  /** Optional drag-and-drop image handler directly on the 3D viewport. */
+  onArtworkDrop?: (file: File) => void;
 }
 
 const PORTRAIT_TEMPLATES = new Set<TemplateId>([
@@ -149,10 +179,14 @@ const CAMERA_PRESETS: Record<
 };
 
 export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
-  function PackStudio({ config, preset, spin, onSpinStop }, ref) {
+  function PackStudio(
+    { config, preset, spin, onSpinStop, enableZoom = false, onArtworkDrop },
+    ref,
+  ) {
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [ready, setReady] = useState(false);
+    const [dragOver, setDragOver] = useState(false);
 
     const configRef = useRef(config);
     configRef.current = config;
@@ -161,11 +195,17 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     spinRef.current = spin;
     const onSpinStopRef = useRef(onSpinStop);
     onSpinStopRef.current = onSpinStop;
+    const enableZoomRef = useRef(enableZoom);
+    enableZoomRef.current = enableZoom;
 
     const apiRef = useRef<{
       apply: () => void;
       goToPreset: (preset: CameraPresetId) => void;
-      exportPng: () => void;
+      resetView: () => void;
+      exportPng: (options?: ExportPngOptions) => void;
+      exportProofSheet: () => void;
+      exportGlb: () => Promise<void>;
+      exportFlatArtwork: (side: "front" | "back") => void;
     } | null>(null);
 
     const photoRef = useRef<HTMLImageElement | null>(null);
@@ -173,6 +213,26 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     const loadedPhotoIdRef = useRef<PhotoArtId | null | undefined>(undefined);
     const logoRef = useRef<HTMLImageElement | null>(null);
     const artworkRef = useRef<HTMLImageElement | null>(null);
+    const backArtworkRef = useRef<HTMLImageElement | null>(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      if (!config.backArtworkDataUrl) {
+        backArtworkRef.current = null;
+        apiRef.current?.apply();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled) return;
+        backArtworkRef.current = img;
+        apiRef.current?.apply();
+      };
+      img.src = config.backArtworkDataUrl;
+      return () => {
+        cancelled = true;
+      };
+    }, [config.backArtworkDataUrl]);
 
     useEffect(() => {
       let cancelled = false;
@@ -245,8 +305,15 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     }, [preset]);
 
     useImperativeHandle(ref, () => ({
-      exportPng: () => apiRef.current?.exportPng(),
+      exportPng: (opts?: ExportPngOptions) => apiRef.current?.exportPng(opts),
+      exportProofSheet: () => apiRef.current?.exportProofSheet(),
+      exportGlb: async () => {
+        await apiRef.current?.exportGlb();
+      },
+      exportFlatArtwork: (side: "front" | "back") =>
+        apiRef.current?.exportFlatArtwork(side),
       goToPreset: (p: CameraPresetId) => apiRef.current?.goToPreset(p),
+      resetView: () => apiRef.current?.resetView(),
     }));
 
     useEffect(() => {
@@ -257,6 +324,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       try {
         renderer = new THREE.WebGLRenderer({
           antialias: true,
+          alpha: true,
           powerPreference: "high-performance",
           preserveDrawingBuffer: false,
         });
@@ -273,6 +341,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.VSMShadowMap;
+      renderer.setClearColor(0x000000, 0);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       renderer.domElement.style.display = "block";
@@ -295,7 +364,9 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           createStudioBackdropTexture(toCssHex(STAGES[id].bg), toCssHex(STAGES[id].bgEdge)),
         ]),
       ) as Record<StageId, THREE.CanvasTexture>;
-      scene.background = backdropTextures[configRef.current.stage];
+      scene.background = configRef.current.transparentBg
+        ? null
+        : backdropTextures[configRef.current.stage];
       scene.environment = createCommercialStudioEnv(renderer);
 
       const camera = new THREE.PerspectiveCamera(width / height >= 1.05 ? 32 : 40, width / height, 0.1, 60);
@@ -303,14 +374,19 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(...CAMERA_PRESETS[presetRef.current].target);
-      controls.enableZoom = false;
+      controls.enableZoom = enableZoomRef.current;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 12;
       controls.enablePan = false;
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
-      controls.minPolarAngle = 0.2;
+      controls.minPolarAngle = 0.12;
       controls.maxPolarAngle = Math.PI / 2 - 0.02;
       controls.rotateSpeed = 0.85;
-      controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: enableZoomRef.current ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.ROTATE,
+      };
       controls.update();
 
       const hemi = new THREE.HemisphereLight(0xfff7ec, 0x776a5d, 0.5);
@@ -385,6 +461,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const photoMeta = cfg.photoId ? photoMetaRef.current : null;
         const logoImg = cfg.logoDataUrl ? logoRef.current : null;
         const artworkImg = cfg.artworkDataUrl ? artworkRef.current : null;
+        const backArtworkImg = cfg.backArtworkDataUrl ? backArtworkRef.current : null;
 
         if (built) {
           scene.remove(built.group);
@@ -393,7 +470,10 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         }
 
         const stage = STAGES[cfg.stage];
-        scene.background = backdropTextures[cfg.stage];
+        const useTransparent = Boolean(cfg.transparentBg);
+        scene.background = useTransparent ? null : backdropTextures[cfg.stage];
+        floor.visible = !useTransparent;
+        contactMat.opacity = useTransparent ? 0.55 : 0.9;
         floorMat.color.setHex(stage.floor);
         renderer.toneMappingExposure = stage.exposure;
         hemi.intensity = stage.hemi;
@@ -402,6 +482,9 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         container.dataset.stage = cfg.stage;
 
         const meta = getTemplateMeta(cfg.templateId);
+        const fitMode = cfg.fitMode ?? "cover";
+        const artScale = cfg.artScale ?? 1;
+        const showSafeZones = Boolean(cfg.showSafeZones);
         const opts: LabelOptions = {
           brandName: cfg.brandName.trim() || meta.defaultBrand,
           subtitle: cfg.subtitle.trim() || meta.defaultSubtitle,
@@ -414,9 +497,9 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           artworkImage: artworkImg,
           photoImage: photoImg,
           photoMeta: photoMeta,
-          fitMode: "cover",
-          artScale: 1,
-          showSafeZones: false,
+          fitMode,
+          artScale,
+          showSafeZones,
           maxAnisotropy,
         };
 
@@ -424,6 +507,8 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const newLabel = isPortrait
           ? createPouchFrontTexture(opts)
           : createLabelTexture(opts);
+        const resolvedBackMode =
+          cfg.backMode ?? (backArtworkImg ? "custom" : "auto");
         const newBack = createBackPanelTexture({
           accentHex: cfg.accentHex,
           secondaryHex: cfg.secondaryHex,
@@ -431,12 +516,12 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           brandName: opts.brandName,
           weightText: opts.weightText,
           industryLabel: meta.industryLabel,
-          backMode: "auto",
-          uploadedBackImage: logoImg,
-          uploadedFrontImage: photoImg,
-          fitMode: "cover",
-          artScale: 1,
-          showSafeZones: false,
+          backMode: resolvedBackMode,
+          uploadedBackImage: backArtworkImg,
+          uploadedFrontImage: artworkImg ?? photoImg,
+          fitMode,
+          artScale,
+          showSafeZones,
           isLandscape: !isPortrait,
           maxAnisotropy,
         });
@@ -533,14 +618,46 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         dirty = true;
       };
 
-      const exportPng = () => {
+      const makeSlug = () =>
+        (configRef.current.brandName || getTemplateMeta(configRef.current.templateId).defaultBrand || "pack")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 28) || "pack";
+
+      const triggerDownload = (href: string, filename: string) => {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = href;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      };
+
+      const resetView = () => {
+        if (built) built.group.rotation.y = 0;
+        goToPreset("hero");
+      };
+
+      const exportPng = (options?: ExportPngOptions) => {
         if (!built) return;
-        const outW = 1800;
-        const outH = 1350;
+        const outW = options?.width ?? 1800;
+        const outH = options?.height ?? 1350;
+        const forceTransparent = options?.transparent ?? Boolean(configRef.current.transparentBg);
         const prevW = container.clientWidth || width;
         const prevH = container.clientHeight || height;
         const prevAspect = camera.aspect;
         const prevRatio = renderer.getPixelRatio();
+        const prevBg = scene.background;
+        const prevFloorVisible = floor.visible;
+        const prevShadowOpacity = contactMat.opacity;
+
+        if (forceTransparent) {
+          scene.background = null;
+          floor.visible = false;
+          contactMat.opacity = 0.45;
+          renderer.setClearColor(0x000000, 0);
+        }
 
         renderer.setPixelRatio(1);
         renderer.setSize(outW, outH, false);
@@ -556,20 +673,13 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(renderer.domElement, 0, 0, outW, outH);
-          const slug =
-            (configRef.current.brandName || "pack")
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/^-|-$/g, "")
-              .slice(0, 28) || "pack";
-          const link = document.createElement("a");
-          link.download = `${slug}-render.png`;
-          link.href = copy.toDataURL("image/png");
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
+          const suffix = options?.filenameSuffix || (forceTransparent ? "cutout" : "render");
+          triggerDownload(copy.toDataURL("image/png"), `${makeSlug()}-${suffix}.png`);
         }
 
+        scene.background = prevBg;
+        floor.visible = prevFloorVisible;
+        contactMat.opacity = prevShadowOpacity;
         renderer.setPixelRatio(prevRatio);
         renderer.setSize(prevW, prevH, false);
         camera.aspect = prevAspect;
@@ -577,8 +687,191 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         dirty = true;
       };
 
-      apiRef.current = { apply, goToPreset, exportPng };
+      const exportProofSheet = () => {
+        if (!built) return;
+        const cfg = configRef.current;
+        const meta = getTemplateMeta(cfg.templateId);
+        const dims = cfg.dimensions ?? {
+          widthMm: meta.widthMm,
+          heightMm: meta.heightMm,
+          depthMm: meta.depthMm,
+        };
+        const finishSpec =
+          MATERIAL_FINISHES.find((f) => f.id === cfg.finishId) || MATERIAL_FINISHES[0];
+
+        const sheetW = 2400;
+        const sheetH = 1800;
+        const headerH = 156;
+        const footerH = 72;
+        const pad = 42;
+        const gap = 28;
+        const cellW = Math.floor((sheetW - pad * 2 - gap) / 2);
+        const cellH = Math.floor((sheetH - headerH - footerH - gap) / 2);
+
+        const sheet = document.createElement("canvas");
+        sheet.width = sheetW;
+        sheet.height = sheetH;
+        const ctx = sheet.getContext("2d");
+        if (!ctx) return;
+
+        ctx.fillStyle = "#f5f1e9";
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        // Header strip
+        ctx.fillStyle = "#191410";
+        ctx.font = "700 44px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const brand = (cfg.brandName.trim() || meta.defaultBrand).toUpperCase();
+        ctx.fillText(brand, pad, 62);
+
+        ctx.font = "500 22px Helvetica, Arial, sans-serif";
+        ctx.fillStyle = "#5c534a";
+        ctx.fillText(
+          `${meta.name} · ${Math.round(dims.widthMm)} × ${Math.round(dims.heightMm)} × ${Math.round(dims.depthMm)} mm · ${finishSpec.label} finish`,
+          pad,
+          110,
+        );
+
+        // Color swatches on right
+        ctx.fillStyle = cfg.accentHex;
+        ctx.beginPath();
+        ctx.arc(sheetW - pad - 60, 82, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = cfg.secondaryHex;
+        ctx.beginPath();
+        ctx.arc(sheetW - pad - 18, 82, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Save camera state
+        const prevW = container.clientWidth || width;
+        const prevH = container.clientHeight || height;
+        const prevAspect = camera.aspect;
+        const prevRatio = renderer.getPixelRatio();
+        const prevPos = camera.position.clone();
+        const prevTarget = controls.target.clone();
+        const prevRotY = built.group.rotation.y;
+
+        built.group.rotation.y = 0;
+        renderer.setPixelRatio(1);
+        renderer.setSize(cellW, cellH, false);
+        camera.aspect = cellW / cellH;
+        camera.updateProjectionMatrix();
+
+        const angles: { id: CameraPresetId; label: string; col: number; row: number }[] = [
+          { id: "hero", label: "3/4 HERO VIEW", col: 0, row: 0 },
+          { id: "front", label: "FRONT ELEVATION", col: 1, row: 0 },
+          { id: "back", label: "BACK ELEVATION", col: 0, row: 1 },
+          { id: "top", label: "TOP VIEW", col: 1, row: 1 },
+        ];
+
+        for (const a of angles) {
+          const p = CAMERA_PRESETS[a.id];
+          camera.position.set(...p.pos);
+          controls.target.set(...p.target);
+          camera.lookAt(controls.target);
+          renderer.render(scene, camera);
+
+          const x = pad + a.col * (cellW + gap);
+          const y = headerH + a.row * (cellH + gap);
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(x, y, cellW, cellH, 18);
+          ctx.clip();
+          ctx.drawImage(renderer.domElement, x, y, cellW, cellH);
+          ctx.restore();
+
+          // Label pill
+          ctx.fillStyle = "rgba(25,20,16,0.72)";
+          ctx.beginPath();
+          ctx.roundRect(x + 20, y + 20, 210, 38, 19);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "600 16px Helvetica, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(a.label, x + 125, y + 40);
+        }
+
+        // Footer
+        ctx.fillStyle = "#6c6257";
+        ctx.font = "500 18px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(
+          `Generated by WingsForShare 3D Packaging Studio · ${new Date().toLocaleDateString("en-IN")}`,
+          pad,
+          sheetH - 34,
+        );
+
+        // Restore camera state
+        built.group.rotation.y = prevRotY;
+        camera.position.copy(prevPos);
+        controls.target.copy(prevTarget);
+        renderer.setPixelRatio(prevRatio);
+        renderer.setSize(prevW, prevH, false);
+        camera.aspect = prevAspect;
+        camera.updateProjectionMatrix();
+        controls.update();
+        dirty = true;
+
+        triggerDownload(sheet.toDataURL("image/png"), `${makeSlug()}-4-angle-proof.png`);
+      };
+
+      const exportGlb = async () => {
+        if (!built) return;
+        const exporter = new GLTFExporter();
+        const groupToExport = built.group.clone(true);
+        groupToExport.rotation.set(0, 0, 0);
+        return new Promise<void>((resolve, reject) => {
+          exporter.parse(
+            groupToExport,
+            (result) => {
+              try {
+                if (result instanceof ArrayBuffer) {
+                  const blob = new Blob([result], { type: "model/gltf-binary" });
+                  const url = URL.createObjectURL(blob);
+                  triggerDownload(url, `${makeSlug()}-3d-pack.glb`);
+                  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+                } else {
+                  const json = JSON.stringify(result);
+                  const blob = new Blob([json], { type: "model/gltf+json" });
+                  const url = URL.createObjectURL(blob);
+                  triggerDownload(url, `${makeSlug()}-3d-pack.gltf`);
+                  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+                }
+                resolve();
+              } catch (err) {
+                reject(err);
+              }
+            },
+            (err) => reject(err),
+            { binary: true },
+          );
+        });
+      };
+
+      const exportFlatArtwork = (side: "front" | "back") => {
+        const tex = side === "front" ? labelTexture : backTexture;
+        const canvas = tex?.image as HTMLCanvasElement | undefined;
+        if (!canvas || typeof canvas.toDataURL !== "function") return;
+        triggerDownload(canvas.toDataURL("image/png"), `${makeSlug()}-${side}-label.png`);
+      };
+
+      apiRef.current = {
+        apply,
+        goToPreset,
+        resetView,
+        exportPng,
+        exportProofSheet,
+        exportGlb,
+        exportFlatArtwork,
+      };
       apply();
+
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          if (!disposed) apply();
+        });
+      }
 
       const onControlChange = () => {
         dirty = true;
@@ -689,9 +982,52 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       // The scene is created once; config, preset and spin changes are applied by the effects above.
     }, []);
 
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+      if (!onArtworkDrop) return;
+      e.preventDefault();
+      if (!dragOver) setDragOver(true);
+    };
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+      if (!onArtworkDrop) return;
+      if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+      setDragOver(false);
+    };
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+      if (!onArtworkDrop) return;
+      e.preventDefault();
+      setDragOver(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file && file.type.startsWith("image/")) {
+        onArtworkDrop(file);
+      }
+    };
+
+    const bgStyle: React.CSSProperties = config.transparentBg
+      ? {
+          backgroundImage:
+            "linear-gradient(45deg, #2b2723 25%, transparent 25%), linear-gradient(-45deg, #2b2723 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2b2723 75%), linear-gradient(-45deg, transparent 75%, #2b2723 75%)",
+          backgroundSize: "24px 24px",
+          backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0px",
+          backgroundColor: "#1f1c19",
+        }
+      : { background: STAGES[config.stage].css };
+
     return (
-      <div className="relative h-full w-full overflow-hidden" style={{ background: STAGES[config.stage].css }}>
+      <div
+        className="relative h-full w-full overflow-hidden"
+        style={bgStyle}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+        {dragOver && (
+          <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-black/55 backdrop-blur-sm">
+            <div className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-[#141210] shadow-lg">
+              Drop artwork image to wrap on front label
+            </div>
+          </div>
+        )}
         {!ready && !error && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-medium text-ink/70 shadow-sm backdrop-blur">

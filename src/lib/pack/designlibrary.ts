@@ -20,47 +20,44 @@ export interface PackDesignPreset {
 }
 
 /**
- * A curated shelf of finished packaging looks. One click sets the pack format,
- * artwork, palette, finish, backdrop and label copy — no blank-page moment.
+ * Curated shelf of contemporary luxury & boutique packaging designs.
+ * Each preset pairs a refined editorial layout, quiet luxury palette,
+ * physical finish, lighting stage, and authentic brand typography.
  */
 export const DESIGN_LIBRARY: PackDesignPreset[] = [
-  // ----- Food & spices -----
-  { id: "malabar-roast", name: "Malabar Roast", category: "food", templateId: "pouch", photoId: "coffee", designStyle: "editorial", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "podium", brand: "MALABAR ROAST", subtitle: "Filter Coffee", weight: "250 g" },
-  { id: "deccan-masala", name: "Deccan Masala", category: "food", templateId: "sachet", photoId: "spice", designStyle: "heritage", accentHex: "#9a3412", secondaryHex: "#f59e0b", finish: "matte", stage: "daylight", brand: "DECCAN MASALA", subtitle: "Garam Masala", weight: "50 g" },
-  { id: "coorg-honey", name: "Coorg Honey", category: "food", templateId: "jar", photoId: "honey", designStyle: "editorial", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "gloss", stage: "warm", brand: "COORG APIARY", subtitle: "Wild Forest Honey", weight: "200 g" },
-  { id: "cacao-noir", name: "Cacao Noir", category: "food", templateId: "bar", photoId: "cacao", designStyle: "heritage", accentHex: "#3f1d0b", secondaryHex: "#e59a3c", finish: "foil", stage: "warm", brand: "CACAO NOIR", subtitle: "70% Dark Chocolate", weight: "100 g" },
-  { id: "truffle-atelier", name: "Truffle Atelier", category: "food", templateId: "box", photoId: "cacao", designStyle: "luxe", accentHex: "#141821", secondaryHex: "#d4a853", finish: "gloss", stage: "dark", brand: "TRUFFLE ATELIER", subtitle: "Assorted Truffles", weight: "200 g" },
-  { id: "kashmir-saffron", name: "Kashmir Saffron", category: "food", templateId: "pouch", photoId: "spice", designStyle: "heritage", accentHex: "#991b1b", secondaryHex: "#eab308", finish: "foil", stage: "warm", brand: "KASHMIR SAFFRON", subtitle: "Mongra Saffron", weight: "10 g" },
-  { id: "konkan-cashew", name: "Konkan Cashew", category: "food", templateId: "pouch", photoId: "spice", designStyle: "bold", accentHex: "#9a3412", secondaryHex: "#eab308", finish: "matte", stage: "daylight", brand: "KONKAN CASHEW", subtitle: "Roasted & Salted", weight: "200 g" },
+  // ----- Flagship New Editions (2026 Luxury Editorial) -----
+  { id: "kuro-matcha", name: "Kuro Matcha", category: "beverage", templateId: "tin", photoId: "matcha", designStyle: "minimal", accentHex: "#3f5038", secondaryHex: "#c4b08e", finish: "matte", stage: "podium", brand: "KURO MATCHA", subtitle: "Ceremonial Grade", weight: "100 g" },
+  { id: "velvet-roast", name: "Velvet Roast", category: "food", templateId: "pouch", photoId: "espresso", designStyle: "editorial", accentHex: "#2b1d16", secondaryHex: "#c99a62", finish: "matte", stage: "warm", brand: "VELVET ROAST", subtitle: "Single Origin", weight: "250 g" },
+  { id: "maison-solis", name: "Maison Solis", category: "cosmetics", templateId: "bottle", photoId: "parfumerie", designStyle: "editorial", accentHex: "#6f5942", secondaryHex: "#c8a982", finish: "matte", stage: "daylight", brand: "MAISON SOLIS", subtitle: "Botanical Serum", weight: "30 ml" },
+  { id: "atelier-no4", name: "Atelier No. 04", category: "cosmetics", templateId: "bottle", photoId: null, designStyle: "luxe", accentHex: "#151413", secondaryHex: "#cbb07a", finish: "matte", stage: "dark", brand: "ATELIER NO.04", subtitle: "Botanical Oil Serum", weight: "30 ml" },
+  { id: "kyoto-carton", name: "Kanso Oolong", category: "beverage", templateId: "carton", photoId: "matcha", designStyle: "editorial", accentHex: "#2f4034", secondaryHex: "#c4b08e", finish: "matte", stage: "podium", brand: "KANSO TEA", subtitle: "Roasted Oolong", weight: "120 g" },
+  { id: "solis-cream", name: "Vespera Silk", category: "cosmetics", templateId: "jar", photoId: "parfumerie", designStyle: "minimal", accentHex: "#6f5942", secondaryHex: "#e6dbc8", finish: "gloss", stage: "warm", brand: "VESPERA", subtitle: "Silk Night Balm", weight: "50 ml" },
 
-  // ----- Beverages -----
-  { id: "cold-brew", name: "Cold Brew Co", category: "beverage", templateId: "can", photoId: "tonic", designStyle: "colorblock", accentHex: "#1e3a8a", secondaryHex: "#38bdf8", finish: "gloss", stage: "daylight", brand: "COLD BREW CO", subtitle: "Craft Cold Brew", weight: "330 ml" },
-  { id: "kolkata-chai", name: "Kolkata Chai", category: "beverage", templateId: "carton", photoId: "spice", designStyle: "heritage", accentHex: "#9a3412", secondaryHex: "#f59e0b", finish: "matte", stage: "warm", brand: "KOLKATA CHAI", subtitle: "Masala Chai", weight: "100 g" },
-  { id: "boost-max", name: "Boost Max", category: "beverage", templateId: "tin", photoId: "malt", designStyle: "bold", accentHex: "#991b1b", secondaryHex: "#eab308", finish: "gloss", stage: "daylight", brand: "BOOST MAX", subtitle: "Chocolate Malt", weight: "500 g" },
-  { id: "river-tonic", name: "River Tonic 6-Pack", category: "beverage", templateId: "mailer", photoId: "tonic", designStyle: "colorblock", accentHex: "#115e59", secondaryHex: "#5eead4", finish: "matte", stage: "daylight", brand: "RIVER TONIC", subtitle: "Citrus Tonic · 6 × 250 ml", weight: "1.5 L" },
-  { id: "nilgiri-tea", name: "Nilgiri Estate Tea", category: "beverage", templateId: "tin", photoId: "spice", designStyle: "editorial", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "podium", brand: "NILGIRI ESTATE", subtitle: "Leaf Tea", weight: "250 g" },
-  { id: "coastal-lime", name: "Coastal Lime", category: "beverage", templateId: "can", photoId: "tonic", designStyle: "bold", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "daylight", brand: "COASTAL LIME", subtitle: "Lime Soda", weight: "330 ml" },
+  // ----- Artisan Food & Confectionery -----
+  { id: "vermeil-cacao", name: "Vermeil Cacao", category: "food", templateId: "bar", photoId: null, designStyle: "luxe", accentHex: "#2b1d16", secondaryHex: "#d1b078", finish: "foil", stage: "dark", brand: "VERMEIL", subtitle: "82% Dark Cacao", weight: "90 g" },
+  { id: "saffron-reserve", name: "Maison Saffron", category: "food", templateId: "jar", photoId: null, designStyle: "heritage", accentHex: "#4a1c20", secondaryHex: "#d1b078", finish: "matte", stage: "warm", brand: "MAISON SAFFRON", subtitle: "Wild Flower Honey", weight: "250 g" },
+  { id: "terra-spice", name: "Terra Atelier", category: "food", templateId: "sachet", photoId: null, designStyle: "swiss", accentHex: "#8a422b", secondaryHex: "#e2be96", finish: "kraft", stage: "daylight", brand: "TERRA ATELIER", subtitle: "Heirloom Masala", weight: "80 g" },
+  { id: "nordic-oat", name: "Nordic Oat", category: "food", templateId: "pouch", photoId: null, designStyle: "split", accentHex: "#6f5942", secondaryHex: "#e6dbc8", finish: "kraft", stage: "daylight", brand: "NORDIC OAT", subtitle: "Toasted Granola", weight: "400 g" },
+  { id: "roast-tote", name: "Roastery Tote", category: "food", templateId: "bag", photoId: "espresso", designStyle: "editorial", accentHex: "#2b1d16", secondaryHex: "#c99a62", finish: "kraft", stage: "warm", brand: "VELVET ROAST", subtitle: "Whole Bean Reserve", weight: "500 g" },
 
-  // ----- Cosmetics & skincare -----
-  { id: "serum-noir", name: "Serum Noir", category: "cosmetics", templateId: "bottle", photoId: "serum", designStyle: "luxe", accentHex: "#141821", secondaryHex: "#d4a853", finish: "gloss", stage: "dark", brand: "SERUM NOIR", subtitle: "Night Repair Serum", weight: "30 ml" },
-  { id: "mint-care", name: "Mint Care", category: "cosmetics", templateId: "tube", photoId: "mint", designStyle: "minimal", accentHex: "#115e59", secondaryHex: "#5eead4", finish: "matte", stage: "daylight", brand: "MINT CARE", subtitle: "Charcoal Toothpaste", weight: "100 g" },
-  { id: "rose-balm", name: "Rose Balm", category: "cosmetics", templateId: "jar", photoId: "honey", designStyle: "editorial", accentHex: "#581c87", secondaryHex: "#f472b6", finish: "gloss", stage: "warm", brand: "ROSE BALM", subtitle: "Lip & Skin Balm", weight: "50 g" },
-  { id: "saffron-glow", name: "Saffron Glow Serum", category: "cosmetics", templateId: "bottle", photoId: "serum", designStyle: "luxe", accentHex: "#991b1b", secondaryHex: "#eab308", finish: "foil", stage: "dark", brand: "SAFFRON GLOW", subtitle: "Vitamin C Serum", weight: "30 ml" },
+  // ----- Craft Beverages -----
+  { id: "onyx-tonic", name: "Onyx Brew", category: "beverage", templateId: "can", photoId: null, designStyle: "luxe", accentHex: "#151413", secondaryHex: "#cbb07a", finish: "foil", stage: "dark", brand: "ONYX BREW", subtitle: "Botanical Cold Brew", weight: "330 ml" },
+  { id: "marais-spritz", name: "Marais Spritz", category: "beverage", templateId: "can", photoId: null, designStyle: "colorblock", accentHex: "#8a422b", secondaryHex: "#e2be96", finish: "matte", stage: "warm", brand: "MARAIS", subtitle: "Blood Orange Spritz", weight: "250 ml" },
+  { id: "slate-reserve", name: "Verdant Co 4-Pack", category: "beverage", templateId: "mailer", photoId: null, designStyle: "swiss", accentHex: "#1b263b", secondaryHex: "#c5ccd6", finish: "matte", stage: "daylight", brand: "VERDANT CO", subtitle: "Tasting Box · 4 Cans", weight: "1.32 L" },
 
-  // ----- Shampoo & personal care -----
-  { id: "lotus-lotion", name: "Lotus Body Lotion", category: "shampoo", templateId: "pump", photoId: "serum", designStyle: "minimal", accentHex: "#581c87", secondaryHex: "#f472b6", finish: "gloss", stage: "daylight", brand: "LOTUS AYURVEDA", subtitle: "Body Lotion", weight: "200 ml" },
-  { id: "neem-shampoo", name: "Neem Shampoo", category: "shampoo", templateId: "pump", photoId: "serum", designStyle: "minimal", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "daylight", brand: "NEEM SHAMPOO", subtitle: "Anti-Dandruff", weight: "300 ml" },
-  { id: "kumkumadi-wash", name: "Kumkumadi Face Wash", category: "shampoo", templateId: "tube", photoId: "mint", designStyle: "minimal", accentHex: "#9a3412", secondaryHex: "#f59e0b", finish: "matte", stage: "warm", brand: "KUMKUMADI", subtitle: "Face Wash", weight: "100 g" },
+  // ----- Hair, Body & Skincare -----
+  { id: "sable-wash", name: "Sable & Fig", category: "shampoo", templateId: "pump", photoId: null, designStyle: "minimal", accentHex: "#151413", secondaryHex: "#cbb07a", finish: "matte", stage: "podium", brand: "SABLE & FIG", subtitle: "Botanical Hand Wash", weight: "300 ml" },
+  { id: "hinoki-wash", name: "Hinoki House", category: "shampoo", templateId: "pump", photoId: "matcha", designStyle: "editorial", accentHex: "#2f4034", secondaryHex: "#c4b08e", finish: "matte", stage: "daylight", brand: "HINOKI HOUSE", subtitle: "Cedar & Scalp Care", weight: "250 ml" },
+  { id: "solis-spf", name: "Solis Mineral SPF", category: "cosmetics", templateId: "tube", photoId: null, designStyle: "swiss", accentHex: "#6f5942", secondaryHex: "#e6dbc8", finish: "matte", stage: "daylight", brand: "SOLIS SKIN", subtitle: "Mineral Daily SPF", weight: "75 ml" },
+  { id: "coastal-gel", name: "Mariner Gel", category: "shampoo", templateId: "tube", photoId: null, designStyle: "split", accentHex: "#2d414d", secondaryHex: "#b8c7ce", finish: "matte", stage: "daylight", brand: "MARINER", subtitle: "Mineral Gel Cleanser", weight: "150 ml" },
 
-  // ----- Medicine & pharma -----
-  { id: "vitamin-c", name: "Vitamin C Tub", category: "medicine", templateId: "tub", photoId: "malt", designStyle: "bold", accentHex: "#1e3a8a", secondaryHex: "#38bdf8", finish: "gloss", stage: "daylight", brand: "VITAMIN C", subtitle: "Immunity Booster", weight: "60 tabs" },
-  { id: "ashwagandha", name: "Ashwagandha", category: "medicine", templateId: "bottle", photoId: "serum", designStyle: "minimal", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "daylight", brand: "ASHWAGANDHA", subtitle: "Calm & Restore", weight: "60 caps" },
-  { id: "cold-relief", name: "Cold Relief Syrup", category: "medicine", templateId: "carton", photoId: "mint", designStyle: "minimal", accentHex: "#1e3a8a", secondaryHex: "#38bdf8", finish: "matte", stage: "daylight", brand: "COLD RELIEF", subtitle: "Cough Syrup", weight: "100 ml" },
-  { id: "daily-multi", name: "Daily Multivitamin", category: "medicine", templateId: "tub", photoId: "malt", designStyle: "bold", accentHex: "#991b1b", secondaryHex: "#eab308", finish: "gloss", stage: "daylight", brand: "DAILY MULTI", subtitle: "30 Tablets", weight: "30 tabs" },
+  // ----- Wellness & Supplements -----
+  { id: "luma-collagen", name: "Luma Collagen", category: "medicine", templateId: "tub", photoId: null, designStyle: "minimal", accentHex: "#1b263b", secondaryHex: "#c5ccd6", finish: "matte", stage: "podium", brand: "LUMA LABS", subtitle: "Marine Collagen", weight: "300 g" },
+  { id: "aurea-drops", name: "Aurea Adaptogen", category: "medicine", templateId: "carton", photoId: null, designStyle: "swiss", accentHex: "#2f4034", secondaryHex: "#c4b08e", finish: "matte", stage: "daylight", brand: "AUREA", subtitle: "Daily Adaptogen", weight: "60 caps" },
+  { id: "calm-elixir", name: "Nocturne Rest", category: "medicine", templateId: "tub", photoId: null, designStyle: "luxe", accentHex: "#151413", secondaryHex: "#cbb07a", finish: "foil", stage: "dark", brand: "NOCTURNE", subtitle: "Magnesium Rest", weight: "240 g" },
 
-  // ----- Home & lifestyle / other -----
-  { id: "veda-agarbatti", name: "Veda Agarbatti", category: "home", templateId: "hexbox", photoId: "spice", designStyle: "heritage", accentHex: "#9a3412", secondaryHex: "#f59e0b", finish: "matte", stage: "warm", brand: "VEDA", subtitle: "Sandal Agarbatti", weight: "20 sticks" },
-  { id: "amber-candle", name: "Amber Candle", category: "home", templateId: "box", photoId: "cacao", designStyle: "luxe", accentHex: "#141821", secondaryHex: "#d4a853", finish: "matte", stage: "dark", brand: "AMBER CANDLE", subtitle: "Soy Wax Candle", weight: "200 g" },
-  { id: "canvas-tote", name: "Canvas Tote Bag", category: "other", templateId: "bag", photoId: "coffee", designStyle: "colorblock", accentHex: "#14532d", secondaryHex: "#d4a853", finish: "matte", stage: "daylight", brand: "WINGS", subtitle: "Canvas Tote", weight: "1 pc" },
-  { id: "festive-hamper", name: "Festive Hamper", category: "other", templateId: "box", photoId: "honey", designStyle: "editorial", accentHex: "#9a3412", secondaryHex: "#f59e0b", finish: "matte", stage: "warm", brand: "HAMPER", subtitle: "Festive Gift Box", weight: "500 g" },
+  // ----- Home Fragrance & Gifting -----
+  { id: "dune-incense", name: "Dune Incense", category: "home", templateId: "hexbox", photoId: null, designStyle: "heritage", accentHex: "#8a422b", secondaryHex: "#e2be96", finish: "kraft", stage: "warm", brand: "DUNE HOUSE", subtitle: "Sandalwood Sticks", weight: "40 sticks" },
+  { id: "maison-candle", name: "Maison Oud Box", category: "home", templateId: "box", photoId: null, designStyle: "luxe", accentHex: "#151413", secondaryHex: "#cbb07a", finish: "foil", stage: "dark", brand: "MAISON OUD", subtitle: "Hand-Poured Candle", weight: "220 g" },
+  { id: "soiree-hamper", name: "Soirée Gift Box", category: "other", templateId: "box", photoId: "parfumerie", designStyle: "heritage", accentHex: "#4a1c20", secondaryHex: "#d1b078", finish: "matte", stage: "warm", brand: "SOIRÉE", subtitle: "Curated Reserve", weight: "500 g" },
 ];
