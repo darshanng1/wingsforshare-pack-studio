@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ServicePage } from "@/components/pack/ServicePage";
 import { MERCHANT, SERVICE_FAQ, SERVICES, formatInr } from "@/lib/pack/services";
 
-const title = "3D Packaging Design Service — from ₹99, Pay by UPI | WingsForShare";
+const title = "3D Packaging Design Service — from ₹99, Pay by UPI";
 const description =
   "3D packaging design for pouches, cartons, bottles, cans and jars. Studio renders and print-ready dielines from ₹99. Pay by UPI — GPay, PhonePe, Paytm or BHIM. Call +91 86187 64541.";
 

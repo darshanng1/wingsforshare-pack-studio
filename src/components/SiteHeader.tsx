@@ -58,7 +58,7 @@ export function SiteHeader({ activePath, rightSlot, sticky = true }: SiteHeaderP
           {rightSlot}
           <Link
             href="/studio"
-            className="hidden h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink sm:inline-flex"
+            className="hidden h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink md:inline-flex"
           >
             Open Studio <ArrowUpRight className="h-4 w-4" />
           </Link>

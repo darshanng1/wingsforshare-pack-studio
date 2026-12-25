@@ -7,14 +7,22 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  FileText,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
   QrCode,
+  X,
 } from "lucide-react";
 import { UpiCheckout } from "./UpiCheckout";
 import { SiteHeader } from "@/components/SiteHeader";
+import { BrandLogo } from "@/components/brandlogo";
+import {
+  buildInvoiceMailto,
+  openPrintableInvoice,
+  type InvoiceData,
+} from "@/lib/pack/invoice";
 import {
   MERCHANT,
   PACK_FORMAT_NAMES,
@@ -27,19 +35,19 @@ import {
 
 const HERO_IMAGES = [
   {
-    src: "/art/coffee_pack_art_1797698876247.jpg",
-    alt: "3D studio render of a matte coffee pouch in warm terracotta tones",
-    label: "Coffee pouch",
+    src: "/art/espresso_reserve_art.jpg",
+    alt: "Minimalist luxury coffee pouch artwork in warm travertine and sunlit espresso tones",
+    label: "Atelier Roast",
   },
   {
-    src: "/art/serum_noir_art_1797698900498.jpg",
-    alt: "3D studio render of a dark amber glass dropper serum bottle with a minimal label",
-    label: "Serum dropper",
+    src: "/art/matcha_editorial_art.jpg",
+    alt: "Serene Japanese ceremonial matcha watercolor label art on washi paper",
+    label: "Kyoto Matcha",
   },
   {
-    src: "/art/tonic_can_art_1797698875148.jpg",
-    alt: "3D studio render of a slim craft tonic beverage can with a bold wrap label",
-    label: "Beverage can",
+    src: "/art/parfumerie_silk_art.jpg",
+    alt: "Warm champagne-bone silk packaging artwork with dried botanicals",
+    label: "Silk Botanical",
   },
 ];
 
@@ -68,20 +76,30 @@ const PROCESS_STEPS = [
 
 const ADDRESS = "15, A.K. Max Layout, Kuduregere, Bengaluru 562162, Karnataka, India";
 
-function Logo({ className = "h-6 w-6" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
-      <path
-        d="M5 15c7 1 13 4 19 10 3-7 8-12 19-15-4 8-9 13-16 16 5 1 9 3 13 7-8-1-14-3-19-7-4 5-9 8-16 10 4-5 7-8 11-11C10 22 7 19 5 15Z"
-        fill="currentColor"
-      />
-      <circle cx="24" cy="36" r="3" fill="currentColor" />
-    </svg>
-  );
+function buildServiceInvoice(
+  orderRef: string,
+  utr: string,
+  amountInr: number,
+  customerName: string,
+  customerPhone: string,
+  customerEmail: string,
+  items: UpiOrderItem[],
+): InvoiceData {
+  return {
+    orderRef,
+    utr,
+    customerName,
+    customerPhone,
+    customerEmail,
+    issuedAt: Date.now(),
+    items,
+    totalInr: amountInr,
+  };
 }
 
 export function ServicePage() {
   const [checkoutItems, setCheckoutItems] = useState<UpiOrderItem[] | null>(null);
+  const [activeInvoice, setActiveInvoice] = useState<InvoiceData | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const payForService = (s: ServicePackage) => {
@@ -97,17 +115,7 @@ export function ServicePage() {
 
   return (
     <div id="top" className="min-h-screen bg-wash font-aero-sans text-ink">
-      <SiteHeader
-        activePath="/services/3d-packaging-design"
-        rightSlot={
-          <a
-            href="#packages"
-            className="hidden h-10 items-center rounded-full border border-ink/15 px-4 text-sm font-semibold transition-colors hover:border-ink/45 sm:inline-flex"
-          >
-            Pay via UPI
-          </a>
-        }
-      />
+      <SiteHeader activePath="/services/3d-packaging-design" />
 
       <main>
         {/* ---------------- hero ---------------- */}
@@ -131,15 +139,15 @@ export function ServicePage() {
                 <button
                   type="button"
                   onClick={() => payForService(SERVICES[0])}
-                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <QrCode className="h-4 w-4" /> Pay via UPI — from ₹99
                 </button>
                 <Link
-                  href="/#studio"
-                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full border border-ink/20 px-6 py-3.5 text-[15px] font-semibold transition-colors hover:border-ink/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  href="/studio"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink/20 px-6 text-[15px] font-semibold transition-colors hover:border-ink/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  Try the 3D studio <ArrowUpRight className="h-4 w-4" />
+                  Open 3D Studio <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </div>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/70">
@@ -166,8 +174,11 @@ export function ServicePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4" aria-label="Recent 3D packaging renders">
-              <div className="relative row-span-2 overflow-hidden rounded-[1.8rem] bg-ink/5">
+            <div
+              className="grid h-[380px] grid-cols-2 grid-rows-2 gap-3 sm:h-[460px] sm:gap-4 lg:h-[520px]"
+              aria-label="Recent 3D packaging renders"
+            >
+              <div className="relative row-span-2 min-h-0 overflow-hidden rounded-[1.8rem] border border-ink/10 bg-ink/5 shadow-sm">
                 <Image
                   src={HERO_IMAGES[0].src}
                   alt={HERO_IMAGES[0].alt}
@@ -175,32 +186,37 @@ export function ServicePage() {
                   sizes="(max-width: 1024px) 50vw, 30vw"
                   className="object-cover"
                   priority
+                  unoptimized
                 />
-                <span className="absolute bottom-3 left-3 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
+                <span className="absolute bottom-3 left-3 rounded-full bg-ink/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
                   {HERO_IMAGES[0].label}
                 </span>
               </div>
-              <div className="relative overflow-hidden rounded-[1.8rem] bg-ink/5">
+              <div className="relative min-h-0 overflow-hidden rounded-[1.8rem] border border-ink/10 bg-ink/5 shadow-sm">
                 <Image
                   src={HERO_IMAGES[1].src}
                   alt={HERO_IMAGES[1].alt}
                   fill
                   sizes="(max-width: 1024px) 50vw, 30vw"
                   className="object-cover"
+                  priority
+                  unoptimized
                 />
-                <span className="absolute bottom-3 left-3 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
+                <span className="absolute bottom-3 left-3 rounded-full bg-ink/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
                   {HERO_IMAGES[1].label}
                 </span>
               </div>
-              <div className="relative overflow-hidden rounded-[1.8rem] bg-ink/5">
+              <div className="relative min-h-0 overflow-hidden rounded-[1.8rem] border border-ink/10 bg-ink/5 shadow-sm">
                 <Image
                   src={HERO_IMAGES[2].src}
                   alt={HERO_IMAGES[2].alt}
                   fill
                   sizes="(max-width: 1024px) 50vw, 30vw"
                   className="object-cover"
+                  priority
+                  unoptimized
                 />
-                <span className="absolute bottom-3 left-3 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
+                <span className="absolute bottom-3 left-3 rounded-full bg-ink/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-wash">
                   {HERO_IMAGES[2].label}
                 </span>
               </div>
@@ -376,7 +392,7 @@ export function ServicePage() {
                 </h2>
               </div>
               <Link
-                href="/#studio"
+                href="/studio"
                 className="inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-full border border-ink/20 px-5 text-sm font-semibold transition-colors hover:border-ink/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:self-auto"
               >
                 Open the live 3D studio <ArrowUpRight className="h-4 w-4" />
@@ -384,15 +400,23 @@ export function ServicePage() {
             </div>
             <ul className="mt-10 flex flex-wrap gap-2.5">
               {PACK_FORMAT_NAMES.map((name) => (
-                <li
-                  key={name}
-                  className="rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-medium text-ink/80"
-                >
-                  {name}
+                <li key={name}>
+                  <Link
+                    href="/studio"
+                    className="inline-flex rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-accent hover:text-accent-strong"
+                  >
+                    {name}
+                  </Link>
                 </li>
               ))}
-              <li className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-ink">
-                + your custom shape
+              <li>
+                <button
+                  type="button"
+                  onClick={() => payForService(SERVICES[3])}
+                  className="inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-wash"
+                >
+                  + your custom shape
+                </button>
               </li>
             </ul>
           </div>
@@ -464,7 +488,7 @@ export function ServicePage() {
                 <button
                   type="button"
                   onClick={() => payForService(SERVICES[2])}
-                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <QrCode className="h-4 w-4" /> Pay via UPI · {formatInr(SERVICES[2].priceInr)}
                 </button>
@@ -474,7 +498,7 @@ export function ServicePage() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full border border-wash/25 px-6 py-3.5 text-[15px] font-semibold transition-colors hover:border-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-wash/25 px-6 text-[15px] font-semibold transition-colors hover:border-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <MessageCircle className="h-4 w-4" /> WhatsApp {MERCHANT.phoneDisplay}
                 </a>
@@ -519,28 +543,31 @@ export function ServicePage() {
 
       <footer className="border-t border-white/10 bg-ink pb-10 pt-10 text-wash">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-5 sm:px-8 md:flex-row md:items-center md:justify-between">
-          <a href={MERCHANT.website} className="flex items-center gap-2.5" aria-label="WingsForShare home">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-wash text-ink">
-              <Logo className="h-6 w-6" />
+          <Link href="/" className="flex items-center gap-2.5" aria-label="WingsForShare home">
+            <span className="inline-flex rounded-xl bg-[#f4efe7] px-3 py-1.5">
+              <BrandLogo className="h-7 w-auto" />
             </span>
-            <span className="inline-flex items-baseline gap-[0.02em] font-aero text-2xl leading-none tracking-wide">
-              <span>WINGS</span>
-              <span className="text-accent">FOR</span>
-              <span>SHARE</span>
-            </span>
-          </a>
+          </Link>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-wash/80">
-            <a href={MERCHANT.website} className="transition-colors hover:text-wash">
-              wingsforshare.com
-            </a>
             <Link href="/" className="transition-colors hover:text-wash">
+              Home
+            </Link>
+            <Link href="/studio" className="transition-colors hover:text-wash">
               3D Studio
             </Link>
-            <Link href="/portal" className="transition-colors hover:text-wash">
-              Client portal
+            <Link href="/pricing" className="transition-colors hover:text-wash">
+              Pricing
             </Link>
-            <a href="#packages" className="transition-colors hover:text-wash">
-              Packages
+            <Link href="/portal" className="transition-colors hover:text-wash">
+              Client Portal
+            </Link>
+            <a
+              href={MERCHANT.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-wash"
+            >
+              wingsforshare.com ↗
             </a>
             <a href={`tel:${MERCHANT.phoneTel}`} className="transition-colors hover:text-wash">
               {MERCHANT.phoneDisplay}
@@ -552,6 +579,58 @@ export function ServicePage() {
         </div>
       </footer>
 
+      {activeInvoice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment Invoice"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveInvoice(null);
+          }}
+        >
+          <div className="w-full max-w-lg rounded-3xl border border-ink/15 bg-white p-6 text-ink shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                  Payment Recorded
+                </p>
+                <h2 className="mt-1 font-aero text-3xl uppercase leading-none">
+                  Invoice Ready
+                </h2>
+                <p className="mt-1.5 text-xs text-ink/65">
+                  Order <span className="font-mono font-semibold">{activeInvoice.orderRef}</span> · UTR{" "}
+                  <span className="font-mono font-semibold">{activeInvoice.utr}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveInvoice(null)}
+                aria-label="Close invoice"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 text-ink/70 hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => openPrintableInvoice(activeInvoice)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-xs font-semibold text-ink hover:bg-ink hover:text-wash"
+              >
+                <FileText className="h-4 w-4" /> Print / Save PDF
+              </button>
+              <a
+                href={buildInvoiceMailto(activeInvoice)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-ink/20 text-xs font-semibold text-ink hover:border-ink"
+              >
+                <Mail className="h-4 w-4" /> Email info@wingsforshare.com
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       <UpiCheckout
         open={checkoutItems !== null}
         onClose={() => setCheckoutItems(null)}
@@ -560,6 +639,20 @@ export function ServicePage() {
           document.getElementById("packages")?.scrollIntoView({ behavior: "smooth" });
         }}
         emptyActionLabel="Browse packages"
+        onPaymentConfirm={(info) => {
+          const inv = buildServiceInvoice(
+            info.orderRef,
+            info.utr,
+            info.amountInr,
+            info.customerName,
+            info.customerPhone,
+            info.customerEmail,
+            checkoutItems ?? [],
+          );
+          setCheckoutItems(null);
+          setActiveInvoice(inv);
+        }}
+        confirmLabel="Confirm Payment & Get Invoice"
       />
     </div>
   );
