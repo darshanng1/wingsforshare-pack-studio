@@ -8,7 +8,7 @@ export function BrandLogo({ className = "h-8 w-auto sm:h-9" }: { className?: str
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`${BASE}/brand/logo-dark.png`}
+      src={`${BASE}/brand/logo-light.png`}
       alt="WingsForShare"
       width={1597}
       height={400}

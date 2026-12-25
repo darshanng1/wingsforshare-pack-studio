@@ -74,7 +74,7 @@ const ORG_LD = {
   name: "WingsForShare",
   legalName: "WingsForShare Digital Solutions",
   url: SITE_URL,
-  logo: `${SITE_URL}/brand/logo-dark.png`,
+  logo: `${SITE_URL}/brand/logo-light.png`,
   email: "hello@wingsforshare.com",
   telephone: "+918618764541",
   address: {
