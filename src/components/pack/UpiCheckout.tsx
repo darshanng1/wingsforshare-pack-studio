@@ -49,7 +49,7 @@ export function UpiCheckout({
   onPaymentConfirm,
   confirmLabel = "I've paid — unlock downloads",
 }: UpiCheckoutProps) {
-  const [step, setStep] = useState<"details" | "pay">("details");
+  const [step, setStep] = useState<"details" | "pay">("pay");
   const [orderRef, setOrderRef] = useState(() => makeOrderRef());
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState("");
@@ -91,7 +91,7 @@ export function UpiCheckout({
     setWasOpen(open);
     if (open) {
       setOrderRef(makeOrderRef());
-      setStep("details");
+      setStep("pay");
       setCopied("idle");
       setTouched({ name: false, phone: false, utr: false });
     }
@@ -333,7 +333,10 @@ export function UpiCheckout({
                 </span>
               </div>
 
-              <div className="mt-5 flex flex-col items-center rounded-[1.6rem] border border-ink/10 bg-white p-5 text-center">
+              <div className="mt-4 flex flex-col items-center rounded-[1.6rem] border border-ink/10 bg-white p-5 text-center">
+                <span className="mb-3 rounded-full bg-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
+                  MSME Registered · Direct UPI · 0% Fee
+                </span>
                 <div className="rounded-2xl border border-ink/10 bg-white p-3">
                   <QRCodeSVG
                     value={upiUri}
@@ -384,7 +387,34 @@ export function UpiCheckout({
                 </a>
               </div>
 
-              <div className="mt-5">
+              <div className="mt-5 grid gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60">
+                      Your name
+                    </span>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none placeholder:text-ink/40 focus:border-accent"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60">
+                      WhatsApp / Mobile
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="98765 43210"
+                      className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none placeholder:text-ink/40 focus:border-accent"
+                    />
+                  </label>
+                </div>
                 <label className="block">
                   <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
                     UPI UTR / reference <span className="font-normal normal-case tracking-normal">(after paying)</span>

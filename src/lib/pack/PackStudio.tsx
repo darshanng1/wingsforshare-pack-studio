@@ -23,6 +23,8 @@ import {
   createPouchFrontTexture,
   type ArtworkFitMode,
   type BackPrintMode,
+  type LogoPlateMode,
+  type LogoPosition,
   type LabelOptions,
 } from "./textures";
 import {
@@ -55,6 +57,10 @@ export interface PackConfig {
   photoId: PhotoArtId | null;
   stage: StageId;
   logoDataUrl: string | null;
+  logoPosition?: LogoPosition;
+  logoPlate?: LogoPlateMode;
+  logoScale?: number;
+  logoOffsetY?: number;
   /** Full label artwork uploaded by the client (replaces the generated label). */
   artworkDataUrl?: string | null;
   /** Optional custom back panel artwork uploaded by the client. */
@@ -495,6 +501,10 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           designStyle: cfg.designStyle,
           darkTheme: stage.darkLabel,
           uploadedImage: logoImg,
+          logoPosition: cfg.logoPosition ?? "top",
+          logoPlate: cfg.logoPlate ?? "white",
+          logoScale: cfg.logoScale ?? 1,
+          logoOffsetY: cfg.logoOffsetY ?? 0,
           artworkImage: artworkImg,
           photoImage: photoImg,
           photoMeta: photoMeta,

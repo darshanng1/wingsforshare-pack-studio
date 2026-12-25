@@ -65,7 +65,12 @@ import {
   analyzeArtworkImage,
   type ArtworkAnalysis,
 } from "@/lib/pack/artworkAnalysis";
-import type { ArtworkFitMode, BackPrintMode } from "@/lib/pack/textures";
+import type {
+  ArtworkFitMode,
+  BackPrintMode,
+  LogoPlateMode,
+  LogoPosition,
+} from "@/lib/pack/textures";
 import { BrandLogo } from "@/components/brandlogo";
 import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import type { UpiOrderItem } from "@/lib/pack/services";
@@ -1199,16 +1204,123 @@ export function StudioWorkbench() {
                       )}
                     </div>
                     {config.logoDataUrl && (
-                      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/30 p-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={config.logoDataUrl}
-                          alt="Uploaded brand logo"
-                          className="h-9 w-12 rounded-md bg-white p-1 object-contain"
-                        />
-                        <p className="text-[10px] leading-snug text-white/70">
-                          Placed cleanly at the top center of your pack label.
-                        </p>
+                      <div className="space-y-3 rounded-xl border border-white/15 bg-black/35 p-3">
+                        <div className="flex items-center gap-2.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={config.logoDataUrl}
+                            alt="Uploaded brand logo"
+                            className={`h-10 w-14 rounded-md p-1 object-contain ${
+                              (config.logoPlate ?? "white") === "dark"
+                                ? "bg-[#141210]"
+                                : (config.logoPlate ?? "white") === "none"
+                                  ? "border border-dashed border-white/25 bg-transparent"
+                                  : "bg-white"
+                            }`}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-semibold text-white">Logo options</p>
+                            <p className="text-[10px] text-white/55">
+                              Place &amp; style it to fit cleanly on your label.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Position */}
+                        <div>
+                          <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/55">
+                            Position
+                          </span>
+                          <div className="grid grid-cols-5 gap-1">
+                            {(
+                              [
+                                ["top", "Top"],
+                                ["top-left", "Left"],
+                                ["center", "Mid"],
+                                ["bottom", "Bot"],
+                                ["corner", "Corner"],
+                              ] as [LogoPosition, string][]
+                            ).map(([pos, lbl]) => (
+                              <button
+                                key={pos}
+                                type="button"
+                                onClick={() => patch({ logoPosition: pos })}
+                                className={`rounded-lg border py-1 text-[10px] font-semibold transition-colors ${
+                                  (config.logoPosition ?? "top") === pos
+                                    ? "border-accent bg-accent/20 text-white"
+                                    : "border-white/10 text-white/60 hover:text-white"
+                                }`}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Background plate */}
+                        <div>
+                          <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.16em] text-white/55">
+                            Logo background
+                          </span>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(
+                              [
+                                ["white", "White"],
+                                ["dark", "Dark"],
+                                ["none", "No box"],
+                              ] as [LogoPlateMode, string][]
+                            ).map(([pl, lbl]) => (
+                              <button
+                                key={pl}
+                                type="button"
+                                onClick={() => patch({ logoPlate: pl })}
+                                className={`rounded-lg border py-1 text-[10px] font-semibold transition-colors ${
+                                  (config.logoPlate ?? "white") === pl
+                                    ? "border-accent bg-accent/20 text-white"
+                                    : "border-white/10 text-white/60 hover:text-white"
+                                }`}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Size & vertical nudge */}
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-[10px]">
+                              <span className="text-white/60">Size</span>
+                              <span className="font-mono text-white/85">
+                                {Math.round((config.logoScale ?? 1) * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={40}
+                              max={180}
+                              value={Math.round((config.logoScale ?? 1) * 100)}
+                              onChange={(e) => patch({ logoScale: Number(e.target.value) / 100 })}
+                              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-[#e85a2a]"
+                            />
+                          </div>
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-[10px]">
+                              <span className="text-white/60">Move up/down</span>
+                              <span className="font-mono text-white/85">
+                                {config.logoOffsetY ?? 0}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={-25}
+                              max={25}
+                              value={config.logoOffsetY ?? 0}
+                              onChange={(e) => patch({ logoOffsetY: Number(e.target.value) })}
+                              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-[#e85a2a]"
+                            />
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>

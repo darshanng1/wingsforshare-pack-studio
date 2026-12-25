@@ -9,6 +9,8 @@ import { getBackPanelCopy } from "./artworkAnalysis";
 
 export type ArtworkFitMode = "cover" | "contain" | "stretch";
 export type BackPrintMode = "auto" | "mirror" | "custom";
+export type LogoPosition = "top" | "top-left" | "center" | "bottom" | "corner";
+export type LogoPlateMode = "white" | "dark" | "none";
 
 export interface LabelOptions {
   brandName: string;
@@ -19,6 +21,10 @@ export interface LabelOptions {
   designStyle?: LabelDesignStyle;
   darkTheme?: boolean;
   uploadedImage?: HTMLImageElement | null;
+  logoPosition?: LogoPosition;
+  logoPlate?: LogoPlateMode;
+  logoScale?: number;
+  logoOffsetY?: number;
   /** Full-label artwork uploaded by the client. Replaces the generated label art. */
   artworkImage?: HTMLImageElement | null;
   photoImage?: HTMLImageElement | null;
@@ -84,13 +90,44 @@ function drawLogoBadge(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   width: number,
-  height: number
+  height: number,
+  position: LogoPosition = "top",
+  plate: LogoPlateMode = "white",
+  scale = 1,
+  offsetY = 0
 ) {
   const isPortrait = height > width;
-  const maxW = Math.round(width * (isPortrait ? 0.38 : 0.24));
-  const maxH = Math.round(height * (isPortrait ? 0.085 : 0.14));
-  const y = Math.round(height * (isPortrait ? 0.082 : 0.12));
-  drawLogoLockup(ctx, img, width / 2, y, maxW, maxH, "center");
+  const s = Math.max(0.4, Math.min(1.8, scale));
+  const baseMaxW = width * (position === "corner" ? (isPortrait ? 0.22 : 0.14) : isPortrait ? 0.4 : 0.25);
+  const baseMaxH = height * (position === "corner" ? (isPortrait ? 0.08 : 0.14) : isPortrait ? 0.095 : 0.15);
+  const maxW = Math.round(baseMaxW * s);
+  const maxH = Math.round(baseMaxH * s);
+
+  const nudge = Math.round(height * (Math.max(-30, Math.min(30, offsetY)) / 100));
+  let x = width / 2;
+  let y = Math.round(height * (isPortrait ? 0.085 : 0.13)) + nudge;
+  let align: "left" | "center" = "center";
+
+  if (position === "top-left") {
+    x = Math.round(width * 0.07);
+    y = Math.round(height * (isPortrait ? 0.085 : 0.14)) + nudge;
+    align = "left";
+  } else if (position === "center") {
+    x = width / 2;
+    y = Math.round(height * 0.5) + nudge;
+    align = "center";
+  } else if (position === "bottom") {
+    x = width / 2;
+    y = Math.round(height * (isPortrait ? 0.91 : 0.85)) + nudge;
+    align = "center";
+  } else if (position === "corner") {
+    const padX = Math.round(width * 0.06);
+    x = width - padX - Math.round(maxW / 2);
+    y = Math.round(height * (isPortrait ? 0.91 : 0.84)) + nudge;
+    align = "center";
+  }
+
+  drawLogoLockup(ctx, img, x, y, maxW, maxH, align, plate);
 }
 
 /**
@@ -105,7 +142,8 @@ function drawLogoLockup(
   y: number,
   maxW: number,
   maxH: number,
-  align: "left" | "center"
+  align: "left" | "center",
+  plate: LogoPlateMode = "white"
 ) {
   const safeW = Math.max(1, img.naturalWidth || img.width || 300);
   const safeH = Math.max(1, img.naturalHeight || img.height || 120);
@@ -113,24 +151,27 @@ function drawLogoLockup(
   const w = Math.max(1, safeW * ratio);
   const h = Math.max(1, safeH * ratio);
 
-  // Soft white brand plate so any logo stays legible on any artwork.
-  const padX = Math.max(12, h * 0.32);
-  const padY = Math.max(8, h * 0.22);
+  const hasPlate = plate !== "none";
+  const padX = hasPlate ? Math.max(12, h * 0.32) : 0;
+  const padY = hasPlate ? Math.max(8, h * 0.22) : 0;
   const plateW = w + padX * 2;
   const plateH = h + padY * 2;
   const r = Math.min(plateH * 0.28, 36);
   const px = align === "center" ? x - plateW / 2 : x;
   const py = y - plateH / 2;
 
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
-  ctx.shadowBlur = Math.max(8, h * 0.22);
-  ctx.shadowOffsetY = Math.max(2, h * 0.06);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-  ctx.beginPath();
-  ctx.roundRect(px, py, plateW, plateH, r);
-  ctx.fill();
-  ctx.restore();
+  if (hasPlate) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = Math.max(8, h * 0.22);
+    ctx.shadowOffsetY = Math.max(2, h * 0.06);
+    ctx.fillStyle =
+      plate === "dark" ? "rgba(20, 18, 16, 0.92)" : "rgba(255, 255, 255, 0.96)";
+    ctx.beginPath();
+    ctx.roundRect(px, py, plateW, plateH, r);
+    ctx.fill();
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.drawImage(img, px + padX, py + padY, w, h);
@@ -327,7 +368,8 @@ function drawPhotoRetailLabel(
         baseY - (isPortrait ? 42 : 26),
         Math.min(maxTextW * 0.62, isPortrait ? 360 : 300),
         isPortrait ? 82 : 64,
-        "left"
+        "left",
+        opts.logoPlate ?? "white"
       );
     } else {
       // Fine top gold/accent hairline rule + eyebrow
@@ -437,15 +479,27 @@ function drawPhotoRetailLabel(
     const eyeY = isPortrait ? 196 : 108;
     const maxCenterW = isPortrait ? width - 220 : width - 560;
 
-    if (opts.uploadedImage) {
+    if (opts.uploadedImage && (opts.logoPosition ?? "top") === "top") {
       drawLogoLockup(
         ctx,
         opts.uploadedImage,
         cx,
-        isPortrait ? 150 : 76,
-        Math.min(maxCenterW * 0.62, isPortrait ? 420 : 360),
-        isPortrait ? 100 : 70,
-        "center"
+        isPortrait ? 150 + Math.round(height * ((opts.logoOffsetY ?? 0) / 100)) : 76 + Math.round(height * ((opts.logoOffsetY ?? 0) / 100)),
+        Math.round(Math.min(maxCenterW * 0.62, isPortrait ? 420 : 360) * (opts.logoScale ?? 1)),
+        Math.round((isPortrait ? 100 : 70) * (opts.logoScale ?? 1)),
+        "center",
+        opts.logoPlate ?? "white"
+      );
+    } else if (opts.uploadedImage) {
+      drawLogoBadge(
+        ctx,
+        opts.uploadedImage,
+        width,
+        height,
+        opts.logoPosition ?? "top",
+        opts.logoPlate ?? "white",
+        opts.logoScale ?? 1,
+        opts.logoOffsetY ?? 0
       );
     } else {
       ctx.textAlign = "center";
@@ -560,7 +614,17 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         opts.artScale ?? 1,
         opts.accentHex
       );
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
+      if (opts.uploadedImage)
+        drawLogoBadge(
+          ctx,
+          opts.uploadedImage,
+          width,
+          height,
+          opts.logoPosition ?? "top",
+          opts.logoPlate ?? "white",
+          opts.logoScale ?? 1,
+          opts.logoOffsetY ?? 0
+        );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
@@ -953,7 +1017,17 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.fillText(`PREMIUM QUALITY  ·  NET ${wt.toUpperCase()}`, width / 2, height - 134);
       }
 
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
+      if (opts.uploadedImage)
+        drawLogoBadge(
+          ctx,
+          opts.uploadedImage,
+          width,
+          height,
+          opts.logoPosition ?? "top",
+          opts.logoPlate ?? "white",
+          opts.logoScale ?? 1,
+          opts.logoOffsetY ?? 0
+        );
     }
 
     if (opts.showSafeZones) {
@@ -989,7 +1063,17 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         opts.artScale ?? 1,
         opts.accentHex
       );
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
+      if (opts.uploadedImage)
+        drawLogoBadge(
+          ctx,
+          opts.uploadedImage,
+          width,
+          height,
+          opts.logoPosition ?? "top",
+          opts.logoPlate ?? "white",
+          opts.logoScale ?? 1,
+          opts.logoOffsetY ?? 0
+        );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
@@ -1465,7 +1549,17 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.fill();
       }
 
-      if (opts.uploadedImage) drawLogoBadge(ctx, opts.uploadedImage, width, height);
+      if (opts.uploadedImage)
+        drawLogoBadge(
+          ctx,
+          opts.uploadedImage,
+          width,
+          height,
+          opts.logoPosition ?? "top",
+          opts.logoPlate ?? "white",
+          opts.logoScale ?? 1,
+          opts.logoOffsetY ?? 0
+        );
     }
 
     if (opts.showSafeZones) {
