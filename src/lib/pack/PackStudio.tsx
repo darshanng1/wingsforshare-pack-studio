@@ -92,6 +92,7 @@ export interface PackStudioHandle {
   exportProofSheet: (watermark?: boolean) => void;
   exportGlb: () => Promise<void>;
   exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
+  captureThumbnail: () => string | null;
   goToPreset: (preset: CameraPresetId) => void;
   resetView: () => void;
 }
@@ -213,6 +214,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportProofSheet: (watermark?: boolean) => void;
       exportGlb: () => Promise<void>;
       exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
+      captureThumbnail: () => string | null;
     } | null>(null);
 
     const photoRef = useRef<HTMLImageElement | null>(null);
@@ -319,6 +321,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       },
       exportFlatArtwork: (side: "front" | "back", wm?: boolean) =>
         apiRef.current?.exportFlatArtwork(side, wm),
+      captureThumbnail: () => apiRef.current?.captureThumbnail() ?? null,
       goToPreset: (p: CameraPresetId) => apiRef.current?.goToPreset(p),
       resetView: () => apiRef.current?.resetView(),
     }));
@@ -903,6 +906,22 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         triggerDownload(copy.toDataURL("image/png"), `${makeSlug()}-${side}-label-preview.png`);
       };
 
+      const captureThumbnail = (): string | null => {
+        if (!built) return null;
+        try {
+          renderer.render(scene, camera);
+          const thumb = document.createElement("canvas");
+          thumb.width = 240;
+          thumb.height = 180;
+          const ctx = thumb.getContext("2d");
+          if (!ctx) return null;
+          ctx.drawImage(renderer.domElement, 0, 0, thumb.width, thumb.height);
+          return thumb.toDataURL("image/jpeg", 0.72);
+        } catch {
+          return null;
+        }
+      };
+
       apiRef.current = {
         apply,
         goToPreset,
@@ -911,6 +930,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         exportProofSheet,
         exportGlb,
         exportFlatArtwork,
+        captureThumbnail,
       };
       apply();
 

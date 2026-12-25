@@ -26,6 +26,7 @@ import {
   RotateCcw,
   RotateCw,
   Ruler,
+  ShoppingBag,
   Sparkles,
   Sun,
   Trash2,
@@ -94,6 +95,25 @@ const PackStudio = dynamic(
 const AUTOSAVE_KEY = "wfs.studio.autosave.v2";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
+const CART_KEY = "wfs.studio.cart.v1";
+
+interface CartItem {
+  id: string;
+  brand: string;
+  templateName: string;
+  dimensionsLabel: string;
+  finishLabel: string;
+  tier: UnlockTier;
+  priceInr: number;
+  thumbnail: string | null;
+  config: PackConfig;
+  paid?: boolean;
+  orderRef?: string;
+}
+
+function makeCartItemId(): string {
+  return `c${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
 
 type InspectorTab = "shape" | "artwork" | "style" | "stage";
 type ViewportMode = "3d" | "dieline";
@@ -213,6 +233,9 @@ export function StudioWorkbench() {
   const [config, setConfig] = useState<PackConfig>(defaultConfig);
   const [hydrated, setHydrated] = useState(false);
   const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutSource, setCheckoutSource] = useState<"single" | "cart">("single");
   const [checkoutTier, setCheckoutTier] = useState<UnlockTier | null>(null);
   const [tab, setTab] = useState<InspectorTab>("shape");
   const [viewMode, setViewMode] = useState<ViewportMode>("3d");
@@ -233,10 +256,14 @@ export function StudioWorkbench() {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(ORDERS_KEY);
-      if (raw) {
+      const rawOrders = window.localStorage.getItem(ORDERS_KEY);
+      if (rawOrders) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setUnlocks(JSON.parse(raw) as UnlockRecord[]);
+        setUnlocks(JSON.parse(rawOrders) as UnlockRecord[]);
+      }
+      const rawCart = window.localStorage.getItem(CART_KEY);
+      if (rawCart) {
+        setCart(JSON.parse(rawCart) as CartItem[]);
       }
     } catch {
       // ignore corrupted orders
@@ -538,13 +565,84 @@ export function StudioWorkbench() {
     notify(`${side === "front" ? "Front" : "Back"} flat label PNG downloaded.`);
   };
 
+  const persistCart = (next: CartItem[]) => {
+    setCart(next);
+    try {
+      window.localStorage.setItem(CART_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors (e.g. many large artwork images)
+    }
+  };
+
+  const unpaidCart = useMemo(() => cart.filter((item) => !item.paid), [cart]);
+  const cartTotal = useMemo(
+    () => unpaidCart.reduce((sum, item) => sum + item.priceInr, 0),
+    [unpaidCart],
+  );
+
+  const addCurrentToCart = (tier: UnlockTier = "bundle") => {
+    const thumb = studioRef.current?.captureThumbnail() ?? null;
+    const item: CartItem = {
+      id: makeCartItemId(),
+      brand: (config.brandName || meta.defaultBrand).toUpperCase(),
+      templateName: meta.shortName,
+      dimensionsLabel: dimLabel,
+      finishLabel,
+      tier,
+      priceInr: tier === "bundle" ? 499 : 99,
+      thumbnail: thumb,
+      config: { ...config },
+    };
+    persistCart([item, ...cart].slice(0, 20));
+    setCartOpen(true);
+    notify(`Added ${item.brand} to cart.`);
+  };
+
+  const removeCartItem = (id: string) => {
+    persistCart(cart.filter((item) => item.id !== id));
+  };
+
+  const updateCartItemTier = (id: string, tier: UnlockTier) => {
+    persistCart(
+      cart.map((item) =>
+        item.id === id
+          ? { ...item, tier, priceInr: tier === "bundle" ? 499 : 99 }
+          : item,
+      ),
+    );
+  };
+
+  const loadCartItemIntoStudio = (item: CartItem) => {
+    setConfig({ ...defaultConfig(), ...item.config });
+    setViewMode("3d");
+    setPreset("hero");
+    setCartOpen(false);
+    notify(`Loaded ${item.brand} (${item.templateName}) in 3D.`);
+  };
+
+  const startCartCheckout = () => {
+    if (unpaidCart.length === 0) return;
+    setCartOpen(false);
+    setCheckoutSource("cart");
+    setCheckoutTier(unpaidCart.some((i) => i.tier === "bundle") ? "bundle" : "render");
+  };
+
   const startUnlockCheckout = (tier: UnlockTier) => {
     setExportOpen(false);
+    setCheckoutSource("single");
     setCheckoutTier(tier);
   };
 
   const checkoutItems: UpiOrderItem[] = useMemo(() => {
     if (!checkoutTier) return [];
+    if (checkoutSource === "cart") {
+      return unpaidCart.map((item) => ({
+        id: item.id,
+        title: `${item.brand} · ${item.templateName}`,
+        subtitle: `${item.tier === "bundle" ? "Full Bundle" : "Clean Render"} · ${item.dimensionsLabel} · ${item.finishLabel}`,
+        priceInr: item.priceInr,
+      }));
+    }
     const packLabel = `${(config.brandName || meta.defaultBrand).toUpperCase()} · ${meta.shortName} (${dimLabel})`;
     if (checkoutTier === "render") {
       return [
@@ -564,10 +662,25 @@ export function StudioWorkbench() {
         priceInr: 499,
       },
     ];
-  }, [checkoutTier, config.brandName, meta.defaultBrand, meta.id, meta.shortName, dimLabel]);
+  }, [
+    checkoutTier,
+    checkoutSource,
+    unpaidCart,
+    config.brandName,
+    meta.defaultBrand,
+    meta.id,
+    meta.shortName,
+    dimLabel,
+  ]);
 
   const handlePaymentConfirm = (info: { orderRef: string; utr: string; amountInr: number }) => {
     if (!checkoutTier) return;
+    if (checkoutSource === "cart") {
+      const updated = cart.map((item) =>
+        item.paid ? item : { ...item, paid: true, orderRef: info.orderRef },
+      );
+      persistCart(updated);
+    }
     const packLabel = `${(config.brandName || meta.defaultBrand).toUpperCase()} · ${meta.shortName}`;
     const rec = buildUnlockRecord(
       checkoutTier,
@@ -584,12 +697,12 @@ export function StudioWorkbench() {
       // ignore storage errors
     }
     setCheckoutTier(null);
-    setExportOpen(true);
-    notify(
-      checkoutTier === "bundle"
-        ? "Payment recorded! All clean downloads are released."
-        : "Payment recorded! Clean watermark-free PNG downloads are released.",
-    );
+    if (checkoutSource === "cart") {
+      setCartOpen(true);
+    } else {
+      setExportOpen(true);
+    }
+    notify("Payment recorded! Clean downloads are released.");
   };
 
   const handleExportProjectJson = () => {
@@ -722,11 +835,24 @@ export function StudioWorkbench() {
           </span>
           <button
             type="button"
+            onClick={() => setCartOpen(true)}
+            className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.04] px-3 text-xs font-semibold text-white transition-colors hover:border-accent"
+          >
+            <ShoppingBag className="h-3.5 w-3.5 text-accent" />
+            <span className="hidden sm:inline">Cart</span>
+            {unpaidCart.length > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-[#141210]">
+                {unpaidCart.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => setExportOpen(true)}
             className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#141210] transition-colors hover:bg-[#ff7442]"
           >
             {hasRenderUnlock ? <Download className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-            {hasRenderUnlock ? "Download" : "Done — Pay & Download"}
+            {hasRenderUnlock ? "Download" : "Done — Pay"}
           </button>
         </div>
       </header>
@@ -1219,9 +1345,9 @@ export function StudioWorkbench() {
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold text-white">Logo options</p>
+                            <p className="text-[11px] font-semibold text-white">Dedicated logo slot</p>
                             <p className="text-[10px] text-white/55">
-                              Place &amp; style it to fit cleanly on your label.
+                              Top, Left &amp; Bottom reserve clean space above/below your printed label — never overlaps.
                             </p>
                           </div>
                         </div>
@@ -1796,11 +1922,18 @@ export function StudioWorkbench() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => addCurrentToCart("bundle")}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-black/60 px-3.5 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur-xl transition-colors hover:border-accent hover:text-accent"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" /> Add to Cart
+                </button>
+                <button
+                  type="button"
                   onClick={() => (hasRenderUnlock ? handleExportPng(undefined, false) : setExportOpen(true))}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[11px] font-semibold uppercase tracking-wide text-[#141210] shadow-lg transition-colors hover:bg-[#ff7442]"
                 >
                   {hasRenderUnlock ? <Camera className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                  {hasRenderUnlock ? "Download PNG" : "Done — Pay"}
+                  {hasRenderUnlock ? "Download PNG" : "Pay & Get"}
                 </button>
                 <button
                   type="button"
@@ -2104,6 +2237,176 @@ export function StudioWorkbench() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ---------------- Slide-out Cart Drawer ---------------- */}
+      {cartOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Design Cart"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCartOpen(false);
+          }}
+        >
+          <aside className="flex h-full w-full max-w-md flex-col border-l border-white/15 bg-[#171514] text-[#f4efe7] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  Your Packaging Cart
+                </p>
+                <h2 className="mt-0.5 font-aero text-2xl uppercase leading-none text-white">
+                  {cart.length} {cart.length === 1 ? "design" : "designs"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                aria-label="Close cart"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/70 hover:border-white/50 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+              {cart.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-white/15 px-5 py-10 text-center">
+                  <ShoppingBag className="mx-auto h-7 w-7 text-white/30" />
+                  <p className="mt-3 text-sm font-semibold text-white">Your cart is empty</p>
+                  <p className="mt-1 text-xs text-white/55">
+                    Finish customizing a pack and click <strong>Add to Cart</strong>.
+                  </p>
+                </div>
+              ) : (
+                cart.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-2xl border p-3 ${
+                      item.paid
+                        ? "border-emerald-500/35 bg-emerald-500/10"
+                        : "border-white/10 bg-white/[0.03]"
+                    }`}
+                  >
+                    <div className="flex gap-3">
+                      {item.thumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.thumbnail}
+                          alt={item.brand}
+                          className="h-16 w-20 shrink-0 rounded-xl border border-white/10 bg-black/40 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/40 text-white/40">
+                          <Box className="h-5 w-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-white">
+                              {item.brand}
+                            </p>
+                            <p className="truncate text-[11px] text-white/60">
+                              {item.templateName} · {item.dimensionsLabel}
+                            </p>
+                          </div>
+                          {!item.paid && (
+                            <button
+                              type="button"
+                              onClick={() => removeCartItem(item.id)}
+                              aria-label="Remove item"
+                              className="text-white/40 hover:text-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        {item.paid ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                              <Unlock className="h-3 w-3" /> Paid · Released
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                loadCartItemIntoStudio(item);
+                                setExportOpen(true);
+                              }}
+                              className="rounded-full bg-[#f4efe7] px-3 py-1 text-[10px] font-semibold text-[#141210] hover:bg-accent"
+                            >
+                              Download files
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <div className="flex gap-1">
+                              {(["render", "bundle"] as UnlockTier[]).map((t) => (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  onClick={() => updateCartItemTier(item.id, t)}
+                                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                                    item.tier === t
+                                      ? "border-accent bg-accent/20 text-white"
+                                      : "border-white/15 text-white/55 hover:text-white"
+                                  }`}
+                                >
+                                  {t === "render" ? "₹99 PNG" : "₹499 All"}
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => loadCartItemIntoStudio(item)}
+                              className="text-[10px] font-semibold text-white/60 underline underline-offset-2 hover:text-white"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="border-t border-white/10 bg-[#141312] p-5">
+              <button
+                type="button"
+                onClick={() => addCurrentToCart("bundle")}
+                className="mb-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-white/20 text-xs font-semibold text-white hover:border-accent hover:text-accent"
+              >
+                + Add current pack ({meta.shortName}) to cart
+              </button>
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs uppercase tracking-[0.14em] text-white/60">
+                  Total to pay
+                </span>
+                <span className="font-aero text-3xl leading-none text-white">
+                  ₹{cartTotal.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={unpaidCart.length === 0}
+                onClick={startCartCheckout}
+                className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-[#141210] transition-colors hover:bg-[#ff7442] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Lock className="h-4 w-4" />
+                {unpaidCart.length > 0
+                  ? `Checkout & Pay via UPI (₹${cartTotal.toLocaleString("en-IN")})`
+                  : "All items paid & released"}
+              </button>
+              <p className="mt-2 text-center text-[10px] text-white/50">
+                MSME Direct UPI QR · 0% gateway fee · Instant watermark-free release
+              </p>
+            </div>
+          </aside>
         </div>
       )}
 

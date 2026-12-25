@@ -360,18 +360,7 @@ function drawPhotoRetailLabel(
     const baseY = isPortrait ? 286 : 196;
 
     const eyeSize = isPortrait ? 28 : 20;
-    if (opts.uploadedImage) {
-      drawLogoLockup(
-        ctx,
-        opts.uploadedImage,
-        padX,
-        baseY - (isPortrait ? 42 : 26),
-        Math.min(maxTextW * 0.62, isPortrait ? 360 : 300),
-        isPortrait ? 82 : 64,
-        "left",
-        opts.logoPlate ?? "white"
-      );
-    } else {
+    if (!opts.uploadedImage) {
       // Fine top gold/accent hairline rule + eyebrow
       ctx.fillStyle = accent;
       ctx.fillRect(padX, baseY - 54, isPortrait ? 116 : 84, isPortrait ? 6 : 5);
@@ -479,29 +468,7 @@ function drawPhotoRetailLabel(
     const eyeY = isPortrait ? 196 : 108;
     const maxCenterW = isPortrait ? width - 220 : width - 560;
 
-    if (opts.uploadedImage && (opts.logoPosition ?? "top") === "top") {
-      drawLogoLockup(
-        ctx,
-        opts.uploadedImage,
-        cx,
-        isPortrait ? 150 + Math.round(height * ((opts.logoOffsetY ?? 0) / 100)) : 76 + Math.round(height * ((opts.logoOffsetY ?? 0) / 100)),
-        Math.round(Math.min(maxCenterW * 0.62, isPortrait ? 420 : 360) * (opts.logoScale ?? 1)),
-        Math.round((isPortrait ? 100 : 70) * (opts.logoScale ?? 1)),
-        "center",
-        opts.logoPlate ?? "white"
-      );
-    } else if (opts.uploadedImage) {
-      drawLogoBadge(
-        ctx,
-        opts.uploadedImage,
-        width,
-        height,
-        opts.logoPosition ?? "top",
-        opts.logoPlate ?? "white",
-        opts.logoScale ?? 1,
-        opts.logoOffsetY ?? 0
-      );
-    } else {
+    if (!opts.uploadedImage) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = isNewQuietArt ? meta.primaryHex : accent;
@@ -590,6 +557,99 @@ function drawPhotoRetailLabel(
 }
 
 /**
+ * Composites an uploaded brand logo inside a dedicated reserved header/footer
+ * band so the logo NEVER overlaps any printed eyebrow, title, border, or artwork.
+ */
+function compositeDedicatedLogoBand(
+  sourceCanvas: HTMLCanvasElement,
+  opts: LabelOptions,
+  isPortrait: boolean
+): HTMLCanvasElement {
+  const img = opts.uploadedImage;
+  if (!img) return sourceCanvas;
+
+  const width = sourceCanvas.width;
+  const height = sourceCanvas.height;
+  const pos = opts.logoPosition ?? "top";
+
+  const out = document.createElement("canvas");
+  out.width = width;
+  out.height = height;
+  const ctx = out.getContext("2d");
+  if (!ctx) return sourceCanvas;
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  // Intentional overlay modes ("center" or "corner") stay directly on the label.
+  if (pos === "center" || pos === "corner") {
+    ctx.drawImage(sourceCanvas, 0, 0, width, height);
+    drawLogoBadge(
+      ctx,
+      img,
+      width,
+      height,
+      pos,
+      opts.logoPlate ?? "white",
+      opts.logoScale ?? 1,
+      opts.logoOffsetY ?? 0
+    );
+    return out;
+  }
+
+  // Dedicated reserved band for "top", "top-left", and "bottom" — ZERO overlap!
+  const isDarkLabel = opts.designStyle === "luxe" && !opts.artworkImage && !opts.photoImage;
+  const plate = opts.logoPlate ?? "white";
+  const bandBg =
+    plate === "dark"
+      ? "#141312"
+      : plate === "white"
+        ? "#faf7f2"
+        : isDarkLabel
+          ? "#141312"
+          : "#f4efe6";
+  const dividerColor =
+    bandBg === "#141312" ? "rgba(203,176,122,0.5)" : "rgba(25,20,16,0.14)";
+
+  const bandH = Math.round(height * (isPortrait ? 0.165 : 0.22));
+  const artH = height - bandH;
+  const artY = pos === "bottom" ? 0 : bandH;
+  const bandY = pos === "bottom" ? artH : 0;
+
+  // Fill background cleanly
+  ctx.fillStyle = bandBg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Draw the full printed label cleanly inside the remaining un-occluded zone
+  ctx.drawImage(sourceCanvas, 0, artY, width, artH);
+
+  // Dedicated logo header/footer band with crisp divider hairline
+  ctx.fillStyle = bandBg;
+  ctx.fillRect(0, bandY, width, bandH);
+  ctx.fillStyle = dividerColor;
+  ctx.fillRect(0, pos === "bottom" ? bandY : bandY + bandH - 2, width, 2);
+
+  // Draw logo cleanly centered (or left-aligned) inside its reserved slot
+  const scale = Math.max(0.4, Math.min(1.6, opts.logoScale ?? 1));
+  const safeW = Math.max(1, img.naturalWidth || img.width || 300);
+  const safeH = Math.max(1, img.naturalHeight || img.height || 120);
+  const padX = Math.round(width * 0.08);
+  const padY = Math.round(bandH * 0.2);
+  const maxW = Math.round((width - padX * 2) * (isPortrait ? 0.62 : 0.42) * scale);
+  const maxH = Math.round((bandH - padY * 2) * Math.min(1.15, scale));
+  const ratio = Math.min(maxW / safeW, maxH / safeH);
+  const drawW = Math.max(1, safeW * ratio);
+  const drawH = Math.max(1, safeH * ratio);
+
+  const nudge = Math.round(bandH * (Math.max(-25, Math.min(25, opts.logoOffsetY ?? 0)) / 100));
+  const drawX = pos === "top-left" ? padX : (width - drawW) / 2;
+  const drawY = bandY + (bandH - drawH) / 2 + nudge;
+
+  ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  return out;
+}
+
+/**
  * High-resolution 1600×800 horizontal label artwork for bottles, jars, tins, cans, tubs, boxes & chocolate bars.
  */
 export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
@@ -615,15 +675,9 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         opts.accentHex
       );
       if (opts.uploadedImage)
-        drawLogoBadge(
-          ctx,
-          opts.uploadedImage,
-          width,
-          height,
-          opts.logoPosition ?? "top",
-          opts.logoPlate ?? "white",
-          opts.logoScale ?? 1,
-          opts.logoOffsetY ?? 0
+        return configureSharpTexture(
+          compositeDedicatedLogoBand(canvas, opts, false),
+          opts.maxAnisotropy
         );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
@@ -1016,18 +1070,6 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
         ctx.font = `600 28px "IBM Plex Mono", monospace`;
         ctx.fillText(`PREMIUM QUALITY  ·  NET ${wt.toUpperCase()}`, width / 2, height - 134);
       }
-
-      if (opts.uploadedImage)
-        drawLogoBadge(
-          ctx,
-          opts.uploadedImage,
-          width,
-          height,
-          opts.logoPosition ?? "top",
-          opts.logoPlate ?? "white",
-          opts.logoScale ?? 1,
-          opts.logoOffsetY ?? 0
-        );
     }
 
     if (opts.showSafeZones) {
@@ -1035,7 +1077,10 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
     }
   }
 
-  return configureSharpTexture(canvas, opts.maxAnisotropy);
+  return configureSharpTexture(
+    compositeDedicatedLogoBand(canvas, opts, false),
+    opts.maxAnisotropy
+  );
 }
 
 /**
@@ -1064,15 +1109,9 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         opts.accentHex
       );
       if (opts.uploadedImage)
-        drawLogoBadge(
-          ctx,
-          opts.uploadedImage,
-          width,
-          height,
-          opts.logoPosition ?? "top",
-          opts.logoPlate ?? "white",
-          opts.logoScale ?? 1,
-          opts.logoOffsetY ?? 0
+        return configureSharpTexture(
+          compositeDedicatedLogoBand(canvas, opts, false),
+          opts.maxAnisotropy
         );
       if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
@@ -1548,18 +1587,6 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
         ctx.arc(vegX + 42, vegY + 42, 23, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      if (opts.uploadedImage)
-        drawLogoBadge(
-          ctx,
-          opts.uploadedImage,
-          width,
-          height,
-          opts.logoPosition ?? "top",
-          opts.logoPlate ?? "white",
-          opts.logoScale ?? 1,
-          opts.logoOffsetY ?? 0
-        );
     }
 
     if (opts.showSafeZones) {
@@ -1567,7 +1594,10 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
     }
   }
 
-  return configureSharpTexture(canvas, opts.maxAnisotropy);
+  return configureSharpTexture(
+    compositeDedicatedLogoBand(canvas, opts, true),
+    opts.maxAnisotropy
+  );
 }
 
 function drawSafeZoneOverlay(
