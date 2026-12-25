@@ -30,7 +30,14 @@ interface UpiCheckoutProps {
   onEmptyAction?: () => void;
   emptyActionLabel?: string;
   defaultName?: string;
-  onPaymentConfirm?: (info: { orderRef: string; utr: string; amountInr: number }) => void;
+  onPaymentConfirm?: (info: {
+    orderRef: string;
+    utr: string;
+    amountInr: number;
+    customerName: string;
+    customerPhone: string;
+    customerEmail: string;
+  }) => void;
   confirmLabel?: string;
 }
 
@@ -53,6 +60,7 @@ export function UpiCheckout({
   const [orderRef, setOrderRef] = useState(() => makeOrderRef());
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [utr, setUtr] = useState("");
   const [touched, setTouched] = useState({ name: false, phone: false, utr: false });
@@ -416,6 +424,18 @@ export function UpiCheckout({
                   </label>
                 </div>
                 <label className="block">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60">
+                    Your email <span className="font-normal normal-case tracking-normal">(for invoice)</span>
+                  </span>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@brand.com"
+                    className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none placeholder:text-ink/40 focus:border-accent"
+                  />
+                </label>
+                <label className="block">
                   <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
                     UPI UTR / reference <span className="font-normal normal-case tracking-normal">(after paying)</span>
                   </span>
@@ -452,6 +472,9 @@ export function UpiCheckout({
                       orderRef,
                       utr: utr.trim(),
                       amountInr: total,
+                      customerName: name.trim(),
+                      customerPhone: phone.trim(),
+                      customerEmail: email.trim(),
                     });
                   }}
                   className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

@@ -17,11 +17,13 @@ import {
   Eye,
   FileCode2,
   FileJson,
+  FileText,
   Grid3x3,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
   Lock,
+  Mail,
   Palette,
   RotateCcw,
   RotateCw,
@@ -76,6 +78,11 @@ import { BrandLogo } from "@/components/brandlogo";
 import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import type { UpiOrderItem } from "@/lib/pack/services";
 import type { UnlockRecord, UnlockTier } from "@/lib/pack/userStore";
+import {
+  buildInvoiceMailto,
+  openPrintableInvoice,
+  type InvoiceData,
+} from "@/lib/pack/invoice";
 
 const PackStudio = dynamic(
   () => import("@/lib/pack/PackStudio").then((m) => m.PackStudio),
@@ -96,9 +103,11 @@ const AUTOSAVE_KEY = "wfs.studio.autosave.v2";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";
+const INVOICES_KEY = "wfs.studio.invoices.v1";
 
 interface CartItem {
   id: string;
+  kind?: "pack" | "logo-design";
   brand: string;
   templateName: string;
   dimensionsLabel: string;
@@ -109,6 +118,27 @@ interface CartItem {
   config: PackConfig;
   paid?: boolean;
   orderRef?: string;
+}
+
+function buildInvoiceSnapshot(
+  orderRef: string,
+  utr: string,
+  amountInr: number,
+  customerName: string,
+  customerPhone: string,
+  customerEmail: string,
+  items: UpiOrderItem[],
+): InvoiceData {
+  return {
+    orderRef,
+    utr,
+    customerName,
+    customerPhone,
+    customerEmail,
+    issuedAt: Date.now(),
+    items,
+    totalInr: amountInr,
+  };
 }
 
 function makeCartItemId(): string {
@@ -235,6 +265,8 @@ export function StudioWorkbench() {
   const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [invoices, setInvoices] = useState<InvoiceData[]>([]);
+  const [activeInvoice, setActiveInvoice] = useState<InvoiceData | null>(null);
   const [checkoutSource, setCheckoutSource] = useState<"single" | "cart">("single");
   const [checkoutTier, setCheckoutTier] = useState<UnlockTier | null>(null);
   const [tab, setTab] = useState<InspectorTab>("shape");
@@ -264,6 +296,10 @@ export function StudioWorkbench() {
       const rawCart = window.localStorage.getItem(CART_KEY);
       if (rawCart) {
         setCart(JSON.parse(rawCart) as CartItem[]);
+      }
+      const rawInv = window.localStorage.getItem(INVOICES_KEY);
+      if (rawInv) {
+        setInvoices(JSON.parse(rawInv) as InvoiceData[]);
       }
     } catch {
       // ignore corrupted orders
@@ -584,6 +620,7 @@ export function StudioWorkbench() {
     const thumb = studioRef.current?.captureThumbnail() ?? null;
     const item: CartItem = {
       id: makeCartItemId(),
+      kind: "pack",
       brand: (config.brandName || meta.defaultBrand).toUpperCase(),
       templateName: meta.shortName,
       dimensionsLabel: dimLabel,
@@ -596,6 +633,31 @@ export function StudioWorkbench() {
     persistCart([item, ...cart].slice(0, 20));
     setCartOpen(true);
     notify(`Added ${item.brand} to cart.`);
+  };
+
+  const addLogoDesignToCart = () => {
+    const existing = cart.find((i) => i.kind === "logo-design" && !i.paid);
+    if (existing) {
+      setCartOpen(true);
+      notify("Logo design order is already in your cart.");
+      return;
+    }
+    const brandLabel = (config.brandName || meta.defaultBrand).toUpperCase();
+    const item: CartItem = {
+      id: makeCartItemId(),
+      kind: "logo-design",
+      brand: `${brandLabel} — Logo Design`,
+      templateName: "Custom Brand Logo",
+      dimensionsLabel: "Vector SVG + PNG + PDF",
+      finishLabel: "2 concepts · 2 revisions",
+      tier: "bundle",
+      priceInr: 499,
+      thumbnail: null,
+      config: { ...config },
+    };
+    persistCart([item, ...cart].slice(0, 20));
+    setCartOpen(true);
+    notify("Brand Logo Design (₹499) added to cart.");
   };
 
   const removeCartItem = (id: string) => {
@@ -673,8 +735,16 @@ export function StudioWorkbench() {
     dimLabel,
   ]);
 
-  const handlePaymentConfirm = (info: { orderRef: string; utr: string; amountInr: number }) => {
+  const handlePaymentConfirm = (info: {
+    orderRef: string;
+    utr: string;
+    amountInr: number;
+    customerName: string;
+    customerPhone: string;
+    customerEmail: string;
+  }) => {
     if (!checkoutTier) return;
+    const invoiceItems = checkoutItems;
     if (checkoutSource === "cart") {
       const updated = cart.map((item) =>
         item.paid ? item : { ...item, paid: true, orderRef: info.orderRef },
@@ -696,13 +766,26 @@ export function StudioWorkbench() {
     } catch {
       // ignore storage errors
     }
-    setCheckoutTier(null);
-    if (checkoutSource === "cart") {
-      setCartOpen(true);
-    } else {
-      setExportOpen(true);
+
+    const inv = buildInvoiceSnapshot(
+      info.orderRef,
+      info.utr,
+      info.amountInr,
+      info.customerName,
+      info.customerPhone,
+      info.customerEmail,
+      invoiceItems,
+    );
+    const nextInvoices = [inv, ...invoices].slice(0, 25);
+    setInvoices(nextInvoices);
+    try {
+      window.localStorage.setItem(INVOICES_KEY, JSON.stringify(nextInvoices));
+    } catch {
+      // ignore storage errors
     }
-    notify("Payment recorded! Clean downloads are released.");
+    setActiveInvoice(inv);
+    setCheckoutTier(null);
+    notify("Payment recorded! Your invoice & clean files are ready.");
   };
 
   const handleExportProjectJson = () => {
@@ -1329,6 +1412,23 @@ export function StudioWorkbench() {
                         </button>
                       )}
                     </div>
+                    {!config.logoDataUrl && (
+                      <div className="rounded-xl border border-accent/35 bg-accent/10 p-3">
+                        <p className="text-[11px] font-semibold text-white">
+                          Don&apos;t have a logo yet?
+                        </p>
+                        <p className="mt-0.5 text-[10px] leading-snug text-white/70">
+                          Order a custom vector logo (SVG + PNG + PDF, 2 concepts) right with your pack.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={addLogoDesignToCart}
+                          className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-[11px] font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+                        >
+                          <Sparkles className="h-3 w-3" /> Order Logo Design (+₹499)
+                        </button>
+                      </div>
+                    )}
                     {config.logoDataUrl && (
                       <div className="space-y-3 rounded-xl border border-white/15 bg-black/35 p-3">
                         <div className="flex items-center gap-2.5">
@@ -2376,13 +2476,34 @@ export function StudioWorkbench() {
             </div>
 
             <div className="border-t border-white/10 bg-[#141312] p-5">
-              <button
-                type="button"
-                onClick={() => addCurrentToCart("bundle")}
-                className="mb-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-white/20 text-xs font-semibold text-white hover:border-accent hover:text-accent"
-              >
-                + Add current pack ({meta.shortName}) to cart
-              </button>
+              <div className="mb-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => addCurrentToCart("bundle")}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/20 text-[11px] font-semibold text-white hover:border-accent hover:text-accent"
+                >
+                  + Add Pack
+                </button>
+                <button
+                  type="button"
+                  onClick={addLogoDesignToCart}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 text-[11px] font-semibold text-accent hover:bg-accent hover:text-[#141210]"
+                >
+                  + Logo Design ₹499
+                </button>
+              </div>
+              {invoices.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCartOpen(false);
+                    setActiveInvoice(invoices[0]);
+                  }}
+                  className="mb-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                >
+                  <FileText className="h-3.5 w-3.5" /> View Last Invoice ({invoices[0].orderRef})
+                </button>
+              )}
               <div className="flex items-baseline justify-between">
                 <span className="text-xs uppercase tracking-[0.14em] text-white/60">
                   Total to pay
@@ -2407,6 +2528,92 @@ export function StudioWorkbench() {
               </p>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* ---------------- Payment Invoice Ready Modal ---------------- */}
+      {activeInvoice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment Invoice"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveInvoice(null);
+          }}
+        >
+          <div className="w-full max-w-lg rounded-3xl border border-white/15 bg-[#171514] p-6 text-[#f4efe7] shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">
+                  Payment Recorded · Files Released
+                </p>
+                <h2 className="mt-1 font-aero text-3xl uppercase leading-none text-white">
+                  Your Invoice is Ready
+                </h2>
+                <p className="mt-1.5 text-xs text-white/60">
+                  Order <span className="font-mono text-white">{activeInvoice.orderRef}</span> · UTR{" "}
+                  <span className="font-mono text-white">{activeInvoice.utr}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveInvoice(null)}
+                aria-label="Close invoice modal"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/70 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4 text-xs">
+              <div className="space-y-1.5">
+                {activeInvoice.items.map((item, idx) => (
+                  <div key={`${item.id}-${idx}`} className="flex justify-between gap-3">
+                    <span className="truncate text-white/80">{item.title}</span>
+                    <span className="shrink-0 font-mono text-white">
+                      ₹{item.priceInr.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-baseline justify-between border-t border-white/10 pt-3">
+                <span className="uppercase tracking-[0.14em] text-white/60">Total Paid</span>
+                <span className="font-aero text-2xl text-emerald-300">
+                  ₹{activeInvoice.totalInr.toLocaleString("en-IN")}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => openPrintableInvoice(activeInvoice)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-xs font-semibold text-[#141210] hover:bg-[#ff7442]"
+              >
+                <FileText className="h-4 w-4" /> Print / Save PDF Invoice
+              </button>
+              <a
+                href={buildInvoiceMailto(activeInvoice)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 text-xs font-semibold text-white hover:border-accent hover:text-accent"
+              >
+                <Mail className="h-4 w-4" /> Email info@wingsforshare.com
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveInvoice(null);
+                setExportOpen(true);
+              }}
+              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#f4efe7] text-xs font-semibold text-[#141210] hover:bg-emerald-300"
+            >
+              <Download className="h-4 w-4" /> Download Your Clean Files Now
+            </button>
+            <p className="mt-3 text-center text-[10px] leading-relaxed text-white/45">
+              Need an automatic emailed PDF copy sent to your customer? Connect an email API key (e.g. Resend) on Vercel later.
+            </p>
+          </div>
         </div>
       )}
 

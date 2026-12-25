@@ -5,7 +5,7 @@ export const MERCHANT = {
   phoneDisplay: "+91 86187 64541",
   phoneTel: "+918618764541",
   whatsappNumber: "918618764541",
-  email: "hello@wingsforshare.com",
+  email: "info@wingsforshare.com",
   website: "https://www.wingsforshare.com",
   servicePath: "/services/3d-packaging-design",
   serviceUrl: "https://www.wingsforshare.com/services/3d-packaging-design",

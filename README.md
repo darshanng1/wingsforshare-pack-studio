@@ -28,4 +28,4 @@ npm run export
 
 - The 3D studio uses Three.js procedural geometry and canvas-drawn labels, so there are no external model files to download.
 - Briefs are kept in the browser for the current visit; there is no account or database.
-- The contact form opens the visitor's email app addressed to `hello@wingsforshare.com`.
+- The contact form opens the visitor's email app addressed to `info@wingsforshare.com`.

@@ -33,7 +33,7 @@ const PLANS = [
     yearlyInr: 9499,
     blurb: "Essential tools for beginners.",
     cta: "Get Lite",
-    href: "mailto:hello@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Lite%20plan",
+    href: "mailto:info@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Lite%20plan",
     highlight: false,
     features: [
       "Remove all watermarks",
@@ -53,7 +53,7 @@ const PLANS = [
     yearlyInr: 17499,
     blurb: "Advanced features for serious creators and professionals.",
     cta: "Get Pro",
-    href: "mailto:hello@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Pro%20plan",
+    href: "mailto:info@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Pro%20plan",
     highlight: true,
     features: [
       "Everything in Lite, plus",
@@ -74,7 +74,7 @@ const PLANS = [
     yearlyInr: 62499,
     blurb: "Full rights and premium outputs for commercial use.",
     cta: "Get Business",
-    href: "mailto:hello@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Business%20plan",
+    href: "mailto:info@wingsforshare.com?subject=WingsForShare%20Studio%20%E2%80%94%20Business%20plan",
     highlight: false,
     features: [
       "Everything in Pro, plus",
@@ -257,7 +257,7 @@ export function PricingPage() {
               </h2>
             </div>
             <a
-              href="mailto:hello@wingsforshare.com?subject=Team%20pricing%20enquiry"
+              href="mailto:info@wingsforshare.com?subject=Team%20pricing%20enquiry"
               className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-wash"
             >
               Contact us

@@ -284,7 +284,7 @@ export function PackagingSite() {
       .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
       .join("\n");
     const subject = `Packaging brief${form.brand ? ` — ${form.brand}` : ""}`;
-    return `mailto:hello@wingsforshare.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return `mailto:info@wingsforshare.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [brief, form, total]);
 
   const submitBrief = (e: React.FormEvent<HTMLFormElement>) => {
@@ -673,7 +673,7 @@ export function PackagingSite() {
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4" data-reveal>
               {SERVICES.map((s) => {
                 const featured = Boolean(s.featured);
-                const tierMail = `mailto:hello@wingsforshare.com?subject=${encodeURIComponent(
+                const tierMail = `mailto:info@wingsforshare.com?subject=${encodeURIComponent(
                   `Packaging project — ${s.name}`,
                 )}&body=${encodeURIComponent(
                   `Hi WingsForShare,\n\nI'm interested in the ${s.name} (${inr(s.priceInr)}, ${s.turnaround}).\n\nMy brand:\nMy product:\nMy timeline:\n`,
@@ -889,10 +889,10 @@ export function PackagingSite() {
               <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-ink/60">
                 <span>Prefer to talk directly?</span>
                 <a
-                  href="mailto:hello@wingsforshare.com"
+                  href="mailto:info@wingsforshare.com"
                   className="font-semibold text-ink underline underline-offset-2 hover:text-accent"
                 >
-                  hello@wingsforshare.com
+                  info@wingsforshare.com
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
