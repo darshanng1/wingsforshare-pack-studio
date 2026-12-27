@@ -2985,7 +2985,7 @@ export function StudioWorkbench() {
         <main className="order-1 relative flex min-h-[420px] flex-1 flex-col bg-[#1b1917] lg:order-2 lg:min-h-0">
           {/* Viewport top overlay switch */}
           <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2 sm:inset-x-5 sm:top-4">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/55 p-1 backdrop-blur-md">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/80 p-1 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => setViewMode("3d")}

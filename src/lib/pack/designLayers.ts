@@ -438,9 +438,9 @@ export function generatePackagingDesigns(params?: {
         side: "front",
         type: "badge",
         kind: "seal",
-        x: 0.82,
-        y: 0.62,
-        scale: 0.85,
+        x: 0.83,
+        y: 0.52,
+        scale: 0.78,
         text: "100%\nPURE",
         color: "#ffffff",
         bgColor: "#006b4f",
@@ -618,15 +618,15 @@ export function generatePackagingDesigns(params?: {
         side: "front",
         type: "text",
         x: 0.5,
-        y: 0.35,
+        y: 0.30,
         text: brand,
-        fontSize: 94,
+        fontSize: 90,
         color: "#ffffff",
         fontWeight: 900,
         align: "center",
         lang,
         uppercase: lang === "en",
-        rotation: -3,
+        rotation: -2,
       },
       {
         id: makeLayerId("sub"),
@@ -726,7 +726,7 @@ export function generatePackagingDesigns(params?: {
         side: "front",
         type: "text",
         x: 0.5,
-        y: 0.52,
+        y: 0.48,
         text: sub,
         fontSize: 44,
         color: "#f5efe6",
@@ -739,7 +739,7 @@ export function generatePackagingDesigns(params?: {
         side: "front",
         type: "text",
         x: 0.5,
-        y: 0.72,
+        y: 0.77,
         text: "SIGNATURE RESERVE EDITION",
         fontSize: 20,
         color: "#e2a96e",
@@ -931,10 +931,10 @@ function drawMotif(
       drawLeaf(ctx, lx + i * width * 0.018, ly + i * height * 0.025, width * 0.055, -0.9 - i * 0.35, el.color || "#d4af64");
     }
   } else if (el.kind === "wave-pop") {
-    // Yellow energetic pop burst behind middle
+    // Yellow energetic pop burst cleanly below brand title (zero contrast clash!)
     ctx.fillStyle = el.color || "#ffda3a";
     ctx.beginPath();
-    ctx.ellipse(0, -height * 0.16, width * 0.44, height * 0.16, -0.06, 0, Math.PI * 2);
+    ctx.ellipse(0, -height * 0.08, width * 0.44, height * 0.14, -0.04, 0, Math.PI * 2);
     ctx.fill();
 
     // Bold cream middle wave sweeping across the pouch
@@ -964,10 +964,10 @@ function drawMotif(
     roundRectPath(ctx, -fw / 2, -fh / 2, fw, fh, 0);
     ctx.stroke();
 
-    // Art-deco geometric diamond centerpiece behind subtitle
-    const dr = width * 0.25;
+    // Art-deco geometric diamond centerpiece cleanly framed between subtitle & notes
+    const dr = width * 0.14;
     ctx.save();
-    ctx.translate(0, height * 0.12);
+    ctx.translate(0, height * 0.13);
     ctx.lineWidth = width * 0.004;
     ctx.beginPath();
     ctx.moveTo(0, -dr);
