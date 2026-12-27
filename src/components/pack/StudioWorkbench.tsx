@@ -49,6 +49,7 @@ import type {
   PackConfig,
   PackStudioHandle,
   StageId,
+  VideoStyleId,
 } from "@/lib/pack/PackStudio";
 import {
   INDUSTRY_FILTERS,
@@ -600,6 +601,8 @@ export function StudioWorkbench() {
   const [exportOpen, setExportOpen] = useState(false);
   const [resolutionId, setResolutionId] = useState<(typeof RESOLUTION_PRESETS)[number]["id"]>("2k");
   const [exportTransparent, setExportTransparent] = useState(false);
+  const [videoStyle, setVideoStyle] = useState<VideoStyleId>("turntable");
+  const [videoRes, setVideoRes] = useState<"720p" | "1080p" | "2k">("1080p");
   const [includeArtInDieline, setIncludeArtInDieline] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1038,24 +1041,30 @@ export function StudioWorkbench() {
     }
   };
 
-  const handleExportVideo = async (presetRes: "720p" | "1080p") => {
+  const handleExportVideo = async () => {
     if (!hasBundleUnlock) {
       setExportOpen(true);
-      notify("Pay ₹499 Full Pack to unlock clean 360° turntable videos.");
+      notify("Pay ₹499 Full Pack to unlock clean studio videos.");
       return;
     }
     if (!studioRef.current) return;
+    const dims =
+      videoRes === "2k"
+        ? { width: 2560, height: 1440 }
+        : videoRes === "1080p"
+          ? { width: 1920, height: 1080 }
+          : { width: 1280, height: 720 };
     try {
-      setBusyAction(`video-${presetRes}`);
-      notify(`Recording 5s 360° ${presetRes} video… please wait.`);
-      await studioRef.current.exportVideo({
-        width: presetRes === "1080p" ? 1920 : 1280,
-        height: presetRes === "1080p" ? 1080 : 720,
+      setBusyAction("video");
+      notify(`Recording 5s ${videoRes.toUpperCase()} ${videoStyle} video… keep this tab active.`);
+      const res = await studioRef.current.exportVideo({
+        ...dims,
+        style: videoStyle,
         durationMs: 5000,
         fps: 30,
         watermark: false,
       });
-      notify(`360° ${presetRes} video (.WEBM) downloaded!`);
+      notify(`Video downloaded (${res.resTag.toUpperCase()} .${res.ext.toUpperCase()})!`);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not record video in this browser.");
     } finally {
@@ -3223,61 +3232,86 @@ export function StudioWorkbench() {
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleExportVideo("1080p")}
-                disabled={busyAction === "video-1080p" || busyAction === "video-720p"}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 ${
+              <div
+                className={`flex flex-col justify-between rounded-2xl border p-4 sm:col-span-2 ${
                   hasBundleUnlock
-                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
-                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                    ? "border-emerald-500/30 bg-emerald-500/5"
+                    : "border-white/10 bg-white/[0.02] opacity-85"
                 }`}
               >
-                <div className="flex w-full items-center justify-between">
-                  <Video className="h-5 w-5 text-accent" />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Video className="h-5 w-5 text-accent" />
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        3D Product Video Export (MP4 / WebM)
+                      </p>
+                      <p className="text-[11px] text-white/55">
+                        5s animated clip exported directly in your browser (auto MP4 where supported, WebM fallback).
+                      </p>
+                    </div>
+                  </div>
                   {hasBundleUnlock ? (
-                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                    <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   ) : (
-                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-white/45" />
                   )}
                 </div>
-                <span className="mt-2.5 text-sm font-semibold text-white">
-                  {busyAction === "video-1080p"
-                    ? "Recording 1080p…"
-                    : "360° Turntable Video (1080p)"}
-                </span>
-                <span className="mt-1 text-[11px] text-white/55">
-                  5-second full 360° product spin (.WEBM) ready for Reels, Amazon &amp; websites.
-                </span>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => handleExportVideo("720p")}
-                disabled={busyAction === "video-1080p" || busyAction === "video-720p"}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 ${
-                  hasBundleUnlock
-                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
-                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <Video className="h-5 w-5 text-accent" />
-                  {hasBundleUnlock ? (
-                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5 text-white/45" />
-                  )}
+                <div className="mt-3 grid gap-2 sm:grid-cols-[1.4fr_0.6fr]">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["turntable", "360° Spin"],
+                        ["orbit", "Hero Reveal"],
+                        ["showcase", "Float & Sheen"],
+                        ["zoom", "Zoom Close-Up"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setVideoStyle(id)}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          videoStyle === id
+                            ? "border-accent bg-accent text-[#141210]"
+                            : "border-white/15 text-white/75 hover:border-white/40"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap justify-start gap-1.5 sm:justify-end">
+                    {(["720p", "1080p", "2k"] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setVideoRes(r)}
+                        className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold uppercase transition-colors ${
+                          videoRes === r
+                            ? "border-emerald-400 bg-emerald-400 text-[#141210]"
+                            : "border-white/15 text-white/75 hover:border-white/40"
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <span className="mt-2.5 text-sm font-semibold text-white">
-                  {busyAction === "video-720p"
-                    ? "Recording 720p…"
-                    : "360° Turntable Video (720p)"}
-                </span>
-                <span className="mt-1 text-[11px] text-white/55">
-                  Lightweight 5-second spin (.WEBM) for fast WhatsApp &amp; catalog sharing.
-                </span>
-              </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportVideo}
+                  disabled={busyAction === "video"}
+                  className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-accent text-xs font-bold text-[#141210] transition-colors hover:bg-white disabled:opacity-60"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  {busyAction === "video"
+                    ? `Recording ${videoRes.toUpperCase()} Video…`
+                    : `Export ${videoRes.toUpperCase()} Video (5s)`}
+                </button>
+              </div>
 
               <button
                 type="button"

@@ -267,7 +267,7 @@ const PACKAGE_META: Record<
     features: [
       "Instant Studio unlock: 360° 3D Customizer (front & back)",
       "Instant export: 4K PNG (3600×2700), transparent cutout & 4-angle sheet",
-      "Instant export: 5s 360° Turntable Video (.WEBM, 720p & 1080p)",
+      "Instant export: 5s 3D Video (720p, 1080p & 2K · 4 animations · MP4/WebM)",
       "Instant export: 1:1 Print-Ready Vector Dieline (.SVG) + flat labels",
       "Instant export: Real 3D Model (.GLB) for web & AR",
       "Commercial use included + PDF invoice",
@@ -950,9 +950,9 @@ export function PackagingShowcaseApp() {
                     <td className="py-2 font-bold text-emerald-800">Included on all paid packs</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-3 font-medium">360° video &amp; 4K print</td>
-                    <td className="py-2 pr-3 text-black/60">₹1,579/mo Pro (personal only)</td>
-                    <td className="py-2 font-bold text-emerald-800">₹499 one-time (720p + 1080p video)</td>
+                    <td className="py-2 pr-3 font-medium">Video &amp; 4K print</td>
+                    <td className="py-2 pr-3 text-black/60">₹1,579/mo Pro (1080p, personal only)</td>
+                    <td className="py-2 font-bold text-emerald-800">₹499 one-time (720p/1080p/2K MP4/WebM)</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-3 font-medium">Agency / Unlimited</td>

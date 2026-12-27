@@ -33,7 +33,7 @@ const PLANS = [
     features: [
       "Instant /studio unlock: front & back 3D views",
       "4K (3600×2700) HD PNG + transparent cutout",
-      "5s 360° Turntable Video (.WEBM, 720p & 1080p)",
+      "5s 3D Video (720p / 1080p / 2K · 4 animations · MP4/WebM)",
       "4-angle marketplace proof sheet",
       "1:1 Print-Ready Vector Dieline (.SVG)",
       "Real 3D Model (.GLB) for web & AR",
@@ -71,7 +71,7 @@ const PLANS = [
     features: [
       "Unlimited /studio exports across all 15+ shapes",
       "Unlimited 4K PNG, transparent cutout & 4-angle sheets",
-      "Unlimited 720p & 1080p 360° Turntable Videos (.WEBM)",
+      "Unlimited 720p, 1080p & 2K 3D Videos (4 animations · MP4/WebM)",
       "Unlimited 1:1 Dieline (.SVG) & 3D (.GLB) downloads",
       "Full Commercial + Reseller license for client work",
       "Priority WhatsApp support & custom shape requests",
@@ -82,9 +82,9 @@ const PLANS = [
 const VS_COMPETITOR: { label: string; competitor: string; ours: string }[] = [
   { label: "Free tryout", competitor: "₹0 (watermarked, not for sales)", ours: "₹0 live 3D preview & sizing (watermarked)" },
   { label: "Entry / watermark removal", competitor: "₹836/mo Lite (2K + 720p video, personal only)", ours: "₹99 one-time (commercial rights included)" },
-  { label: "Dielines + 4K + 1080p video", competitor: "₹1,579/mo Pro (personal only)", ours: "₹499 one-time (720p + 1080p .WEBM video, commercial)" },
+  { label: "Dielines + 4K + 1080p video", competitor: "₹1,579/mo Pro (personal only)", ours: "₹499 one-time (720p/1080p/2K MP4/WebM, commercial)" },
   { label: "Brand logo + 3 studio photos", competitor: "Not included (extra agency cost)", ours: "₹799 one-time Brand Combo Pack" },
-  { label: "Business / Reseller plan", competitor: "₹5,481/mo (8K, 2K video, reseller)", ours: "₹2,499/mo (unlimited 4K, 1080p video, reseller — 54% less)" },
+  { label: "Business / Reseller plan", competitor: "₹5,481/mo (8K, 2K video, reseller)", ours: "₹2,499/mo (unlimited 4K, 2K video, reseller — 54% less)" },
   { label: "Billing & seat rules", competitor: "Recurring monthly, per seat, credit caps", ours: "Direct UPI · pay per pack OR flat monthly agency plan" },
 ];
 
@@ -92,7 +92,7 @@ const COMPARE: { label: string; values: [string, string, string, string] }[] = [
   { label: "Watermark removed", values: ["Yes", "Yes", "Yes", "Yes"] },
   { label: "Commercial use included", values: ["Yes", "Yes", "Yes", "Yes + Reseller"] },
   { label: "Image sharpness", values: ["Clean PNG", "Up to 4K", "Up to 4K", "Unlimited 4K"] },
-  { label: "360° Turntable Video (.WEBM)", values: ["—", "720p + 1080p", "720p + 1080p", "Unlimited 1080p"] },
+  { label: "3D Video (MP4 / WebM)", values: ["—", "720p / 1080p / 2K", "720p / 1080p / 2K", "Unlimited 2K"] },
   { label: "1:1 Vector Dieline (.SVG)", values: ["Upgrade (+₹400)", "Yes (instant)", "Yes (instant)", "Unlimited"] },
   { label: "3D Model (.GLB) & Proof Sheet", values: ["Upgrade (+₹400)", "Yes (instant)", "Yes (instant)", "Unlimited"] },
   { label: "Custom Logo (2 concepts)", values: ["Add-on (+₹499)", "Add-on (+₹499)", "Included", "Add-on / Custom"] },
@@ -110,8 +110,8 @@ const GLOSSARY = [
     def: "Image resolution. 2K is fine for websites and WhatsApp catalogs; 4K (3600×2700) is sharp enough for marketplace listings, ads, and print.",
   },
   {
-    term: "360° Turntable Video",
-    def: "A smooth 5-second rotating product spin (.WEBM in 720p or 1080p) exported directly from /studio for Reels, Amazon listings, and WhatsApp.",
+    term: "3D Product Video (MP4 / WebM)",
+    def: "5-second animated studio clips (360° Spin, Hero Reveal, Float & Sheen, Zoom Close-Up) in 720p, 1080p, or 2K — auto-exported as .MP4 where supported or .WEBM fallback.",
   },
   {
     term: "Commercial & Reseller License",
@@ -297,7 +297,7 @@ export function PricingPage() {
         </section>
 
         <p className="mt-10 text-center text-xs text-ink/55">
-          Note: 360° video export runs in-browser as `.WEBM` (720p/1080p) inside Chrome or Edge.
+          Note: 3D video export runs in-browser (auto .MP4 where supported, .WEBM fallback) at 720p, 1080p, or 2K inside Chrome, Edge, or Safari.
           Direct MSME UPI (<span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
           {MERCHANT.bank.bankName} A/c {MERCHANT.bank.accountNumber} ·{" "}
           <a href={`mailto:${MERCHANT.email}`} className="underline hover:text-ink">

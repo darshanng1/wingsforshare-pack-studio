@@ -87,11 +87,14 @@ export interface ExportPngOptions {
   filenameSuffix?: string;
 }
 
+export type VideoStyleId = "turntable" | "orbit" | "showcase" | "zoom";
+
 export interface ExportVideoOptions {
   width?: number;
   height?: number;
   durationMs?: number;
   fps?: number;
+  style?: VideoStyleId;
   watermark?: boolean;
 }
 
@@ -99,7 +102,7 @@ export interface PackStudioHandle {
   exportPng: (options?: ExportPngOptions) => void;
   exportProofSheet: (watermark?: boolean) => void;
   exportGlb: () => Promise<void>;
-  exportVideo: (options?: ExportVideoOptions) => Promise<void>;
+  exportVideo: (options?: ExportVideoOptions) => Promise<{ ext: "mp4" | "webm"; resTag: string }>;
   exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
   captureThumbnail: () => string | null;
   goToPreset: (preset: CameraPresetId) => void;
@@ -319,7 +322,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportPng: (options?: ExportPngOptions) => void;
       exportProofSheet: (watermark?: boolean) => void;
       exportGlb: () => Promise<void>;
-      exportVideo: (options?: ExportVideoOptions) => Promise<void>;
+      exportVideo: (options?: ExportVideoOptions) => Promise<{ ext: "mp4" | "webm"; resTag: string }>;
       exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
       captureThumbnail: () => string | null;
     } | null>(null);
@@ -427,7 +430,8 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         await apiRef.current?.exportGlb();
       },
       exportVideo: async (opts?: ExportVideoOptions) => {
-        await apiRef.current?.exportVideo(opts);
+        if (!apiRef.current) throw new Error("3D Studio is not ready yet.");
+        return apiRef.current.exportVideo(opts);
       },
       exportFlatArtwork: (side: "front" | "back", wm?: boolean) =>
         apiRef.current?.exportFlatArtwork(side, wm),
@@ -1043,15 +1047,16 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         });
       };
 
-      const exportVideo = async (options?: ExportVideoOptions) => {
-        if (!built) return;
+      const exportVideo = async (options?: ExportVideoOptions): Promise<{ ext: "mp4" | "webm"; resTag: string }> => {
+        if (!built) throw new Error("3D pack is not ready yet.");
         if (typeof MediaRecorder === "undefined") {
-          throw new Error("Video export is not supported in this browser. Try Chrome or Edge.");
+          throw new Error("Video export is not supported in this browser. Try Chrome, Edge, or Safari.");
         }
         const width = options?.width ?? 1280;
         const height = options?.height ?? 720;
         const durationMs = options?.durationMs ?? 5000;
         const fps = options?.fps ?? 30;
+        const style: VideoStyleId = options?.style ?? "turntable";
         const watermark = options?.watermark ?? false;
 
         const outCanvas = document.createElement("canvas");
@@ -1060,16 +1065,22 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const ctx = outCanvas.getContext("2d");
         if (!ctx) throw new Error("Could not initialize recording canvas.");
 
-        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-          ? "video/webm;codecs=vp9"
-          : MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
-            ? "video/webm;codecs=vp8"
-            : "video/webm";
+        const candidates: Array<{ mime: string; ext: "mp4" | "webm" }> = [
+          { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+          { mime: "video/mp4", ext: "mp4" },
+          { mime: "video/webm;codecs=vp9", ext: "webm" },
+          { mime: "video/webm;codecs=vp8", ext: "webm" },
+          { mime: "video/webm", ext: "webm" },
+        ];
+        const chosen =
+          candidates.find((c) => MediaRecorder.isTypeSupported(c.mime)) ??
+          { mime: "video/webm", ext: "webm" as const };
 
         const stream = outCanvas.captureStream(fps);
+        const bitrate = width >= 2560 ? 10_000_000 : width >= 1920 ? 6_500_000 : 3_800_000;
         const recorder = new MediaRecorder(stream, {
-          mimeType: mime,
-          videoBitsPerSecond: width >= 1920 ? 6_000_000 : 3_500_000,
+          mimeType: chosen.mime,
+          videoBitsPerSecond: bitrate,
         });
         const chunks: Blob[] = [];
         recorder.ondataavailable = (ev) => {
@@ -1078,10 +1089,27 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
         const targetGroup = built.group;
         const savedRotY = targetGroup.rotation.y;
+        const savedRotX = targetGroup.rotation.x;
+        const savedPosY = targetGroup.position.y;
+        const savedCamPos = camera.position.clone();
+        const savedTarget = controls.target.clone();
+        const baseOffset = savedCamPos.clone().sub(savedTarget);
+        const baseDist = baseOffset.length();
+
         const srcW = renderer.domElement.width || width;
         const srcH = renderer.domElement.height || height;
         const srcAspect = srcW / srcH;
         const dstAspect = width / height;
+
+        const restoreScene = () => {
+          targetGroup.rotation.y = savedRotY;
+          targetGroup.rotation.x = savedRotX;
+          targetGroup.position.y = savedPosY;
+          camera.position.copy(savedCamPos);
+          controls.target.copy(savedTarget);
+          camera.lookAt(savedTarget);
+          renderer.render(scene, camera);
+        };
 
         const drawFrame = () => {
           renderer.render(scene, camera);
@@ -1102,19 +1130,18 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           if (watermark) drawPreviewWatermark(ctx, width, height);
         };
 
+        const resTag = width >= 2560 ? "2k" : width >= 1920 ? "1080p" : "720p";
+
         await new Promise<void>((resolve, reject) => {
           recorder.onerror = () => {
-            targetGroup.rotation.y = savedRotY;
-            renderer.render(scene, camera);
+            restoreScene();
             reject(new Error("Video recording failed."));
           };
           recorder.onstop = () => {
-            targetGroup.rotation.y = savedRotY;
-            renderer.render(scene, camera);
-            const blob = new Blob(chunks, { type: mime });
+            restoreScene();
+            const blob = new Blob(chunks, { type: chosen.mime });
             const url = URL.createObjectURL(blob);
-            const resTag = width >= 1920 ? "1080p" : "720p";
-            triggerDownload(url, `${makeSlug()}-360-${resTag}.webm`);
+            triggerDownload(url, `${makeSlug()}-${style}-${resTag}.${chosen.ext}`);
             window.setTimeout(() => URL.revokeObjectURL(url), 5000);
             resolve();
           };
@@ -1125,10 +1152,35 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
 
           const tick = (now: number) => {
             const elapsed = now - startTime;
-            const progress = Math.min(1, elapsed / durationMs);
-            targetGroup.rotation.y = savedRotY + progress * Math.PI * 2;
+            const t = Math.min(1, elapsed / durationMs);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+            if (style === "turntable") {
+              targetGroup.rotation.y = savedRotY + t * Math.PI * 2;
+            } else if (style === "orbit") {
+              const yaw = (ease - 0.5) * Math.PI * 1.15;
+              const elev = Math.sin(t * Math.PI) * baseDist * 0.22;
+              const dist = baseDist * (1.12 - Math.sin(t * Math.PI) * 0.16);
+              const rotated = new THREE.Vector3(baseOffset.x, baseOffset.y + elev, baseOffset.z)
+                .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+                .setLength(dist);
+              camera.position.copy(savedTarget).add(rotated);
+              camera.lookAt(savedTarget);
+            } else if (style === "showcase") {
+              targetGroup.rotation.y = savedRotY + Math.sin(t * Math.PI * 2) * 0.52;
+              targetGroup.rotation.x = savedRotX + Math.sin(t * Math.PI * 2) * 0.08;
+              targetGroup.position.y = savedPosY + Math.sin(t * Math.PI * 2) * 0.1;
+            } else {
+              // zoom push-in showcase
+              const scale = 1.15 - Math.sin(t * Math.PI) * 0.34;
+              const dir = baseOffset.clone().normalize();
+              camera.position.copy(savedTarget).add(dir.multiplyScalar(baseDist * scale));
+              targetGroup.rotation.y = savedRotY + Math.sin(t * Math.PI * 2) * 0.18;
+              camera.lookAt(savedTarget);
+            }
+
             drawFrame();
-            if (progress < 1) {
+            if (t < 1) {
               requestAnimationFrame(tick);
             } else {
               window.setTimeout(() => {
@@ -1138,6 +1190,8 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           };
           requestAnimationFrame(tick);
         });
+
+        return { ext: chosen.ext, resTag };
       };
 
       const exportFlatArtwork = (side: "front" | "back", watermark = false) => {
