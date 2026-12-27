@@ -491,31 +491,45 @@ function drawPhotoRetailLabel(
     ctx.fillStyle = topGrad;
     ctx.fillRect(0, 0, width, height * 0.62);
 
-    // Clean modern outer frame hairline (only on portrait packs for magazine balance)
-    if (isPortrait) {
-      ctx.strokeStyle = isDarkInk ? `${meta.primaryHex}28` : `${accent}66`;
-      ctx.lineWidth = isDarkInk ? 2 : 3;
-      ctx.strokeRect(56, 56, width - 112, height - 112);
+    // Clean seamless edge-to-edge print (no pasted sticker rectangle outline!)
+    const cx = width / 2;
+    const isCoffeePouch = isPortrait && (meta.id === "coffee" || meta.id === "espresso");
+    // Leave generous breathing room under the pouch zipper & degassing valve
+    const eyeY = isCoffeePouch ? 470 : isPortrait ? 200 : 108;
+    const maxCenterW = isPortrait ? width - 210 : width - 520;
+
+    // On coffee pouches, place the compact uploaded logo plaque cleanly BELOW
+    // the zipper & degassing valve (right in the eyebrow slot, zero hardware overlap!).
+    if (opts.uploadedImage && isCoffeePouch && (opts.logoPosition ?? "top") !== "bottom" && (opts.logoPosition ?? "top") !== "center" && (opts.logoPosition ?? "top") !== "corner") {
+      const { maxW, maxH } = computeCompactLogoBounds(width, height, true, opts.logoPosition ?? "top", opts.logoScale ?? 1, 210);
+      const nudge = Math.round(120 * (Math.max(-25, Math.min(25, opts.logoOffsetY ?? 0)) / 100));
+      const lx = (opts.logoPosition ?? "top") === "top-left" ? 132 : cx;
+      drawLogoLockup(
+        ctx,
+        opts.uploadedImage,
+        lx,
+        eyeY - 10 + nudge,
+        maxW,
+        maxH,
+        (opts.logoPosition ?? "top") === "top-left" ? "left" : "center",
+        opts.logoPlate ?? "white"
+      );
     }
 
-    const cx = width / 2;
-    const eyeY = isPortrait ? 196 : 108;
-    const maxCenterW = isPortrait ? width - 220 : width - 560;
-
-    // Bold top commercial badge pill (instant shelf hierarchy!)
+    // Bold top commercial badge pill (high contrast at 3/4 view AND thumbnail size!)
     if (!opts.uploadedImage) {
-      const badgeFontSize = isPortrait ? 32 : 24;
+      const badgeFontSize = isPortrait ? 34 : 24;
       ctx.font = `700 ${badgeFontSize}px "IBM Plex Mono", monospace`;
       const badgeText = meta.eyebrow;
-      const bw = Math.min(maxCenterW, ctx.measureText(badgeText).width + (isPortrait ? 72 : 52));
-      const bh = isPortrait ? 60 : 44;
+      const bw = Math.min(maxCenterW, ctx.measureText(badgeText).width + (isPortrait ? 76 : 52));
+      const bh = isPortrait ? 64 : 44;
       ctx.fillStyle = isDarkInk ? meta.primaryHex : accent;
       drawRoundedRect(ctx, cx - bw / 2, eyeY - bh / 2, bw, bh, bh / 2);
       ctx.fill();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = isDarkInk ? "#ffffff" : pickContrastInk(accent);
-      ctx.fillText(badgeText, cx, eyeY + 1, bw - 24);
+      ctx.fillText(badgeText, cx, eyeY + 1, bw - 28);
     }
 
     // Hero brand title with subtle depth so letters pop sharply off glossy photography
@@ -523,13 +537,13 @@ function drawPhotoRetailLabel(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (!isDarkInk) {
-      ctx.shadowColor = "rgba(0,0,0,0.34)";
-      ctx.shadowBlur = isPortrait ? 24 : 14;
+      ctx.shadowColor = "rgba(0,0,0,0.38)";
+      ctx.shadowBlur = isPortrait ? 26 : 14;
       ctx.shadowOffsetY = isPortrait ? 6 : 3;
     }
     ctx.fillStyle = meta.inkHex;
     let size = isPortrait
-      ? lines.length > 1 ? 156 : brand.length > 10 ? 152 : 188
+      ? lines.length > 1 ? 182 : brand.length > 10 ? 162 : 204
       : lines.length > 1 ? 94 : 118;
     ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     const widestLine = lines.reduce(
@@ -541,41 +555,54 @@ function drawPhotoRetailLabel(
       ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     }
 
-    const titleStartY = eyeY + (isPortrait ? 142 : 96);
+    const titleStartY = eyeY + (isPortrait ? 156 : 96);
     lines.forEach((ln, idx) => {
-      ctx.fillText(ln, cx, titleStartY + idx * (size * 1.02), maxCenterW);
+      ctx.fillText(ln, cx, titleStartY + idx * (size * 0.96), maxCenterW);
     });
     ctx.restore();
 
-    const afterTitleY = titleStartY + lines.length * (size * 1.02) + (isPortrait ? 14 : 6);
+    const afterTitleY = titleStartY + lines.length * (size * 0.96) + (isPortrait ? 10 : 6);
 
     // Punchy accent divider rule
     ctx.fillStyle = isDarkInk ? meta.primaryHex : accent;
-    const ruleW = isPortrait ? 110 : 76;
+    const ruleW = isPortrait ? 124 : 76;
     ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
     ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
     ctx.save();
     ctx.translate(cx, afterTitleY + 2);
     ctx.rotate(Math.PI / 4);
-    const dS = isPortrait ? 11 : 8;
+    const dS = isPortrait ? 12 : 8;
     ctx.fillRect(-dS / 2, -dS / 2, dS, dS);
     ctx.restore();
 
-    // High-contrast crisp subtitle (never faint!)
+    // Crisp bold subtitle right under the divider (tight balanced rhythm!)
     ctx.save();
     if (!isDarkInk) {
-      ctx.shadowColor = "rgba(0,0,0,0.34)";
+      ctx.shadowColor = "rgba(0,0,0,0.36)";
       ctx.shadowBlur = 12;
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = isDarkInk ? meta.inkHex : meta.mutedInkHex;
-    ctx.font = `700 ${isPortrait ? 60 : 42}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 76 : 52), maxCenterW);
+    ctx.fillStyle = isDarkInk ? meta.inkHex : "#ffffff";
+    ctx.font = `700 ${isPortrait ? 66 : 42}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 72 : 52), maxCenterW);
     ctx.restore();
 
-    // Bold retail spec pill (clear claims sell!)
-    const specY = afterTitleY + (isPortrait ? 162 : 114);
+    // Real specialty tasting-notes line for coffee pouches!
+    if (isCoffeePouch) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = 12;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffeab6";
+      ctx.font = `700 32px "IBM Plex Mono", monospace`;
+      ctx.fillText("DARK COCOA  ·  ALMOND  ·  CARAMEL", cx, afterTitleY + 140, maxCenterW);
+      ctx.restore();
+    }
+
+    // Bold retail spec pill (NO duplicate claim copy!)
+    const specY = afterTitleY + (isCoffeePouch ? 222 : isPortrait ? 162 : 114);
     const specText = `NET ${wt}  ·  ${
       meta.id === "coffee" || meta.id === "espresso"
         ? "100% ARABICA"
@@ -591,24 +618,40 @@ function drawPhotoRetailLabel(
                   ? "FLUORIDE FREE"
                   : "SMALL BATCH"
     }`;
-    const pillFontSize = isPortrait ? 32 : 24;
+    const pillFontSize = isPortrait ? 34 : 24;
     ctx.font = `700 ${pillFontSize}px "IBM Plex Mono", monospace`;
     const measuredPillTextW = ctx.measureText(specText).width;
-    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 480 : 390, measuredPillTextW + (isPortrait ? 84 : 60)));
-    const pillH = isPortrait ? 68 : 50;
+    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 520 : 390, measuredPillTextW + (isPortrait ? 88 : 60)));
+    const pillH = isPortrait ? 72 : 50;
     ctx.fillStyle = isDarkInk
       ? meta.primaryHex
-      : "rgba(8,12,18,0.68)";
+      : "rgba(4,20,16,0.72)";
     drawRoundedRect(ctx, cx - pillW / 2, specY - pillH / 2, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = isDarkInk ? meta.primaryHex : `${accent}ee`;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isDarkInk ? meta.primaryHex : accent;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
     ctx.fillText(specText, cx, specY + 1, pillW - 28);
+
+    // Authentic Indian FSSAI Veg Mark at bottom-right of food/beverage pouches
+    if (meta.vegMark && isPortrait) {
+      const boxS = 54;
+      const vx = width - 134;
+      const vy = height - 134;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillRect(vx - 6, vy - 6, boxS + 12, boxS + 12);
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(vx, vy, boxS, boxS);
+      ctx.fillStyle = "#15803d";
+      ctx.beginPath();
+      ctx.arc(vx + boxS / 2, vy + boxS / 2, boxS * 0.27, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -616,13 +659,25 @@ function drawPhotoRetailLabel(
  * Composites an uploaded brand logo inside a dedicated reserved header/footer
  * band so the logo NEVER overlaps any printed eyebrow, title, border, or artwork.
  */
+function isCoffeePouchLogoHandledInline(opts: LabelOptions, isPortrait: boolean): boolean {
+  const pos = opts.logoPosition ?? "top";
+  if (pos === "bottom" || pos === "center" || pos === "corner") return false;
+  return Boolean(
+    isPortrait &&
+      opts.uploadedImage &&
+      !opts.artworkImage &&
+      opts.photoMeta &&
+      (opts.photoMeta.id === "coffee" || opts.photoMeta.id === "espresso")
+  );
+}
+
 function compositeDedicatedLogoBand(
   sourceCanvas: HTMLCanvasElement,
   opts: LabelOptions,
   isPortrait: boolean
 ): HTMLCanvasElement {
   const img = opts.uploadedImage;
-  if (!img) return sourceCanvas;
+  if (!img || isCoffeePouchLogoHandledInline(opts, isPortrait)) return sourceCanvas;
 
   const width = sourceCanvas.width;
   const height = sourceCanvas.height;
@@ -1803,13 +1858,20 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     }
 
-    const isDarkBack = opts.designStyle === "luxe";
-    const bgHex = isDarkBack ? "#131211" : "#fbfaf7";
-    const ink = isDarkBack ? "#f8fafc" : "#0f172a";
-    const mutedInk = isDarkBack ? "#cbd5e1" : "#334155";
-    const borderInk = isDarkBack ? "rgba(212,168,83,0.65)" : "#0f172a";
-    const rowLineInk = isDarkBack ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.18)";
-    const bandHex = isDarkBack ? opts.secondaryHex || "#d4a853" : opts.accentHex;
+    const useMatchedColorBack = !opts.isLandscape && pickContrastInk(opts.accentHex) === "#ffffff";
+    const isDarkBack = opts.designStyle === "luxe" || useMatchedColorBack;
+    const bgHex =
+      opts.designStyle === "luxe"
+        ? "#131211"
+        : useMatchedColorBack
+          ? opts.accentHex
+          : "#fbfaf7";
+    const goldHex = opts.secondaryHex || "#f5b856";
+    const ink = isDarkBack ? "#ffffff" : "#0f172a";
+    const mutedInk = isDarkBack ? "rgba(255,255,255,0.84)" : "#283548";
+    const borderInk = isDarkBack ? `${goldHex}aa` : "#0f172a";
+    const rowLineInk = isDarkBack ? "rgba(255,255,255,0.2)" : "rgba(15,23,42,0.22)";
+    const bandHex = isDarkBack ? goldHex : opts.accentHex;
 
     const copy = getBackPanelCopy(opts.industryLabel || "food");
     ctx.fillStyle = bgHex;
@@ -1877,61 +1939,172 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       ctx.font = `600 26px monospace`;
       ctx.fillText("8 901234 567890", 960 + 260, 682);
     } else {
+      const isCoffeeBack = /coffee|roast|espresso|arabica|estate/i.test(
+        `${opts.brandName || ""} ${opts.industryLabel || ""}`
+      );
+      const padX = 128;
+      const contentW = width - padX * 2;
+
+      // Subtle gold hairline top & brand masthead (leaving space under zipper seal)
       ctx.fillStyle = bandHex;
-      ctx.fillRect(0, 0, width, 62);
+      ctx.fillRect(0, 0, width, 18);
 
-      ctx.fillStyle = ink;
       ctx.textAlign = "left";
-      ctx.font = `600 66px "Cormorant Garamond", Georgia, serif`;
-      ctx.fillText(copy.heading, 136, 224);
-
-      ctx.fillStyle = mutedInk;
-      ctx.font = `500 38px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-      ctx.fillText(copy.line1, 136, 336);
-      ctx.fillText(copy.line2, 136, 398);
-
-      ctx.strokeStyle = borderInk;
-      ctx.lineWidth = 5;
-      ctx.strokeRect(136, 504, width - 272, 496);
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = bandHex;
+      ctx.font = `700 32px "IBM Plex Mono", monospace`;
+      ctx.fillText(
+        isCoffeeBack ? "ROASTER'S NOTES  ·  BATCH 01" : "PRODUCT DETAILS",
+        padX,
+        304
+      );
 
       ctx.fillStyle = ink;
-      ctx.font = `700 44px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-      ctx.fillText(copy.tableTitle, 188, 588);
+      ctx.font = `700 84px "Cormorant Garamond", Georgia, serif`;
+      ctx.fillText(
+        (opts.brandName || "BRAND").toUpperCase().slice(0, 20),
+        padX,
+        396,
+        contentW
+      );
 
-      ctx.font = `600 38px monospace`;
-      copy.rows.forEach(([k, v], i) => {
-        const y = 690 + i * 82;
-        ctx.strokeStyle = rowLineInk;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(188, y - 50);
-        ctx.lineTo(width - 188, y - 50);
+      ctx.fillStyle = rowLineInk;
+      ctx.fillRect(padX, 464, contentW, 3);
+
+      if (isCoffeeBack) {
+        // High-contrast specialty coffee origin & tasting card
+        ctx.fillStyle = mutedInk;
+        ctx.font = `500 36px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("100% single-origin Arabica beans, slow-roasted in small", padX, 536);
+        ctx.fillText("batches and nitrogen-flushed for peak aroma & crema.", padX, 592);
+
+        // Roast Profile bar
+        ctx.fillStyle = isDarkBack ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.05)";
+        drawRoundedRect(ctx, padX, 668, contentW, 138, 22);
+        ctx.fill();
+        ctx.strokeStyle = borderInk;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        ctx.textAlign = "left";
-        ctx.fillStyle = mutedInk;
-        ctx.fillText(k, 188, y);
-        ctx.textAlign = "right";
+        ctx.fillStyle = bandHex;
+        ctx.font = `700 28px "IBM Plex Mono", monospace`;
+        ctx.fillText("ROAST LEVEL", padX + 44, 718);
         ctx.fillStyle = ink;
-        ctx.fillText(v, width - 188, y);
-      });
+        ctx.font = `700 36px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("Medium-Dark Roast  ·  Rich Body", padX + 44, 766);
 
-      ctx.textAlign = "left";
-      ctx.fillStyle = mutedInk;
-      ctx.font = `600 36px monospace`;
-      ctx.fillText(`NET CONTENT: ${opts.weightText || "250 g"}`, 136, 1140);
-      ctx.fillText("BATCH NO:    [CLIENT PROVIDES]", 136, 1212);
-      ctx.fillText("MFG / EXP:   [MM / YYYY]", 136, 1284);
-      ctx.fillText(copy.licenseLabel, 136, 1356);
+        for (let d = 0; d < 5; d++) {
+          ctx.beginPath();
+          ctx.arc(width - padX - 240 + d * 48, 738, 15, 0, Math.PI * 2);
+          ctx.fillStyle = d < 4 ? bandHex : rowLineInk;
+          ctx.fill();
+        }
 
-      if (isDarkBack) {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(118, 1456, 896, 240);
+        // 3 Crisp Brew Guide Cards
+        ctx.fillStyle = bandHex;
+        ctx.font = `700 28px "IBM Plex Mono", monospace`;
+        ctx.fillText("HOW TO BREW", padX, 882);
+
+        const brews = [
+          { title: "SOUTH INDIAN FILTER", ratio: "2 tbsp : 120 ml", time: "15 min drip" },
+          { title: "POUR-OVER V60", ratio: "15 g : 250 ml", time: "92°C · 2:45 min" },
+          { title: "FRENCH PRESS", ratio: "18 g : 300 ml", time: "93°C · 4 min" },
+        ];
+        const cardGap = 28;
+        const cardW = (contentW - cardGap * 2) / 3;
+        brews.forEach((b, idx) => {
+          const cxCard = padX + idx * (cardW + cardGap);
+          ctx.fillStyle = isDarkBack ? "rgba(255,255,255,0.08)" : "#ffffff";
+          drawRoundedRect(ctx, cxCard, 924, cardW, 204, 20);
+          ctx.fill();
+          ctx.strokeStyle = rowLineInk;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = bandHex;
+          ctx.font = `700 23px "IBM Plex Mono", monospace`;
+          ctx.fillText(b.title, cxCard + 28, 978, cardW - 56);
+          ctx.fillStyle = ink;
+          ctx.font = `700 34px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+          ctx.fillText(b.ratio, cxCard + 28, 1038, cardW - 56);
+          ctx.fillStyle = mutedInk;
+          ctx.font = `500 26px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+          ctx.fillText(b.time, cxCard + 28, 1088, cardW - 56);
+        });
+
+        // Key Specs grid (no generic 364 kcal food macros!)
+        const specs: [string, string][] = [
+          ["ORIGIN", "Chikmagalur, Karnataka"],
+          ["ELEVATION", "1,450 m ASL · Washed"],
+          ["INGREDIENTS", "100% Roasted Arabica Coffee"],
+          ["STORAGE", "Keep sealed, cool & dry"],
+        ];
+        specs.forEach(([k, v], i) => {
+          const y = 1212 + i * 74;
+          ctx.fillStyle = bandHex;
+          ctx.font = `700 26px "IBM Plex Mono", monospace`;
+          ctx.textAlign = "left";
+          ctx.fillText(k, padX, y);
+          ctx.fillStyle = ink;
+          ctx.font = `600 32px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+          ctx.textAlign = "right";
+          ctx.fillText(v, width - padX, y);
+          ctx.fillStyle = rowLineInk;
+          ctx.fillRect(padX, y + 34, contentW, 2);
+        });
+      } else {
+        ctx.fillStyle = ink;
+        ctx.font = `700 54px "Cormorant Garamond", Georgia, serif`;
+        ctx.fillText(copy.heading, padX, 540);
+        ctx.fillStyle = mutedInk;
+        ctx.font = `500 36px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText(copy.line1, padX, 616);
+        ctx.fillText(copy.line2, padX, 672);
+
+        ctx.strokeStyle = borderInk;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(padX, 742, contentW, 470);
+        ctx.fillStyle = ink;
+        ctx.font = `700 40px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText(copy.tableTitle, padX + 46, 818);
+
+        ctx.font = `600 34px monospace`;
+        copy.rows.forEach(([k, v], i) => {
+          const y = 910 + i * 76;
+          ctx.strokeStyle = rowLineInk;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(padX + 46, y - 46);
+          ctx.lineTo(width - padX - 46, y - 46);
+          ctx.stroke();
+          ctx.textAlign = "left";
+          ctx.fillStyle = mutedInk;
+          ctx.fillText(k, padX + 46, y);
+          ctx.textAlign = "right";
+          ctx.fillStyle = ink;
+          ctx.fillText(v, width - padX - 46, y);
+        });
       }
-      drawBarcode(ctx, 136, 1474, 860, 204, "#0f172a");
+
+      // Balanced bottom row: crisp white barcode card (left) + FSSAI/Net/Best-Before (right)
+      ctx.fillStyle = "#ffffff";
+      drawRoundedRect(ctx, padX, 1456, 600, 232, 18);
+      ctx.fill();
+      drawBarcode(ctx, padX + 36, 1484, 528, 140, "#0f172a");
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `700 32px monospace`;
+      ctx.fillText("8 906123 450251", padX + 300, 1658);
+
+      ctx.textAlign = "right";
       ctx.fillStyle = ink;
-      ctx.font = `600 40px monospace`;
-      ctx.fillText("8 901234 567890", 230, 1742);
+      ctx.font = `700 42px "IBM Plex Mono", monospace`;
+      ctx.fillText(`NET ${opts.weightText || "250 g"}`, width - padX, 1502);
+      ctx.fillStyle = mutedInk;
+      ctx.font = `600 28px "IBM Plex Mono", monospace`;
+      ctx.fillText("BEST BEFORE: 6 MO FROM ROAST", width - padX, 1554);
+      ctx.fillText("FSSAI: YOUR LICENSE NO.", width - padX, 1604);
+      ctx.fillText("ROASTED & PACKED IN INDIA", width - padX, 1654);
     }
 
     if (opts.showSafeZones) {

@@ -125,9 +125,9 @@ export function createFloorFadeAlphaTexture(): THREE.CanvasTexture {
       size * 0.48
     );
     grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.28, "#f0f0f0");
-    grad.addColorStop(0.55, "#606060");
-    grad.addColorStop(0.85, "#080808");
+    grad.addColorStop(0.18, "#e8e8e8");
+    grad.addColorStop(0.46, "#484848");
+    grad.addColorStop(0.74, "#060606");
     grad.addColorStop(1, "#000000");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);

@@ -247,98 +247,131 @@ function buildStandUpPouch(params: BuildTemplateParams): BuiltTemplate {
   backShell.receiveShadow = true;
   group.add(backShell);
 
-  const baseGeo = new THREE.CylinderGeometry(w * 0.44, w * 0.42, Math.max(0.09, h * 0.055), 36);
-  baseGeo.scale(1, 1, Math.max(0.32, (d * 0.72) / w));
+  const baseGeo = new THREE.CylinderGeometry(w * 0.45, w * 0.41, Math.max(0.06, h * 0.036), 36);
+  baseGeo.scale(1, 1, Math.max(0.28, (d * 0.68) / w));
   const gussetMat = makeBodyMat(params.accentHex, params.finishId);
-  gussetMat.color.copy(accentColor).multiplyScalar(0.84);
+  gussetMat.color.copy(accentColor).multiplyScalar(0.72);
   const baseMesh = new THREE.Mesh(baseGeo, gussetMat);
-  baseMesh.position.y = Math.max(0.045, h * 0.027);
+  baseMesh.position.y = Math.max(0.03, h * 0.018);
   baseMesh.castShadow = true;
   baseMesh.receiveShadow = true;
   group.add(baseMesh);
 
   const crimpTex = createCrimpTexture(params.maxAnisotropy);
   const crimpMat = new THREE.MeshStandardMaterial({
-    color: accentColor.clone().multiplyScalar(0.92),
+    color: accentColor.clone().multiplyScalar(0.78),
     bumpMap: crimpTex,
-    bumpScale: 0.018,
-    roughness: 0.42,
-    metalness: 0.24,
+    bumpScale: 0.022,
+    roughness: params.finishId === "gloss" ? 0.24 : 0.48,
+    metalness: params.finishId === "foil" ? 0.42 : 0.08,
   });
   crimpMat.userData.ownsMap = true;
 
-  const topSealH = h * 0.085;
-  const topSeal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, topSealH, 0.036), crimpMat);
+  const topSealH = h * 0.068;
+  const topSeal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.008, topSealH, 0.026), crimpMat);
   topSeal.position.y = h - topSealH / 2;
   topSeal.castShadow = true;
   group.add(topSeal);
 
-  const sideSealW = Math.max(0.05, w * 0.048);
-  const sideSealGeo = new THREE.BoxGeometry(sideSealW, h - topSealH * 0.6, 0.032);
+  const sideSealW = Math.max(0.042, w * 0.036);
+  const sideSealGeo = new THREE.BoxGeometry(sideSealW, h - topSealH * 0.5, 0.022);
   [-1, 1].forEach((s) => {
     const ss = new THREE.Mesh(sideSealGeo, crimpMat);
-    ss.position.set(s * (w / 2 - sideSealW * 0.35), h / 2 + topSealH * 0.2, 0);
+    ss.position.set(s * (w / 2 - sideSealW * 0.42), h / 2 + topSealH * 0.22, 0);
     group.add(ss);
   });
 
-  const notchMat = new THREE.MeshStandardMaterial(DARK_MAT_PROPS);
-  const notchGeo = new THREE.BoxGeometry(0.05, 0.026, 0.042);
+  // Subtle recessed V tear-notches inside the top side-seal margins
+  const notchMat = new THREE.MeshStandardMaterial({
+    color: 0x111514,
+    roughness: 0.85,
+    metalness: 0,
+  });
+  const notchGeo = new THREE.BoxGeometry(0.032, 0.018, 0.032);
   [-1, 1].forEach((s) => {
     const n = new THREE.Mesh(notchGeo, notchMat);
-    n.position.set(s * (w / 2 - 0.01), h - topSealH - 0.04, 0);
+    n.position.set(s * (w / 2 - 0.004), h - topSealH - 0.05, 0);
+    n.rotation.z = s * 0.28;
     group.add(n);
   });
 
-  const zipY = h - topSealH - 0.13;
-  const zipRidge = new THREE.Mesh(
-    new THREE.BoxGeometry(w - sideSealW * 2.2, 0.03, 0.045),
-    new THREE.MeshStandardMaterial(STEEL_MAT_PROPS)
-  );
-  zipRidge.position.set(0, zipY, pouchHalfDepth(0, zipY / h, halfD) + 0.005);
-  group.add(zipRidge);
+  // Color-matched embossed double-track press-to-close zipper on BOTH Front & Back
+  const zipMat = new THREE.MeshStandardMaterial({
+    color: accentColor.clone().multiplyScalar(0.58),
+    roughness: 0.46,
+    metalness: 0.06,
+  });
+  const zipY = h - topSealH - 0.115;
+  const zipW = w - sideSealW * 1.9;
+  const zipRidgeGeo = new THREE.BoxGeometry(zipW, 0.011, 0.012);
+  [1, -1].forEach((side) => {
+    const zBase = side * (pouchHalfDepth(0, zipY / h, halfD) + 0.006);
+    const upper = new THREE.Mesh(zipRidgeGeo, zipMat);
+    upper.position.set(0, zipY + 0.011, zBase);
+    group.add(upper);
+    const lower = new THREE.Mesh(zipRidgeGeo, zipMat);
+    lower.position.set(0, zipY - 0.011, zBase);
+    group.add(lower);
+  });
 
-  const valveY = h * 0.8;
+  // Micro-molded color-matched degassing valve flush to upper pouch curve
+  const valveY = h * 0.84;
+  const valveR = Math.min(0.054, w * 0.034);
+  const valveZ = pouchHalfDepth(0, valveY / h, halfD) + 0.004;
+  const valveFlangeMat = new THREE.MeshStandardMaterial({
+    color: accentColor.clone().multiplyScalar(0.55),
+    roughness: 0.48,
+    metalness: 0.08,
+  });
   const valve = new THREE.Mesh(
-    new THREE.CylinderGeometry(Math.min(0.088, w * 0.052), Math.min(0.092, w * 0.055), 0.022, 32),
-    new THREE.MeshStandardMaterial(STEEL_MAT_PROPS)
+    new THREE.CylinderGeometry(valveR, valveR * 1.04, 0.012, 32),
+    valveFlangeMat
   );
-  valve.rotation.x = Math.PI / 2;
-  valve.position.set(0, valveY, pouchHalfDepth(0, valveY / h, halfD) + 0.006);
+  valve.rotation.x = Math.PI / 2 - 0.06;
+  valve.position.set(0, valveY, valveZ);
   group.add(valve);
 
-  const valveCore = new THREE.Mesh(
-    new THREE.CylinderGeometry(Math.min(0.034, w * 0.02), Math.min(0.034, w * 0.02), 0.026, 24),
+  const valveRing = new THREE.Mesh(
+    new THREE.TorusGeometry(valveR * 0.64, valveR * 0.075, 10, 28),
     notchMat
   );
-  valveCore.rotation.x = Math.PI / 2;
-  valveCore.position.set(0, valveY, pouchHalfDepth(0, valveY / h, halfD) + 0.009);
+  valveRing.position.set(0, valveY, valveZ + 0.006);
+  group.add(valveRing);
+
+  const valveCore = new THREE.Mesh(
+    new THREE.CylinderGeometry(valveR * 0.24, valveR * 0.24, 0.014, 20),
+    notchMat
+  );
+  valveCore.rotation.x = Math.PI / 2 - 0.06;
+  valveCore.position.set(0, valveY, valveZ + 0.002);
   group.add(valveCore);
 
-  const lw = w * 0.8;
-  const lh = h * 0.66;
-  const ly = h * 0.095;
+  // Full-bleed edge-to-edge laminated print right inside the heat seals (NO sticker borders!)
+  const lw = w - sideSealW * 1.05;
+  const lh = h - topSealH * 0.96;
+  const ly = h * 0.012;
   const frontLabelMat = makeLabelMat(params.labelTexture);
-  group.add(
-    new THREE.Mesh(
-      buildPouchSurfacePanel(lw, lh, ly, halfD, 1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.008),
-      frontLabelMat
-    )
+  const frontPrint = new THREE.Mesh(
+    buildPouchSurfacePanel(lw, lh, ly, halfD, 1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.0025, 36, 38),
+    frontLabelMat
   );
+  frontPrint.receiveShadow = true;
+  group.add(frontPrint);
 
   const backLabelMat = makeLabelMat(params.backLabelTexture ?? params.labelTexture);
-  group.add(
-    new THREE.Mesh(
-      buildPouchSurfacePanel(lw * 0.98, lh * 0.98, ly + 0.01, halfD, -1, (-lw * 0.98) / w, (lw * 0.98) / w, (ly + 0.01) / h, (ly + lh - 0.01) / h, 0.008),
-      backLabelMat
-    )
+  const backPrint = new THREE.Mesh(
+    buildPouchSurfacePanel(lw, lh, ly, halfD, -1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.0025, 36, 38),
+    backLabelMat
   );
+  backPrint.receiveShadow = true;
+  group.add(backPrint);
 
   return {
     group,
     tintableMaterials: [bodyMat, gussetMat, crimpMat],
     labelMaterials: [frontLabelMat],
     backLabelMaterials: [backLabelMat],
-    shadowScale: Math.max(2.0, w * 1.65),
+    shadowScale: Math.max(2.1, w * 1.75),
     bounds: { width: w, height: h, depth: d },
   };
 }

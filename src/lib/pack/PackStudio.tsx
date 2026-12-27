@@ -275,10 +275,10 @@ const CAMERA_PRESETS: Record<
   CameraPresetId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  hero: { pos: [1.7, 2.15, 7.1], target: [0, 1.18, 0] },
-  front: { pos: [0, 1.35, 7.45], target: [0, 1.18, 0] },
-  back: { pos: [0, 1.35, -7.45], target: [0, 1.18, 0] },
-  top: { pos: [0.4, 6.0, 3.8], target: [0, 1.05, 0] },
+  hero: { pos: [1.75, 2.05, 7.15], target: [0, 1.18, 0] },
+  front: { pos: [0, 1.25, 7.4], target: [0, 1.18, 0] },
+  back: { pos: [0, 1.25, -7.4], target: [0, 1.18, 0] },
+  top: { pos: [0.3, 7.2, 2.8], target: [0, 1.1, 0] },
 };
 
 export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
@@ -497,18 +497,18 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       const hemi = new THREE.HemisphereLight(0xffffff, 0xcbc3b8, initialStage.hemi);
       scene.add(hemi);
       const keyLight = new THREE.DirectionalLight(initialStage.key, initialStage.keyIntensity);
-      keyLight.position.set(4.2, 7.8, 6.4);
+      keyLight.position.set(3.2, 10.2, 5.2);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(2048, 2048);
       keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 22;
-      keyLight.shadow.camera.left = -4.5;
-      keyLight.shadow.camera.right = 4.5;
-      keyLight.shadow.camera.top = 5;
-      keyLight.shadow.camera.bottom = -3;
+      keyLight.shadow.camera.far = 26;
+      keyLight.shadow.camera.left = -8;
+      keyLight.shadow.camera.right = 8;
+      keyLight.shadow.camera.top = 8;
+      keyLight.shadow.camera.bottom = -6;
       keyLight.shadow.bias = -0.00025;
       keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 4;
+      keyLight.shadow.radius = 5;
       scene.add(keyLight);
       const fillLight = new THREE.DirectionalLight(0xf3f7ff, initialStage.fillIntensity);
       fillLight.position.set(-5.8, 3.6, 5.2);
@@ -526,7 +526,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         transparent: true,
         depthWrite: false,
       });
-      const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), floorMat);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       floor.renderOrder = -2;

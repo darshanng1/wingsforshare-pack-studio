@@ -112,7 +112,7 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v4";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v5";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";
@@ -967,7 +967,7 @@ export function StudioWorkbench() {
                 setAuthMode("signin");
                 setAuthOpen(true);
               }}
-              className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/80 transition-colors hover:border-accent hover:text-white sm:inline-flex"
+              className="hidden h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/80 transition-colors hover:border-accent hover:text-white sm:inline-flex"
             >
               <User className="h-3.5 w-3.5" /> Sign in
             </button>
