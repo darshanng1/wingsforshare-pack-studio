@@ -99,6 +99,8 @@ import {
   openPrintableInvoice,
   type InvoiceData,
 } from "@/lib/pack/invoice";
+import { AiPhotoshootModal } from "@/components/pack/AiPhotoshootModal";
+import { FrontProfileModal } from "@/components/pack/FrontProfileModal";
 
 const PackStudio = dynamic(
   () => import("@/lib/pack/PackStudio").then((m) => m.PackStudio),
@@ -561,6 +563,8 @@ export function StudioWorkbench() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceData | null>(null);
   const [checkoutSource, setCheckoutSource] = useState<"single" | "cart">("single");
@@ -1457,6 +1461,20 @@ export function StudioWorkbench() {
             </div>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setProfileOpen(true)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-white/80 transition-colors hover:border-accent hover:text-white"
+        >
+          Samples &amp; About
+        </button>
+        <button
+          type="button"
+          onClick={() => setAiOpen(true)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-[#141210] transition-colors hover:bg-[#ff7442]"
+        >
+          <Sparkles className="h-3 w-3" /> AI Photo
+        </button>
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
@@ -3472,6 +3490,24 @@ export function StudioWorkbench() {
       )}
 
       {/* ---------------- How It Works Walkthrough Modal ---------------- */}
+      <FrontProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onOpenAiPhoto={() => setAiOpen(true)}
+      />
+      <AiPhotoshootModal
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        defaultBrand={config.brandName || meta.defaultBrand}
+        defaultSubtitle={config.subtitle || meta.defaultSubtitle}
+        defaultWeight={config.weightText || meta.defaultWeight}
+        defaultShapeLabel={meta.name}
+        logoDataUrl={config.logoDataUrl}
+        onRequestPay={(tier) => {
+          setCheckoutSource("single");
+          setCheckoutTier(tier === "single" ? "render" : "bundle");
+        }}
+      />
       {guideOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
