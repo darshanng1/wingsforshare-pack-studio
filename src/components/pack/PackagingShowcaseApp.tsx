@@ -1355,7 +1355,7 @@ export function PackagingShowcaseApp() {
             >
               {authMode === "signup"
                 ? pendingCheckout
-                  ? "Sign Up & Continue to ₹99 Payment"
+                  ? `Sign Up & Continue to ${formatInr(activePrice)} Payment`
                   : "Create Account"
                 : authMode === "reset"
                   ? "Reset Password & Sign In"
