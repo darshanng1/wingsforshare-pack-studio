@@ -10,6 +10,7 @@ import {
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
 import {
   buildTemplate,
   disposeGroupResources,
@@ -87,7 +88,7 @@ export interface ExportPngOptions {
   filenameSuffix?: string;
 }
 
-export type VideoStyleId = "turntable" | "orbit" | "showcase" | "zoom";
+export type VideoStyleId = "turntable" | "orbit" | "showcase" | "zoom" | "lid-open";
 
 export interface ExportVideoOptions {
   width?: number;
@@ -102,6 +103,7 @@ export interface PackStudioHandle {
   exportPng: (options?: ExportPngOptions) => void;
   exportProofSheet: (watermark?: boolean) => void;
   exportGlb: () => Promise<void>;
+  exportObj: () => void;
   exportVideo: (options?: ExportVideoOptions) => Promise<{ ext: "mp4" | "webm"; resTag: string }>;
   exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
   captureThumbnail: () => string | null;
@@ -322,6 +324,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportPng: (options?: ExportPngOptions) => void;
       exportProofSheet: (watermark?: boolean) => void;
       exportGlb: () => Promise<void>;
+      exportObj: () => void;
       exportVideo: (options?: ExportVideoOptions) => Promise<{ ext: "mp4" | "webm"; resTag: string }>;
       exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
       captureThumbnail: () => string | null;
@@ -429,6 +432,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportGlb: async () => {
         await apiRef.current?.exportGlb();
       },
+      exportObj: () => apiRef.current?.exportObj(),
       exportVideo: async (opts?: ExportVideoOptions) => {
         if (!apiRef.current) throw new Error("3D Studio is not ready yet.");
         return apiRef.current.exportVideo(opts);
@@ -1047,6 +1051,18 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         });
       };
 
+      const exportObj = () => {
+        if (!built) return;
+        const exporter = new OBJExporter();
+        const clone = built.group.clone(true);
+        clone.rotation.set(0, 0, 0);
+        const objText = exporter.parse(clone);
+        const blob = new Blob([objText], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `${makeSlug()}-3d-pack.obj`);
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      };
+
       const exportVideo = async (options?: ExportVideoOptions): Promise<{ ext: "mp4" | "webm"; resTag: string }> => {
         if (!built) throw new Error("3D pack is not ready yet.");
         if (typeof MediaRecorder === "undefined") {
@@ -1088,6 +1104,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         };
 
         const targetGroup = built.group;
+        const packHeight = built.bounds.height;
         const savedRotY = targetGroup.rotation.y;
         const savedRotX = targetGroup.rotation.x;
         const savedPosY = targetGroup.position.y;
@@ -1095,6 +1112,14 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const savedTarget = controls.target.clone();
         const baseOffset = savedCamPos.clone().sub(savedTarget);
         const baseDist = baseOffset.length();
+
+        // Collect physical lids/caps tagged with userData.animPart === "lid" for real Open & Reveal
+        const lidParts: Array<{ obj: THREE.Object3D; baseY: number }> = [];
+        targetGroup.traverse((child) => {
+          if (child.userData?.animPart === "lid") {
+            lidParts.push({ obj: child, baseY: child.position.y });
+          }
+        });
 
         const srcW = renderer.domElement.width || width;
         const srcH = renderer.domElement.height || height;
@@ -1105,6 +1130,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           targetGroup.rotation.y = savedRotY;
           targetGroup.rotation.x = savedRotX;
           targetGroup.position.y = savedPosY;
+          for (const lp of lidParts) lp.obj.position.y = lp.baseY;
           camera.position.copy(savedCamPos);
           controls.target.copy(savedTarget);
           camera.lookAt(savedTarget);
@@ -1170,6 +1196,19 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
               targetGroup.rotation.y = savedRotY + Math.sin(t * Math.PI * 2) * 0.52;
               targetGroup.rotation.x = savedRotX + Math.sin(t * Math.PI * 2) * 0.08;
               targetGroup.position.y = savedPosY + Math.sin(t * Math.PI * 2) * 0.1;
+            } else if (style === "lid-open") {
+              // Real physical lid/cap lift (open -> hold -> close) on jars, tins, gift boxes & bottles;
+              // smooth reveal tilt for pouches/cartons without detached lids.
+              const openCurve = Math.sin(t * Math.PI);
+              if (lidParts.length > 0) {
+                const lift = openCurve * Math.max(0.75, packHeight * 0.28);
+                for (const lp of lidParts) lp.obj.position.y = lp.baseY + lift;
+                targetGroup.rotation.y = savedRotY + Math.sin(t * Math.PI * 2) * 0.45;
+              } else {
+                targetGroup.position.y = savedPosY + openCurve * 0.22;
+                targetGroup.rotation.y = savedRotY + (ease - 0.5) * Math.PI * 0.85;
+                targetGroup.rotation.x = savedRotX - openCurve * 0.14;
+              }
             } else {
               // zoom push-in showcase
               const scale = 1.15 - Math.sin(t * Math.PI) * 0.34;
@@ -1236,6 +1275,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         exportPng,
         exportProofSheet,
         exportGlb,
+        exportObj,
         exportVideo,
         exportFlatArtwork,
         captureThumbnail,

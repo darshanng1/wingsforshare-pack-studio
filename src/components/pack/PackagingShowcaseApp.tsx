@@ -267,9 +267,9 @@ const PACKAGE_META: Record<
     features: [
       "Instant Studio unlock: 360° 3D Customizer (front & back)",
       "Instant export: 4K PNG (3600×2700), transparent cutout & 4-angle sheet",
-      "Instant export: 5s 3D Video (720p, 1080p & 2K · 4 animations · MP4/WebM)",
-      "Instant export: 1:1 Print-Ready Vector Dieline (.SVG) + flat labels",
-      "Instant export: Real 3D Model (.GLB) for web & AR",
+      "Instant export: 5s 3D Video (720p, 1080p & 2K · 5 animations · MP4/WebM)",
+      "Instant export: 1:1 Print Dieline (.SVG, .PDF & AutoCAD .DXF) + flat labels",
+      "Instant export: 3D Models (.GLB & .OBJ) + interactive .HTML embed",
       "Commercial use included + PDF invoice",
     ],
   },

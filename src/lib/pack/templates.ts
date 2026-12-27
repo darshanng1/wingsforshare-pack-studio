@@ -645,6 +645,7 @@ function buildSerumBottle(params: BuildTemplateParams): BuiltTemplate {
   );
   cap.position.y = neckY + 0.08;
   cap.castShadow = true;
+  cap.userData.animPart = "lid";
   group.add(cap);
 
   const trimRing = new THREE.Mesh(
@@ -653,6 +654,7 @@ function buildSerumBottle(params: BuildTemplateParams): BuiltTemplate {
   );
   trimRing.rotation.x = Math.PI / 2;
   trimRing.position.y = neckY + 0.22;
+  trimRing.userData.animPart = "lid";
   group.add(trimRing);
 
   const bulbProfile = [
@@ -803,6 +805,7 @@ function buildCoffeeJar(params: BuildTemplateParams): BuiltTemplate {
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.87, r * 0.85, 0.22, 48), lidMat);
   lid.position.y = bodyH + 0.24;
   lid.castShadow = true;
+  lid.userData.animPart = "lid";
   group.add(lid);
 
   const knobProfile = [
@@ -814,6 +817,7 @@ function buildCoffeeJar(params: BuildTemplateParams): BuiltTemplate {
   ];
   const knob = new THREE.Mesh(new THREE.LatheGeometry(knobProfile, 32), lidMat);
   knob.castShadow = true;
+  knob.userData.animPart = "lid";
   group.add(knob);
 
   const band = new THREE.Mesh(
@@ -873,6 +877,7 @@ function buildTeaTin(params: BuildTemplateParams): BuiltTemplate {
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.03, lidH, 56), lidMat);
   lid.position.y = bodyH + lidH * 0.18;
   lid.castShadow = true;
+  lid.userData.animPart = "lid";
   group.add(lid);
 
   const lidRing = new THREE.Mesh(
@@ -881,6 +886,7 @@ function buildTeaTin(params: BuildTemplateParams): BuiltTemplate {
   );
   lidRing.rotation.x = Math.PI / 2;
   lidRing.position.y = bodyH - lidH * 0.32;
+  lidRing.userData.animPart = "lid";
   group.add(lidRing);
 
   const topBead = new THREE.Mesh(
@@ -888,6 +894,7 @@ function buildTeaTin(params: BuildTemplateParams): BuiltTemplate {
     new THREE.MeshStandardMaterial(BRASS_MAT_PROPS)
   );
   topBead.position.y = bodyH + lidH * 0.72;
+  topBead.userData.animPart = "lid";
   group.add(topBead);
 
   const { frontMat, backMat } = addCylWrapLabels(
@@ -1000,11 +1007,13 @@ function buildGiftBox(params: BuildTemplateParams): BuiltTemplate {
   lid.position.y = h + lidH * 0.14;
   lid.castShadow = true;
   lid.receiveShadow = true;
+  lid.userData.animPart = "lid";
   group.add(lid);
 
   const brassMat = new THREE.MeshStandardMaterial(BRASS_MAT_PROPS);
   const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, 0.04, d + 0.03), brassMat);
   trim.position.y = h - lidH * 0.36;
+  trim.userData.animPart = "lid";
   group.add(trim);
 
   const ribbonX = w * 0.3;

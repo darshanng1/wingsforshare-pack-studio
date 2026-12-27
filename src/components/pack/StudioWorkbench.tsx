@@ -73,6 +73,8 @@ import {
   dielineFileName,
   getDielineMeta,
 } from "@/lib/pack/dieline";
+import { buildDielineDxf, buildDielinePdf } from "@/lib/pack/dielineExport";
+import { buildHtmlEmbedSnippet } from "@/lib/pack/htmlViewer";
 import {
   analyzeArtworkImage,
   type ArtworkAnalysis,
@@ -1083,6 +1085,57 @@ export function StudioWorkbench() {
     notify("Dieline SVG downloaded.");
   };
 
+  const handleExportDielinePdf = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 Full Pack to unlock the 1:1 print PDF dieline.");
+      return;
+    }
+    const base = dielineFileName(config.templateId, activeDims).replace(/\.svg$/i, ".pdf");
+    const blob = buildDielinePdf(dielineSvg, `${config.brandName || "Pack"} — ${config.templateId}`);
+    downloadBlob(blob, base);
+    notify("1:1 Vector Print PDF dieline downloaded.");
+  };
+
+  const handleExportDielineDxf = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 Full Pack to unlock the AutoCAD DXF dieline.");
+      return;
+    }
+    const base = dielineFileName(config.templateId, activeDims).replace(/\.svg$/i, ".dxf");
+    const blob = new Blob([buildDielineDxf(dielineSvg)], { type: "application/dxf;charset=utf-8" });
+    downloadBlob(blob, base);
+    notify("AutoCAD .DXF dieline (CUT & CREASE layers) downloaded.");
+  };
+
+  const handleExportObj = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 Full Pack to unlock the .OBJ 3D model.");
+      return;
+    }
+    if (!studioRef.current) return;
+    studioRef.current.exportObj();
+    notify("3D model (.OBJ) downloaded.");
+  };
+
+  const handleExportHtmlViewer = () => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 Full Pack to unlock the interactive HTML 3D embed.");
+      return;
+    }
+    const slug = (config.brandName || "pack").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const html = buildHtmlEmbedSnippet({
+      brandName: config.brandName || "Pack",
+      glbFilename: `${slug}-3d-pack.glb`,
+      subtitle: config.subtitle,
+    });
+    downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${slug}-3d-viewer.html`);
+    notify("Interactive 3D HTML viewer downloaded (host alongside your .GLB).");
+  };
+
   const handleExportFlat = (side: "front" | "back") => {
     if (!hasBundleUnlock) {
       setExportOpen(true);
@@ -1487,7 +1540,7 @@ export function StudioWorkbench() {
 
       {/* ---------------- Guided 4-Step End-User Walkway ---------------- */}
       <div className="flex shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-white/10 bg-[#141312] px-3 py-2 text-[11px] sm:px-5">
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {(
             [
               { n: "1", label: "Pick Shape & Size", active: tab === "shape", onClick: () => setTab("shape") },
@@ -3263,6 +3316,7 @@ export function StudioWorkbench() {
                     {(
                       [
                         ["turntable", "360° Spin"],
+                        ["lid-open", "Open & Reveal"],
                         ["orbit", "Hero Reveal"],
                         ["showcase", "Float & Sheen"],
                         ["zoom", "Zoom Close-Up"],
@@ -3335,6 +3389,106 @@ export function StudioWorkbench() {
                 </span>
                 <span className="mt-1 text-[11px] text-white/55">
                   Vector cut &amp; fold template ({dielineMeta.flatWidthMm}×{dielineMeta.flatHeightMm} mm flat).
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportDielinePdf}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <FileText className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  1:1 Print Dieline (.PDF)
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  True-scale vector PDF ready for offset printers, Illustrator &amp; Acrobat.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportDielineDxf}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <Ruler className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  CAD Die-Cutter (.DXF)
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  AutoCAD R12 mm layers (CUT &amp; CREASE) for die-makers &amp; CorelDRAW.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportObj}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <Box className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  3D Mesh (.OBJ)
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  Universal geometry export for Cinema 4D, Maya, Blender &amp; KeyShot.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportHtmlViewer}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <FileCode2 className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  3D Web Embed (.HTML)
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  Ready interactive 360° viewer page to embed on Shopify or your website.
                 </span>
               </button>
 
