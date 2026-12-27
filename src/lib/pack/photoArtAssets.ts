@@ -2,6 +2,10 @@ import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 
 const matchaArtUrl = "/art/matcha_editorial_art.jpg";
 const espressoArtUrl = "/art/espresso_reserve_art.jpg";
+const coffeeTerracottaUrl = "/art/coffee_terracotta_art.jpg";
+const coffeeCobaltUrl = "/art/coffee_cobalt_art.jpg";
+const coffeeCrimsonUrl = "/art/coffee_crimson_art.jpg";
+const coffeeObsidianUrl = "/art/coffee_obsidian_art.jpg";
 const parfumerieArtUrl = "/art/botanical_glow_art.jpg";
 const coffeeArtUrl = "/art/estate_coffee_art.jpg";
 const cacaoArtUrl = "/art/molten_cacao_art.jpg";
@@ -13,10 +17,14 @@ const spiceArtUrl = "/art/spice_pack_art_1797698900694.webp";
 const honeyArtUrl = "/art/honey_jar_art_1797698902686.webp";
 
 export type PhotoArtId =
+  | "coffee"
+  | "coffee_terracotta"
+  | "coffee_cobalt"
+  | "coffee_crimson"
+  | "coffee_obsidian"
   | "matcha"
   | "espresso"
   | "parfumerie"
-  | "coffee"
   | "cacao"
   | "malt"
   | "mint"
@@ -49,7 +57,7 @@ export interface PhotoArtAsset {
 export const PHOTO_ART_ASSETS: PhotoArtAsset[] = [
   {
     id: "coffee",
-    label: "Estate Coffee",
+    label: "Malabar Estate",
     src: coffeeArtUrl,
     layout: "top-center",
     serifTitle: true,
@@ -65,6 +73,86 @@ export const PHOTO_ART_ASSETS: PhotoArtAsset[] = [
     defaultSubtitle: "Filter Coffee",
     defaultWeight: "250 g",
     defaultFinish: "matte",
+    defaultStage: "daylight",
+  },
+  {
+    id: "coffee_terracotta",
+    label: "Terracotta Roast",
+    src: coffeeTerracottaUrl,
+    layout: "top-center",
+    serifTitle: true,
+    inkHex: "#fff7ec",
+    mutedInkHex: "#fbe4c8",
+    accentHex: "#f5c26b",
+    primaryHex: "#8c2f14",
+    eyebrow: "WASHED ARABICA · ESTATE LOT",
+    footerTag: "MEDIUM ROAST",
+    vegMark: true,
+    defaultTemplateId: "pouch",
+    defaultBrand: "TERRACOTTA ROAST",
+    defaultSubtitle: "Whole Bean Coffee",
+    defaultWeight: "250 g",
+    defaultFinish: "matte",
+    defaultStage: "daylight",
+  },
+  {
+    id: "coffee_cobalt",
+    label: "Cobalt Cold Brew",
+    src: coffeeCobaltUrl,
+    layout: "top-center",
+    serifTitle: false,
+    inkHex: "#ffffff",
+    mutedInkHex: "#e0ecff",
+    accentHex: "#ffd166",
+    primaryHex: "#0d2670",
+    eyebrow: "18-HOUR STEEP · COLD BREW",
+    footerTag: "SMOOTH & BOLD",
+    vegMark: true,
+    defaultTemplateId: "pouch",
+    defaultBrand: "COBALT BREW",
+    defaultSubtitle: "Cold Brew Grind",
+    defaultWeight: "250 g",
+    defaultFinish: "gloss",
+    defaultStage: "daylight",
+  },
+  {
+    id: "coffee_crimson",
+    label: "Crimson Filter",
+    src: coffeeCrimsonUrl,
+    layout: "top-center",
+    serifTitle: true,
+    inkHex: "#fffaf2",
+    mutedInkHex: "#f8dfc4",
+    accentHex: "#f3c777",
+    primaryHex: "#5b0d1b",
+    eyebrow: "SOUTH INDIAN · SPICED ROAST",
+    footerTag: "CARDAMOM & CINNAMON",
+    vegMark: true,
+    defaultTemplateId: "pouch",
+    defaultBrand: "MADRAS RUBY",
+    defaultSubtitle: "Heritage Filter",
+    defaultWeight: "250 g",
+    defaultFinish: "matte",
+    defaultStage: "warm",
+  },
+  {
+    id: "coffee_obsidian",
+    label: "Midnight Espresso",
+    src: coffeeObsidianUrl,
+    layout: "top-center",
+    serifTitle: true,
+    inkHex: "#ffffff",
+    mutedInkHex: "#f2dcc6",
+    accentHex: "#e6974e",
+    primaryHex: "#121110",
+    eyebrow: "ITALIAN DARK · DOUBLE SHOT",
+    footerTag: "CREMA RESERVE",
+    vegMark: true,
+    defaultTemplateId: "pouch",
+    defaultBrand: "NOIR ESPRESSO",
+    defaultSubtitle: "Dark Roast Blend",
+    defaultWeight: "250 g",
+    defaultFinish: "foil",
     defaultStage: "daylight",
   },
   {

@@ -42,12 +42,12 @@ function getFinishProps(finishId: MaterialFinishId = "matte") {
 function makeLabelMat(texture: THREE.CanvasTexture): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     map: texture,
-    roughness: 0.78,
+    roughness: 0.72,
     metalness: 0.02,
-    envMapIntensity: 0.16,
+    envMapIntensity: 0.28,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
 }
 
@@ -346,24 +346,26 @@ function buildStandUpPouch(params: BuildTemplateParams): BuiltTemplate {
   valveCore.position.set(0, valveY, valveZ + 0.002);
   group.add(valveCore);
 
-  // Full-bleed edge-to-edge laminated print right inside the heat seals (NO sticker borders!)
+  // Full-bleed edge-to-edge laminated print right inside the heat seals (NO sticker borders, ZERO z-fighting!)
   const lw = w - sideSealW * 1.05;
   const lh = h - topSealH * 0.96;
   const ly = h * 0.012;
   const frontLabelMat = makeLabelMat(params.labelTexture);
   const frontPrint = new THREE.Mesh(
-    buildPouchSurfacePanel(lw, lh, ly, halfD, 1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.0025, 36, 38),
+    buildPouchSurfacePanel(lw, lh, ly, halfD, 1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.012, 36, 38),
     frontLabelMat
   );
   frontPrint.receiveShadow = true;
+  frontPrint.renderOrder = 2;
   group.add(frontPrint);
 
   const backLabelMat = makeLabelMat(params.backLabelTexture ?? params.labelTexture);
   const backPrint = new THREE.Mesh(
-    buildPouchSurfacePanel(lw, lh, ly, halfD, -1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.0025, 36, 38),
+    buildPouchSurfacePanel(lw, lh, ly, halfD, -1, -lw / w, lw / w, ly / h, (ly + lh) / h, 0.012, 36, 38),
     backLabelMat
   );
   backPrint.receiveShadow = true;
+  backPrint.renderOrder = 2;
   group.add(backPrint);
 
   return {

@@ -516,6 +516,10 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       const rimLight = new THREE.DirectionalLight(0xfff1df, initialStage.rimIntensity);
       rimLight.position.set(-4.2, 3.8, -5.0);
       scene.add(rimLight);
+      // Dedicated rear studio fill so the BACK panel is just as bright, crisp & legible as the front!
+      const backFillLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      backFillLight.position.set(2.4, 3.6, -6.8);
+      scene.add(backFillLight);
 
       const floorFadeTex = createFloorFadeAlphaTexture();
       const floorMat = new THREE.MeshStandardMaterial({
@@ -691,8 +695,8 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         });
         nextBuilt.backLabelMaterials.forEach((m) => {
           m.roughness =
-            cfg.finishId === "gloss" ? 0.28 : cfg.finishId === "foil" ? 0.3 : 0.82;
-          m.envMapIntensity = cfg.finishId === "gloss" ? 0.72 : cfg.finishId === "foil" ? 0.85 : 0.4;
+            cfg.finishId === "gloss" ? 0.28 : cfg.finishId === "foil" ? 0.3 : 0.78;
+          m.envMapIntensity = cfg.finishId === "gloss" ? 0.72 : cfg.finishId === "foil" ? 0.85 : 0.55;
           m.needsUpdate = true;
         });
 

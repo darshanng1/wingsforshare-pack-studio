@@ -493,7 +493,7 @@ function drawPhotoRetailLabel(
 
     // Clean seamless edge-to-edge print (no pasted sticker rectangle outline!)
     const cx = width / 2;
-    const isCoffeePouch = isPortrait && (meta.id === "coffee" || meta.id === "espresso");
+    const isCoffeePouch = isPortrait && (meta.id.startsWith("coffee") || meta.id === "espresso");
     // Leave generous breathing room under the pouch zipper & degassing valve
     const eyeY = isCoffeePouch ? 470 : isPortrait ? 200 : 108;
     const maxCenterW = isPortrait ? width - 210 : width - 520;
@@ -588,35 +588,54 @@ function drawPhotoRetailLabel(
     ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 72 : 52), maxCenterW);
     ctx.restore();
 
-    // Real specialty tasting-notes line for coffee pouches!
+    // Crisp tasting-notes chip on coffee pouches (high contrast even over splash highlights!)
     if (isCoffeePouch) {
+      const notesMap: Record<string, string> = {
+        coffee: "DARK COCOA  ·  ALMOND  ·  CARAMEL",
+        coffee_terracotta: "RED CHERRY  ·  HAZELNUT  ·  HONEY",
+        coffee_cobalt: "CRISP CITRUS  ·  CARAMEL  ·  ICE SMOOTH",
+        coffee_crimson: "CARDAMOM  ·  CINNAMON  ·  JAGGERY",
+        coffee_obsidian: "BITTERSWEET  ·  SMOKED OAK  ·  CREMA",
+        espresso: "TOASTED NUT  ·  CACAO  ·  VELVET",
+      };
+      const notesText = notesMap[meta.id] || "DARK COCOA  ·  CARAMEL  ·  SPICE";
+      const notesY = afterTitleY + 132;
+      ctx.font = `700 28px "IBM Plex Mono", monospace`;
+      const nw = Math.min(maxCenterW, ctx.measureText(notesText).width + 58);
+      const nh = 50;
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
-      ctx.shadowBlur = 12;
+      ctx.fillStyle = isDarkInk ? "rgba(255,255,255,0.88)" : "rgba(6,10,14,0.58)";
+      drawRoundedRect(ctx, cx - nw / 2, notesY - nh / 2, nw, nh, 14);
+      ctx.fill();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#ffeab6";
-      ctx.font = `700 32px "IBM Plex Mono", monospace`;
-      ctx.fillText("DARK COCOA  ·  ALMOND  ·  CARAMEL", cx, afterTitleY + 140, maxCenterW);
+      ctx.fillStyle = isDarkInk ? meta.primaryHex : "#ffeab6";
+      ctx.fillText(notesText, cx, notesY + 1, nw - 24);
       ctx.restore();
     }
 
     // Bold retail spec pill (NO duplicate claim copy!)
-    const specY = afterTitleY + (isCoffeePouch ? 222 : isPortrait ? 162 : 114);
+    const specY = afterTitleY + (isCoffeePouch ? 212 : isPortrait ? 162 : 114);
     const specText = `NET ${wt}  ·  ${
-      meta.id === "coffee" || meta.id === "espresso"
-        ? "100% ARABICA"
-        : meta.id === "tonic"
-          ? "ZERO ADDED SUGAR"
-          : meta.id === "matcha"
-            ? "FIRST HARVEST"
-            : meta.id === "parfumerie"
-              ? "DERMAT TESTED"
-              : meta.id === "spice"
-                ? "PURE SPICE"
-                : meta.id === "mint"
-                  ? "FLUORIDE FREE"
-                  : "SMALL BATCH"
+      meta.id === "coffee_cobalt"
+        ? "COLD BREW"
+        : meta.id === "coffee_obsidian"
+          ? "DARK ROAST"
+          : meta.id === "coffee_crimson"
+            ? "SPICED FILTER"
+            : meta.id.startsWith("coffee") || meta.id === "espresso"
+              ? "100% ARABICA"
+              : meta.id === "tonic"
+                ? "ZERO ADDED SUGAR"
+                : meta.id === "matcha"
+                  ? "FIRST HARVEST"
+                  : meta.id === "parfumerie"
+                    ? "DERMAT TESTED"
+                    : meta.id === "spice"
+                      ? "PURE SPICE"
+                      : meta.id === "mint"
+                        ? "FLUORIDE FREE"
+                        : "SMALL BATCH"
     }`;
     const pillFontSize = isPortrait ? 34 : 24;
     ctx.font = `700 ${pillFontSize}px "IBM Plex Mono", monospace`;
@@ -667,7 +686,7 @@ function isCoffeePouchLogoHandledInline(opts: LabelOptions, isPortrait: boolean)
       opts.uploadedImage &&
       !opts.artworkImage &&
       opts.photoMeta &&
-      (opts.photoMeta.id === "coffee" || opts.photoMeta.id === "espresso")
+      (opts.photoMeta.id.startsWith("coffee") || opts.photoMeta.id === "espresso")
   );
 }
 

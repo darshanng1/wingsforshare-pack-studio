@@ -162,10 +162,14 @@ type InspectorTab = "shape" | "artwork" | "style" | "stage";
 type ViewportMode = "3d" | "dieline";
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  coffee: "editorial",
+  coffee_terracotta: "colorblock",
+  coffee_cobalt: "bold",
+  coffee_crimson: "heritage",
+  coffee_obsidian: "luxe",
   matcha: "minimal",
   espresso: "editorial",
   parfumerie: "editorial",
-  coffee: "editorial",
   cacao: "heritage",
   malt: "bold",
   mint: "minimal",
@@ -174,6 +178,175 @@ const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
   spice: "heritage",
   honey: "editorial",
 };
+
+interface CoffeeDesignOption {
+  id: string;
+  label: string;
+  roast: string;
+  swatch: string;
+  brand: string;
+  subtitle: string;
+  weight: string;
+  primaryHex: string;
+  secondaryHex: string;
+  style: LabelDesignStyle;
+  finish: MaterialFinishId;
+  stage: StageId;
+  photoId: PhotoArtId | null;
+}
+
+const COFFEE_COLLECTION: CoffeeDesignOption[] = [
+  {
+    id: "malabar",
+    label: "01 · Malabar Emerald",
+    roast: "Medium-Dark",
+    swatch: "linear-gradient(135deg, #042820 0%, #f5b856 100%)",
+    brand: "MALABAR ESTATE",
+    subtitle: "Filter Coffee",
+    weight: "250 g",
+    primaryHex: "#042820",
+    secondaryHex: "#f5b856",
+    style: "editorial",
+    finish: "matte",
+    stage: "daylight",
+    photoId: "coffee",
+  },
+  {
+    id: "terracotta",
+    label: "02 · Terracotta Cherry",
+    roast: "Medium",
+    swatch: "linear-gradient(135deg, #8c2f14 0%, #f5c26b 100%)",
+    brand: "TERRACOTTA ROAST",
+    subtitle: "Whole Bean Coffee",
+    weight: "250 g",
+    primaryHex: "#8c2f14",
+    secondaryHex: "#f5c26b",
+    style: "colorblock",
+    finish: "matte",
+    stage: "daylight",
+    photoId: "coffee_terracotta",
+  },
+  {
+    id: "cobalt",
+    label: "03 · Cobalt Cold Brew",
+    roast: "Cold Steep",
+    swatch: "linear-gradient(135deg, #0d2670 0%, #ffd166 100%)",
+    brand: "COBALT BREW",
+    subtitle: "Cold Brew Grind",
+    weight: "250 g",
+    primaryHex: "#0d2670",
+    secondaryHex: "#ffd166",
+    style: "bold",
+    finish: "gloss",
+    stage: "daylight",
+    photoId: "coffee_cobalt",
+  },
+  {
+    id: "crimson",
+    label: "04 · Crimson Spiced",
+    roast: "Heritage Filter",
+    swatch: "linear-gradient(135deg, #5b0d1b 0%, #f3c777 100%)",
+    brand: "MADRAS RUBY",
+    subtitle: "Heritage Filter",
+    weight: "250 g",
+    primaryHex: "#5b0d1b",
+    secondaryHex: "#f3c777",
+    style: "heritage",
+    finish: "matte",
+    stage: "warm",
+    photoId: "coffee_crimson",
+  },
+  {
+    id: "obsidian",
+    label: "05 · Midnight Espresso",
+    roast: "Dark Foil",
+    swatch: "linear-gradient(135deg, #121110 0%, #e6974e 100%)",
+    brand: "NOIR ESPRESSO",
+    subtitle: "Dark Roast Blend",
+    weight: "250 g",
+    primaryHex: "#121110",
+    secondaryHex: "#e6974e",
+    style: "luxe",
+    finish: "foil",
+    stage: "daylight",
+    photoId: "coffee_obsidian",
+  },
+  {
+    id: "atelier",
+    label: "06 · Atelier Linen",
+    roast: "Micro-Lot",
+    swatch: "linear-gradient(135deg, #f3ece1 0%, #b57b3c 100%)",
+    brand: "VELVET ROAST",
+    subtitle: "Single Estate",
+    weight: "250 g",
+    primaryHex: "#2b1d16",
+    secondaryHex: "#b57b3c",
+    style: "editorial",
+    finish: "matte",
+    stage: "warm",
+    photoId: "espresso",
+  },
+  {
+    id: "saffron",
+    label: "07 · Saffron House",
+    roast: "80:20 Chicory",
+    swatch: "linear-gradient(135deg, #9a4a0a 0%, #fde68a 100%)",
+    brand: "SAFFRON ROAST",
+    subtitle: "Classic Filter",
+    weight: "500 g",
+    primaryHex: "#9a4a0a",
+    secondaryHex: "#f5c26b",
+    style: "split",
+    finish: "kraft",
+    stage: "daylight",
+    photoId: null,
+  },
+  {
+    id: "nilgiri",
+    label: "08 · Nilgiri Pine",
+    roast: "Light Floral",
+    swatch: "linear-gradient(135deg, #144232 0%, #a7f3d0 100%)",
+    brand: "NILGIRI RESERVE",
+    subtitle: "Washed Arabica",
+    weight: "250 g",
+    primaryHex: "#144232",
+    secondaryHex: "#d4c39c",
+    style: "swiss",
+    finish: "matte",
+    stage: "daylight",
+    photoId: null,
+  },
+  {
+    id: "coorg",
+    label: "09 · Coorg Berry",
+    roast: "Honey Process",
+    swatch: "linear-gradient(135deg, #4e1d36 0%, #f5b7a5 100%)",
+    brand: "COORG HONEY",
+    subtitle: "Fruity Pour-Over",
+    weight: "250 g",
+    primaryHex: "#4e1d36",
+    secondaryHex: "#f5b7a5",
+    style: "colorblock",
+    finish: "matte",
+    stage: "daylight",
+    photoId: null,
+  },
+  {
+    id: "volcanic",
+    label: "10 · Volcanic Gold",
+    roast: "Extra Strong",
+    swatch: "linear-gradient(135deg, #1c2329 0%, #f5a623 100%)",
+    brand: "VOLCANIC ROAST",
+    subtitle: "Morning Espresso",
+    weight: "500 g",
+    primaryHex: "#1c2329",
+    secondaryHex: "#f5a623",
+    style: "bold",
+    finish: "foil",
+    stage: "daylight",
+    photoId: null,
+  },
+];
 
 const STAGE_OPTIONS: { id: StageId; label: string; swatch: string }[] = [
   {
@@ -1866,6 +2039,64 @@ export function StudioWorkbench() {
                           </span>
                           <span className="mt-0.5 block text-[10px] text-white/50">
                             {FINISH_HINTS[f.id]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Dedicated 10-Design Coffee Collection */}
+                <section className="rounded-2xl border border-accent/35 bg-accent/[0.06] p-4">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+                      Coffee Designs (10 Ready)
+                    </h2>
+                    <span className="font-mono text-[10px] text-white/60">1-click swap</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {COFFEE_COLLECTION.map((c) => {
+                      const active =
+                        !config.artworkDataUrl &&
+                        config.brandName === c.brand &&
+                        config.accentHex === c.primaryHex;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() =>
+                            patch({
+                              templateId: "pouch",
+                              photoId: c.photoId,
+                              designStyle: c.style,
+                              brandName: c.brand,
+                              subtitle: c.subtitle,
+                              weightText: c.weight,
+                              accentHex: c.primaryHex,
+                              secondaryHex: c.secondaryHex,
+                              finishId: c.finish,
+                              stage: c.stage,
+                              artworkDataUrl: null,
+                              dimensions: null,
+                            })
+                          }
+                          className={`flex items-center gap-2 rounded-xl border p-2 text-left transition-colors ${
+                            active
+                              ? "border-accent bg-accent/20 text-white"
+                              : "border-white/10 bg-black/25 text-white/80 hover:border-white/35"
+                          }`}
+                        >
+                          <span
+                            className="h-7 w-7 shrink-0 rounded-lg border border-white/25"
+                            style={{ background: c.swatch }}
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[10px] font-semibold leading-tight">
+                              {c.label}
+                            </span>
+                            <span className="block truncate text-[9px] text-white/55">
+                              {c.roast}
+                            </span>
                           </span>
                         </button>
                       );
