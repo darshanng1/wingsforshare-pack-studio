@@ -892,7 +892,7 @@ export function StudioWorkbench() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#111010] text-[#f4efe7]">
+    <div className="flex min-h-screen flex-col bg-[#111010] text-[#f4efe7] lg:h-screen lg:overflow-hidden">
       {/* ---------------- Top Workbench Bar ---------------- */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#171514] px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
@@ -1656,9 +1656,9 @@ export function StudioWorkbench() {
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold text-white">Dedicated logo slot</p>
+                            <p className="text-[11px] font-semibold text-white">Compact logo slot</p>
                             <p className="text-[10px] text-white/55">
-                              Top, Left &amp; Bottom reserve clean space above/below your printed label — never overlaps.
+                              Sized automatically as a clean retail logo plaque on every pack — never stretched or extended.
                             </p>
                           </div>
                         </div>
@@ -1734,9 +1734,9 @@ export function StudioWorkbench() {
                             </div>
                             <input
                               type="range"
-                              min={40}
-                              max={180}
-                              value={Math.round((config.logoScale ?? 1) * 100)}
+                              min={50}
+                              max={150}
+                              value={Math.round(Math.max(50, Math.min(150, (config.logoScale ?? 1) * 100)))}
                               onChange={(e) => patch({ logoScale: Number(e.target.value) / 100 })}
                               className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-[#e85a2a]"
                             />

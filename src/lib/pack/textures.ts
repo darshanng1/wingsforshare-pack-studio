@@ -86,6 +86,29 @@ function configureSharpTexture(
   return texture;
 }
 
+function computeCompactLogoBounds(
+  width: number,
+  height: number,
+  isPortrait: boolean,
+  position: LogoPosition,
+  scale = 1,
+  bandH?: number
+): { maxW: number; maxH: number } {
+  const s = Math.max(0.5, Math.min(1.5, scale));
+  if (position === "corner") {
+    return {
+      maxW: Math.round(width * (isPortrait ? 0.16 : 0.11) * s),
+      maxH: Math.round(height * (isPortrait ? 0.038 : 0.064) * s),
+    };
+  }
+  const slotH = bandH ?? height * (isPortrait ? 0.115 : 0.15);
+  // Keep uploaded logos strictly at tasteful retail logo size — never extended edge-to-edge.
+  return {
+    maxW: Math.round(width * (isPortrait ? 0.28 : 0.18) * s),
+    maxH: Math.round(Math.min(slotH * 0.44, height * (isPortrait ? 0.044 : 0.062)) * s),
+  };
+}
+
 function drawLogoBadge(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -97,20 +120,16 @@ function drawLogoBadge(
   offsetY = 0
 ) {
   const isPortrait = height > width;
-  const s = Math.max(0.4, Math.min(1.8, scale));
-  const baseMaxW = width * (position === "corner" ? (isPortrait ? 0.22 : 0.14) : isPortrait ? 0.4 : 0.25);
-  const baseMaxH = height * (position === "corner" ? (isPortrait ? 0.08 : 0.14) : isPortrait ? 0.095 : 0.15);
-  const maxW = Math.round(baseMaxW * s);
-  const maxH = Math.round(baseMaxH * s);
+  const { maxW, maxH } = computeCompactLogoBounds(width, height, isPortrait, position, scale);
 
-  const nudge = Math.round(height * (Math.max(-30, Math.min(30, offsetY)) / 100));
+  const nudge = Math.round(height * (Math.max(-25, Math.min(25, offsetY)) / 100));
   let x = width / 2;
-  let y = Math.round(height * (isPortrait ? 0.085 : 0.13)) + nudge;
+  let y = Math.round(height * (isPortrait ? 0.075 : 0.115)) + nudge;
   let align: "left" | "center" = "center";
 
   if (position === "top-left") {
     x = Math.round(width * 0.07);
-    y = Math.round(height * (isPortrait ? 0.085 : 0.14)) + nudge;
+    y = Math.round(height * (isPortrait ? 0.075 : 0.12)) + nudge;
     align = "left";
   } else if (position === "center") {
     x = width / 2;
@@ -118,12 +137,12 @@ function drawLogoBadge(
     align = "center";
   } else if (position === "bottom") {
     x = width / 2;
-    y = Math.round(height * (isPortrait ? 0.91 : 0.85)) + nudge;
+    y = Math.round(height * (isPortrait ? 0.925 : 0.875)) + nudge;
     align = "center";
   } else if (position === "corner") {
     const padX = Math.round(width * 0.06);
     x = width - padX - Math.round(maxW / 2);
-    y = Math.round(height * (isPortrait ? 0.91 : 0.84)) + nudge;
+    y = Math.round(height * (isPortrait ? 0.92 : 0.86)) + nudge;
     align = "center";
   }
 
@@ -152,24 +171,29 @@ function drawLogoLockup(
   const h = Math.max(1, safeH * ratio);
 
   const hasPlate = plate !== "none";
-  const padX = hasPlate ? Math.max(12, h * 0.32) : 0;
-  const padY = hasPlate ? Math.max(8, h * 0.22) : 0;
+  const padX = hasPlate ? Math.max(16, Math.round(h * 0.42)) : 0;
+  const padY = hasPlate ? Math.max(10, Math.round(h * 0.24)) : 0;
   const plateW = w + padX * 2;
   const plateH = h + padY * 2;
-  const r = Math.min(plateH * 0.28, 36);
+  const r = Math.min(plateH * 0.24, 18);
   const px = align === "center" ? x - plateW / 2 : x;
   const py = y - plateH / 2;
 
   if (hasPlate) {
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
-    ctx.shadowBlur = Math.max(8, h * 0.22);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
+    ctx.shadowBlur = Math.max(8, h * 0.26);
     ctx.shadowOffsetY = Math.max(2, h * 0.06);
     ctx.fillStyle =
-      plate === "dark" ? "rgba(20, 18, 16, 0.92)" : "rgba(255, 255, 255, 0.96)";
+      plate === "dark" ? "rgba(20, 18, 16, 0.94)" : "rgba(252, 249, 244, 0.97)";
     ctx.beginPath();
     ctx.roundRect(px, py, plateW, plateH, r);
     ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle =
+      plate === "dark" ? "rgba(203, 176, 122, 0.4)" : "rgba(25, 20, 16, 0.1)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -597,72 +621,93 @@ function compositeDedicatedLogoBand(
     return out;
   }
 
-  // Dedicated reserved band for "top", "top-left", and "bottom" — ZERO overlap AND zero squash!
+  // Dedicated reserved compact slot for "top", "top-left", and "bottom" —
+  // ZERO overlap, ZERO vertical squash, seamless label color, compact logo plaque!
   const isDarkLabel = opts.designStyle === "luxe" && !opts.artworkImage && !opts.photoImage;
-  let sampledBg: string | null = null;
+  const sampleY = pos === "bottom" ? height - 10 : 10;
+  let leftBg: string | null = null;
+  let rightBg: string | null = null;
+  let centerBg: string | null = null;
   try {
     const sCtx = sourceCanvas.getContext("2d");
     if (sCtx) {
-      const px = sCtx.getImageData(8, pos === "bottom" ? height - 8 : 8, 1, 1).data;
-      if (px[3] > 200) {
-        sampledBg = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
-      }
+      const lpx = sCtx.getImageData(10, sampleY, 1, 1).data;
+      const rpx = sCtx.getImageData(width - 11, sampleY, 1, 1).data;
+      const cpx = sCtx.getImageData(Math.floor(width / 2), sampleY, 1, 1).data;
+      if (lpx[3] > 200) leftBg = `rgb(${lpx[0]}, ${lpx[1]}, ${lpx[2]})`;
+      if (rpx[3] > 200) rightBg = `rgb(${rpx[0]}, ${rpx[1]}, ${rpx[2]})`;
+      if (cpx[3] > 200) centerBg = `rgb(${cpx[0]}, ${cpx[1]}, ${cpx[2]})`;
     }
   } catch {
-    sampledBg = null;
+    leftBg = null;
+    rightBg = null;
+    centerBg = null;
   }
 
   const plate = opts.logoPlate ?? "white";
-  const artBg = sampledBg ?? (isDarkLabel ? "#131211" : "#f4efe6");
-  const bandBg =
-    plate === "dark"
-      ? "#141312"
-      : plate === "white"
-        ? "#faf7f2"
-        : artBg;
-  const bandIsDark =
-    plate === "dark" ||
-    (plate === "none" && isDarkLabel);
-  const dividerColor = bandIsDark ? "rgba(203,176,122,0.45)" : "rgba(25,20,16,0.14)";
+  const fallbackBg = isDarkLabel ? "#131211" : "#f4efe6";
+  const lBg = leftBg ?? fallbackBg;
+  const rBg = rightBg ?? lBg;
+  const bandBg = centerBg ?? lBg;
 
-  const bandH = Math.round(height * (isPortrait ? 0.16 : 0.22));
+  const bandH = Math.round(height * (isPortrait ? 0.115 : 0.15));
   const artH = height - bandH;
   const artY = pos === "bottom" ? 0 : bandH;
   const bandY = pos === "bottom" ? artH : 0;
 
-  // Fill entire background with artwork edge color so side mattes blend invisibly
-  ctx.fillStyle = artBg;
-  ctx.fillRect(0, 0, width, height);
+  // Fill left/right side margins using actual sampled edge colors so asymmetric styles blend invisibly
+  ctx.fillStyle = lBg;
+  ctx.fillRect(0, 0, Math.ceil(width / 2), height);
+  ctx.fillStyle = rBg;
+  ctx.fillRect(Math.floor(width / 2), 0, Math.ceil(width / 2) + 1, height);
 
-  // Draw the full printed label proportionally (NO vertical squashing!)
+  // Draw the full printed label proportionally (NO squashing!)
   const fitScale = artH / height;
   const drawArtW = Math.round(width * fitScale);
   const drawArtX = Math.round((width - drawArtW) / 2);
   ctx.drawImage(sourceCanvas, drawArtX, artY, drawArtW, artH);
 
-  // Dedicated clean logo slot above/below the label
+  // Seamless reserved header/footer matching the label stock (no harsh full-width white slab)
   ctx.fillStyle = bandBg;
   ctx.fillRect(0, bandY, width, bandH);
-  ctx.fillStyle = dividerColor;
-  ctx.fillRect(0, pos === "bottom" ? bandY : bandY + bandH - 2, width, 2);
 
-  // Draw logo cleanly centered (or left-aligned) inside its reserved slot
-  const scale = Math.max(0.4, Math.min(1.6, opts.logoScale ?? 1));
-  const safeW = Math.max(1, img.naturalWidth || img.width || 300);
-  const safeH = Math.max(1, img.naturalHeight || img.height || 120);
-  const padX = Math.round(width * 0.08);
-  const padY = Math.round(bandH * 0.2);
-  const maxW = Math.round((width - padX * 2) * (isPortrait ? 0.62 : 0.42) * scale);
-  const maxH = Math.round((bandH - padY * 2) * Math.min(1.15, scale));
-  const ratio = Math.min(maxW / safeW, maxH / safeH);
-  const drawW = Math.max(1, safeW * ratio);
-  const drawH = Math.max(1, safeH * ratio);
+  // Subtle metallic/ink hairline separator ONLY across the active label width
+  const isBgDark = (() => {
+    const m = bandBg.match(/\d+/g);
+    if (!m || m.length < 3) return isDarkLabel;
+    const lum = 0.2126 * Number(m[0]) + 0.7152 * Number(m[1]) + 0.0722 * Number(m[2]);
+    return lum < 130;
+  })();
+  ctx.fillStyle = isBgDark ? "rgba(203,176,122,0.38)" : "rgba(25,20,16,0.12)";
+  const ruleY = pos === "bottom" ? bandY : bandY + bandH - 1;
+  ctx.fillRect(drawArtX, ruleY, drawArtW, 1.5);
 
+  // Compact retail-size logo plaque inside the reserved slot (never extended!)
+  const { maxW, maxH } = computeCompactLogoBounds(
+    width,
+    height,
+    isPortrait,
+    pos,
+    opts.logoScale ?? 1,
+    bandH
+  );
   const nudge = Math.round(bandH * (Math.max(-25, Math.min(25, opts.logoOffsetY ?? 0)) / 100));
-  const drawX = pos === "top-left" ? padX : (width - drawW) / 2;
-  const drawY = bandY + (bandH - drawH) / 2 + nudge;
+  const anchorX =
+    pos === "top-left"
+      ? Math.max(drawArtX + Math.round(width * 0.03), Math.round(width * (isPortrait ? 0.09 : 0.14)))
+      : width / 2;
+  const anchorY = bandY + bandH / 2 + nudge;
 
-  ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  drawLogoLockup(
+    ctx,
+    img,
+    anchorX,
+    anchorY,
+    maxW,
+    maxH,
+    pos === "top-left" ? "left" : "center",
+    plate
+  );
   return out;
 }
 
@@ -1127,10 +1172,10 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
       );
       if (opts.uploadedImage)
         return configureSharpTexture(
-          compositeDedicatedLogoBand(canvas, opts, false),
+          compositeDedicatedLogoBand(canvas, opts, true),
           opts.maxAnisotropy
         );
-      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, false);
+      if (opts.showSafeZones) drawSafeZoneOverlay(ctx, width, height, true);
       return configureSharpTexture(canvas, opts.maxAnisotropy);
     } else if (opts.photoImage && opts.photoMeta) {
       drawPhotoRetailLabel(ctx, width, height, opts.photoImage, opts.photoMeta, opts, true);

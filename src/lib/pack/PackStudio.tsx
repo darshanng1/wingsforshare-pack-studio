@@ -180,10 +180,10 @@ const CAMERA_PRESETS: Record<
   CameraPresetId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  hero: { pos: [1.55, 2.05, 6.4], target: [0, 1.12, 0] },
-  front: { pos: [0, 1.3, 6.55], target: [0, 1.12, 0] },
-  back: { pos: [0, 1.3, -6.55], target: [0, 1.12, 0] },
-  top: { pos: [0.4, 5.7, 3.55], target: [0, 1, 0] },
+  hero: { pos: [1.7, 2.15, 7.1], target: [0, 1.18, 0] },
+  front: { pos: [0, 1.35, 7.45], target: [0, 1.18, 0] },
+  back: { pos: [0, 1.35, -7.45], target: [0, 1.18, 0] },
+  top: { pos: [0.4, 6.0, 3.8], target: [0, 1.05, 0] },
 };
 
 export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
