@@ -133,18 +133,34 @@ export async function POST(req: Request) {
     };
 
     const headerSecret = req.headers.get("x-admin-secret") || "";
-    const isOwner = isAdminSecretValid(headerSecret || body.adminSecret);
+    const providedSecret = (headerSecret || body.adminSecret || "").trim();
+    const isOwner = isAdminSecretValid(providedSecret);
 
     let verifiedNonce: string | null = null;
     let remainingAfter = -1;
 
     // STRICT WALLET PROTECTION: Never call OpenAI without a verified paid token or owner secret!
     if (!isOwner) {
+      if (providedSecret && !body.token) {
+        if (!process.env.ADMIN_SECRET) {
+          return NextResponse.json(
+            { error: "ADMIN_SECRET is not set on Vercel Environment Variables yet." },
+            { status: 503 }
+          );
+        }
+        return NextResponse.json(
+          {
+            error:
+              "Wrong ADMIN_SECRET. Paste the exact ADMIN_SECRET from Vercel → Project Settings → Environment Variables (NOT the /admin login PIN 12345).",
+          },
+          { status: 401 }
+        );
+      }
       if (!body.token) {
         return NextResponse.json(
           {
             error:
-              "Payment verification required. Free AI preview generation is disabled to protect API credits.",
+              "Payment verification required. Free studio photo generation is disabled to protect API credits.",
           },
           { status: 402 }
         );

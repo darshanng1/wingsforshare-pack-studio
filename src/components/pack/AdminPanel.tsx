@@ -538,14 +538,28 @@ export function AdminPanel() {
                 Uses your configured Vercel <code className="font-mono">OPENAI_API_KEY</code> (gpt-image-2.6-sunburst).
                 Requires your <code className="font-mono">ADMIN_SECRET</code> so public users can never spend your credits.
               </p>
-              <input
-                type="password"
-                required
-                value={genSecret}
-                onChange={(e) => setGenSecret(e.target.value)}
-                placeholder="Your Vercel ADMIN_SECRET"
-                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
-              />
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                  <span>Vercel ADMIN_SECRET (not 12345)</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPins((s) => !s)}
+                    className="underline hover:text-white"
+                  >
+                    {showPins ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <input
+                  type={showPins ? "text" : "password"}
+                  name="wfs-vercel-admin-secret"
+                  autoComplete="new-password"
+                  required
+                  value={genSecret}
+                  onChange={(e) => setGenSecret(e.target.value)}
+                  placeholder="Paste exact ADMIN_SECRET from Vercel → Environment Variables"
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#e85a2a]"
+                />
+              </div>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <input
                   type="text"
