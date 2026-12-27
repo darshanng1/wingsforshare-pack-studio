@@ -52,7 +52,7 @@ const PLANS = [
     features: [
       "Instant: Everything in ₹499 Full Launch + Video",
       "Within 48 hrs: Custom Vector Logo (.SVG/.PNG/.PDF, 2 concepts)",
-      "Within 24 hrs: 3× Commercial Studio Photos (Café, Marble & White)",
+      "Bonus (optional agency): 3× Commercial Studio Photos (Café, Marble & White)",
       "Commercial use included for your whole brand",
       "Direct WhatsApp delivery & support",
     ],

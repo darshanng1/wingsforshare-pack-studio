@@ -43,8 +43,10 @@ type GalleryCategory =
   | "coffee"
   | "tea"
   | "jelly"
+  | "pickle"
   | "chocolate"
   | "skincare"
+  | "perfume"
   | "drinks"
   | "spices";
 
@@ -70,8 +72,10 @@ const CATEGORIES: { id: GalleryCategory; label: string }[] = [
   { id: "coffee", label: "Coffee" },
   { id: "tea", label: "Tea" },
   { id: "jelly", label: "Jelly & Jam" },
+  { id: "pickle", label: "Pickle & Sauce" },
   { id: "chocolate", label: "Chocolate" },
   { id: "skincare", label: "Skincare" },
+  { id: "perfume", label: "Perfume" },
   { id: "drinks", label: "Cold Drinks" },
   { id: "spices", label: "Spices" },
 ];
@@ -160,6 +164,113 @@ const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
     templateId: "can",
     keywords: "drink soda juice can cold orange citrus fizz beverage cola energy",
     featured: true,
+  },
+  {
+    id: "vedic-spice",
+    title: "VEDIC SPICE Kashmiri Garam Masala",
+    brand: "VEDIC SPICE",
+    subtitle: "Kashmiri Garam Masala",
+    weight: "100 g",
+    category: "spices",
+    shape: "Stand-Up Zipper Pouch",
+    styleTag: "Saffron Gold & Maroon",
+    image: "/showcase/sample-spice.jpg",
+    templateId: "pouch",
+    keywords: "spice spices masala garam kashmiri cardamom clove cinnamon pouch powder masala",
+    featured: true,
+  },
+  {
+    id: "achaar-pickle",
+    title: "ACHAAR HOUSE Royal Mango Pickle",
+    brand: "ACHAAR HOUSE",
+    subtitle: "Royal Mango Pickle",
+    weight: "300 g",
+    category: "pickle",
+    shape: "Glass Twist-Lid Jar",
+    styleTag: "Heritage Kitchen · Sun-Cured",
+    image: "/showcase/sample-pickle.jpg",
+    templateId: "jar",
+    keywords: "pickle achaar mango spicy chutney sauce jar glass oil homemade indian",
+    featured: true,
+  },
+  {
+    id: "neelam-perfume",
+    title: "NEELAM Mysore Sandalwood Perfume",
+    brand: "NEELAM",
+    subtitle: "Eau de Parfum",
+    weight: "50 ml",
+    category: "perfume",
+    shape: "Crystal Bottle + Rigid Box",
+    styleTag: "Ivory & Brushed Brass",
+    image: "/showcase/sample-perfume.jpg",
+    templateId: "box",
+    keywords: "perfume fragrance scent edp sandalwood mysore bottle luxury box attar gift",
+    featured: true,
+  },
+  {
+    id: "kyoto-matcha",
+    title: "Kyoto Ceremonial Matcha Tea",
+    brand: "KYOTO LEAF",
+    subtitle: "Matcha Green Tea",
+    weight: "80 g",
+    category: "tea",
+    shape: "Tea Caddy Tin",
+    styleTag: "Editorial Watercolor",
+    image: "/art/matcha_editorial_art.jpg",
+    templateId: "tin",
+    keywords: "tea matcha green leaf ceremonial organic tin healthy",
+  },
+  {
+    id: "citrus-pop-can",
+    title: "Zesty Citrus Craft Spritz",
+    brand: "ZESTY POP",
+    subtitle: "Sparkling Citrus",
+    weight: "330 ml",
+    category: "drinks",
+    shape: "Sleek Aluminum Can",
+    styleTag: "Bold Retail Pop",
+    image: "/art/citrus_pop_art.jpg",
+    templateId: "can",
+    keywords: "drink soda juice citrus orange lemon lime can cold sparkling",
+  },
+  {
+    id: "molten-cacao-bar",
+    title: "Velvet Single-Origin Cacao",
+    brand: "CACAO CRAFT",
+    subtitle: "Artisan Dark Bar",
+    weight: "100 g",
+    category: "chocolate",
+    shape: "Foil Chocolate Bar",
+    styleTag: "Rich Molten Gloss",
+    image: "/art/molten_cacao_art.jpg",
+    templateId: "bar",
+    keywords: "chocolate choco cacao bar dark truffle dessert sweet",
+  },
+  {
+    id: "silk-parfumerie",
+    title: "Silk Botanical Eau de Parfum",
+    brand: "SILK BLOOM",
+    subtitle: "Botanical Fragrance",
+    weight: "50 ml",
+    category: "perfume",
+    shape: "Rigid Perfume Carton",
+    styleTag: "Champagne Silk Luxury",
+    image: "/art/parfumerie_silk_art.jpg",
+    templateId: "box",
+    keywords: "perfume box gift fragrance cosmetic luxury silk floral",
+  },
+  {
+    id: "atelier-espresso",
+    title: "Atelier Reserve Espresso",
+    brand: "ATELIER ROAST",
+    subtitle: "Single Estate Espresso",
+    weight: "250 g",
+    category: "coffee",
+    shape: "Stand-Up Pouch",
+    styleTag: "Warm Travertine Luxury",
+    image: "/art/espresso_reserve_art.jpg",
+    templateId: "pouch",
+    keywords: "coffee espresso luxury roast travertine pouch bean",
   },
   {
     id: "sunlit-arabica",
@@ -321,7 +432,7 @@ export function PackagingShowcaseApp() {
   const [orders, setOrders] = useState<ShowcaseOrder[]>([]);
   const [category, setCategory] = useState<GalleryCategory>("all");
   const [search, setSearch] = useState("");
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [visibleCount, setVisibleCount] = useState(9);
 
   // Selected design / customizer modal
   const [activeDesign, setActiveDesign] = useState<ShowcaseDesign | null>(null);
@@ -413,6 +524,8 @@ export function PackagingShowcaseApp() {
     setBrand("");
     setSubtitle("");
     setWeight("250 g");
+    setLabelLang("en");
+    setExtraRows([]);
     setLogoChoice("none");
     setSelectedTier("front99");
   };
@@ -1628,13 +1741,22 @@ export function PackagingShowcaseApp() {
                         {PACKAGE_META[o.tier].name} · {o.orderRef}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => downloadCleanImage(o)}
-                      className="rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white"
-                    >
-                      Download
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openOrderInStudio(o)}
+                        className="rounded-full border border-black/20 px-2.5 py-1.5 text-[10px] font-bold text-[#171412] hover:border-[#e85a2a]"
+                      >
+                        3D Studio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => downloadCleanImage(o)}
+                        className="rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white"
+                      >
+                        Download
+                      </button>
+                    </div>
                   </div>
                   {o.tier === "front99" && (
                     <div className="mt-2 flex gap-2">

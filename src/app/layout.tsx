@@ -64,7 +64,7 @@ const notoTelugu = Noto_Sans_Telugu({
 });
 
 const SITE_URL = "https://www.wingsforshare.com";
-const APP_URL = "https://www.wingsforshare.com/pack-studio/";
+const APP_URL = "https://wingsforshare-pack-studio.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
