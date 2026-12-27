@@ -31,6 +31,7 @@ import {
   RotateCcw,
   RotateCw,
   Ruler,
+  Search,
   ShoppingBag,
   Sparkles,
   Sun,
@@ -445,6 +446,89 @@ function buildUnlockRecord(
   return { id: `u${ts}`, tier, orderRef, utr, amountInr, packLabel, unlockedAt: ts };
 }
 
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  coffee: ["coffe", "cofe", "cafe", "bean", "roast", "espresso", "brew", "arabica", "filter", "cold", "kapi", "caffeine", "pouch"],
+  tea: ["chai", "matcha", "oolong", "green", "herbal", "leaf", "tin", "infusion", "darjeeling", "assam"],
+  chocolate: ["choc", "choco", "cacao", "cocoa", "bar", "caramel", "candy", "sweet", "dark", "dessert"],
+  skincare: ["skin", "serum", "glow", "oil", "face", "cream", "balm", "spf", "beauty", "cosmetic", "dropper", "lotion", "shampoo", "wash", "cleanser"],
+  drink: ["soda", "juice", "can", "cola", "tonic", "fizz", "spritz", "beverage", "water", "energy", "citrus", "orange"],
+  spice: ["masala", "haldi", "turmeric", "chilli", "pepper", "cardamom", "herb", "kitchen", "sachet", "food"],
+  honey: ["jar", "jam", "ghee", "syrup", "sweet", "wild", "organic", "forest", "food"],
+  wellness: ["protein", "gym", "vitamin", "supplement", "health", "medicine", "collagen", "magnesium", "tub", "caps"],
+  gift: ["box", "perfume", "incense", "home", "candle", "hamper", "luxury", "bag", "tote", "mailer"],
+};
+
+function expandSearchTerms(rawQuery: string): string[] {
+  const tokens = rawQuery
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const terms = new Set<string>(tokens);
+  for (const tok of tokens) {
+    for (const [canonical, alts] of Object.entries(SEARCH_SYNONYMS)) {
+      if (
+        canonical.includes(tok) ||
+        tok.includes(canonical) ||
+        alts.some((a) => a.startsWith(tok) || tok.startsWith(a))
+      ) {
+        terms.add(canonical);
+        for (const a of alts) terms.add(a);
+      }
+    }
+  }
+  return Array.from(terms);
+}
+
+function isNearMatch(word: string, haystack: string): boolean {
+  if (haystack.includes(word)) return true;
+  if (word.length < 3) return false;
+  // Forgiving subsequence/prefix check so typos like "coffe" or "chocl" still match!
+  const prefix = word.slice(0, Math.max(3, word.length - 1));
+  if (haystack.includes(prefix)) return true;
+  const hayWords = haystack.split(/[^a-z0-9]+/);
+  return hayWords.some((hw) => {
+    if (Math.abs(hw.length - word.length) > 2) return false;
+    let mismatches = 0;
+    let i = 0;
+    let j = 0;
+    while (i < word.length && j < hw.length) {
+      if (word[i] === hw[j]) {
+        i++;
+        j++;
+      } else {
+        mismatches++;
+        if (mismatches > 2) return false;
+        if (word.length > hw.length) i++;
+        else if (hw.length > word.length) j++;
+        else {
+          i++;
+          j++;
+        }
+      }
+    }
+    return mismatches + (word.length - i) + (hw.length - j) <= 2;
+  });
+}
+
+function scoreSearchItem(rawQuery: string, fields: string): number {
+  const hay = fields.toLowerCase();
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 0;
+  if (hay.includes(q)) return 100;
+  const directTokens = q.split(/\s+/).filter(Boolean);
+  let score = 0;
+  for (const t of directTokens) {
+    if (hay.includes(t)) score += 45;
+    else if (isNearMatch(t, hay)) score += 25;
+  }
+  const expanded = expandSearchTerms(q);
+  for (const term of expanded) {
+    if (hay.includes(term)) score += 8;
+  }
+  return score;
+}
+
 export function StudioWorkbench() {
   const [config, setConfig] = useState<PackConfig>(defaultConfig);
   const [hydrated, setHydrated] = useState(false);
@@ -464,6 +548,7 @@ export function StudioWorkbench() {
   const [checkoutSource, setCheckoutSource] = useState<"single" | "cart">("single");
   const [checkoutTier, setCheckoutTier] = useState<UnlockTier | null>(null);
   const [tab, setTab] = useState<InspectorTab>("shape");
+  const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewportMode>("3d");
   const [industry, setIndustry] = useState<IndustryId>("all");
   const [preset, setPreset] = useState<CameraPresetId>("hero");
@@ -571,6 +656,136 @@ export function StudioWorkbench() {
       meta.defaultSubtitle,
     ],
   );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return null;
+
+    const coffeeHits = COFFEE_COLLECTION.map((c) => ({
+      kind: "coffee" as const,
+      id: `cf-${c.id}`,
+      title: c.label,
+      meta: `Coffee · ${c.roast} · ${c.finish}`,
+      swatch: c.swatch,
+      score: scoreSearchItem(q, `coffee coffe pouch ${c.label} ${c.brand} ${c.subtitle} ${c.roast} ${c.finish}`),
+      apply: () =>
+        patch({
+          templateId: "pouch",
+          photoId: c.photoId,
+          designStyle: c.style,
+          brandName: c.brand,
+          subtitle: c.subtitle,
+          weightText: c.weight,
+          accentHex: c.primaryHex,
+          secondaryHex: c.secondaryHex,
+          finishId: c.finish,
+          stage: c.stage,
+          artworkDataUrl: null,
+          dimensions: null,
+        }),
+    })).filter((x) => x.score > 0);
+
+    const presetHits = DESIGN_LIBRARY.map((p) => ({
+      kind: "preset" as const,
+      id: `pr-${p.id}`,
+      title: p.name,
+      meta: `${p.category} · ${getTemplateMeta(p.templateId).shortName}`,
+      swatch: `linear-gradient(135deg, ${p.accentHex} 0%, ${p.secondaryHex} 100%)`,
+      score: scoreSearchItem(q, `${p.name} ${p.brand} ${p.subtitle} ${p.category} ${p.templateId} ${p.finish} ${getTemplateMeta(p.templateId).name}`),
+      apply: () =>
+        patch({
+          templateId: p.templateId,
+          photoId: p.photoId,
+          designStyle: p.designStyle,
+          brandName: p.brand,
+          subtitle: p.subtitle,
+          weightText: p.weight,
+          accentHex: p.accentHex,
+          secondaryHex: p.secondaryHex,
+          finishId: p.finish,
+          stage: p.stage,
+          artworkDataUrl: null,
+          dimensions: null,
+        }),
+    })).filter((x) => x.score > 0);
+
+    const artHits = PHOTO_ART_ASSETS.map((a) => ({
+      kind: "art" as const,
+      id: `ar-${a.id}`,
+      title: a.label,
+      meta: `${a.defaultBrand} · ${getTemplateMeta(a.defaultTemplateId).shortName}`,
+      img: a.src,
+      score: scoreSearchItem(q, `${a.label} ${a.defaultBrand} ${a.defaultSubtitle} ${a.eyebrow} ${a.footerTag} ${a.defaultTemplateId}`),
+      apply: () =>
+        patch({
+          photoId: a.id,
+          templateId: a.defaultTemplateId,
+          brandName: a.defaultBrand,
+          subtitle: a.defaultSubtitle,
+          weightText: a.defaultWeight,
+          finishId: a.defaultFinish,
+          stage: a.defaultStage,
+          designStyle: PHOTO_STYLES[a.id],
+          accentHex: a.primaryHex,
+          secondaryHex: a.accentHex,
+          artworkDataUrl: null,
+          dimensions: null,
+        }),
+    })).filter((x) => x.score > 0);
+
+    const shapeHits = PACKAGING_CATALOG.map((t) => ({
+      kind: "shape" as const,
+      id: `sh-${t.id}`,
+      title: t.name,
+      meta: `Shape · ${t.dimensionsLabel}`,
+      swatch: `linear-gradient(135deg, ${t.defaultHex} 0%, #3a3530 100%)`,
+      score: scoreSearchItem(q, `${t.name} ${t.shortName} ${t.industry} ${t.industryLabel} ${t.defaultBrand} ${t.defaultSubtitle} ${t.id}`),
+      apply: () => patch({ templateId: t.id, dimensions: null }),
+    })).filter((x) => x.score > 0);
+
+    const merged = [...coffeeHits, ...artHits, ...presetHits, ...shapeHits].sort(
+      (a, b) => b.score - a.score,
+    );
+    const seenTitles = new Set<string>();
+    const deduped = merged.filter((item) => {
+      const key = item.title.toLowerCase();
+      if (seenTitles.has(key)) return false;
+      seenTitles.add(key);
+      return true;
+    });
+
+    if (deduped.length > 0) {
+      return { exact: true, items: deduped.slice(0, 18) };
+    }
+
+    // Non-strict fallback: always offer popular picks so user is never stuck!
+    return {
+      exact: false,
+      items: COFFEE_COLLECTION.slice(0, 4).map((c) => ({
+        kind: "coffee" as const,
+        id: `fb-${c.id}`,
+        title: c.label,
+        meta: `Popular · ${c.roast}`,
+        swatch: c.swatch,
+        score: 0,
+        apply: () =>
+          patch({
+            templateId: "pouch",
+            photoId: c.photoId,
+            designStyle: c.style,
+            brandName: c.brand,
+            subtitle: c.subtitle,
+            weightText: c.weight,
+            accentHex: c.primaryHex,
+            secondaryHex: c.secondaryHex,
+            finishId: c.finish,
+            stage: c.stage,
+            artworkDataUrl: null,
+            dimensions: null,
+          }),
+      })),
+    };
+  }, [searchQuery]);
 
   const filteredTemplates = useMemo(
     () =>
@@ -1295,8 +1510,106 @@ export function StudioWorkbench() {
             )}
           </div>
 
+          {/* Universal Forgiving Search Bar */}
+          <div className="shrink-0 border-b border-white/10 bg-[#171514] px-3 py-2.5">
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-white/45" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search coffee, tea, serum, chocolate, can…"
+                aria-label="Search packaging designs and shapes"
+                className="h-9 w-full rounded-full border border-white/15 bg-black/35 pl-8 pr-8 text-xs text-white outline-none transition-colors placeholder:text-white/40 focus:border-accent"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 flex h-5 w-5 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {["Coffee", "Tea", "Chocolate", "Serum", "Drinks", "Spices"].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setSearchQuery(chip)}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                    searchQuery.toLowerCase() === chip.toLowerCase()
+                      ? "border-accent bg-accent/20 text-white"
+                      : "border-white/10 bg-white/[0.03] text-white/60 hover:border-white/30 hover:text-white"
+                  }`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Scrollable Tab Content */}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+            {searchResults ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+                    {searchResults.exact
+                      ? `Matches for "${searchQuery.trim()}" (${searchResults.items.length})`
+                      : `No exact match — popular picks`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-[10px] font-semibold text-white/60 underline hover:text-white"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {searchResults.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        item.apply();
+                        setPreset("front");
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
+                    >
+                      {"img" in item && item.img ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={item.img}
+                          alt=""
+                          className="h-9 w-9 shrink-0 rounded-lg border border-white/15 object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="h-9 w-9 shrink-0 rounded-lg border border-white/20"
+                          style={{ background: "swatch" in item ? item.swatch : "#222" }}
+                        />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-white">
+                          {item.title}
+                        </span>
+                        <span className="block truncate text-[10px] text-white/55">
+                          {item.meta}
+                        </span>
+                      </span>
+                      <span className="rounded-full border border-white/15 px-2 py-0.5 text-[9px] font-semibold uppercase text-white/70">
+                        Use
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
             {tab === "shape" && (
               <div className="space-y-5">
                 {/* Real Physical Dimensions */}
@@ -2307,6 +2620,8 @@ export function StudioWorkbench() {
                   </ul>
                 </section>
               </div>
+            )}
+              </>
             )}
           </div>
 
