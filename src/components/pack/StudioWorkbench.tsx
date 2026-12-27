@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import {
   useEffect,
   useMemo,
@@ -23,6 +22,7 @@ import {
   Layers,
   LayoutGrid,
   Lock,
+  LogOut,
   Mail,
   Palette,
   RotateCcw,
@@ -34,6 +34,7 @@ import {
   Trash2,
   Unlock,
   Upload,
+  User,
   X,
 } from "lucide-react";
 import type {
@@ -77,7 +78,16 @@ import type {
 import { BrandLogo } from "@/components/brandlogo";
 import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import type { UpiOrderItem } from "@/lib/pack/services";
-import type { UnlockRecord, UnlockTier } from "@/lib/pack/userStore";
+import {
+  getSession,
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  type UnlockRecord,
+  type UnlockTier,
+  type UserRecord,
+} from "@/lib/pack/userStore";
 import {
   buildInvoiceMailto,
   openPrintableInvoice,
@@ -262,6 +272,13 @@ function buildUnlockRecord(
 export function StudioWorkbench() {
   const [config, setConfig] = useState<PackConfig>(defaultConfig);
   const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<UserRecord | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
   const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -289,9 +306,13 @@ export function StudioWorkbench() {
 
   useEffect(() => {
     try {
+      const existingUser = getSession();
+      if (existingUser) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSession(existingUser);
+      }
       const rawOrders = window.localStorage.getItem(ORDERS_KEY);
       if (rawOrders) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setUnlocks(JSON.parse(rawOrders) as UnlockRecord[]);
       }
       const rawCart = window.localStorage.getItem(CART_KEY);
@@ -824,6 +845,32 @@ export function StudioWorkbench() {
     reader.readAsText(file);
   };
 
+  const handleAuthSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      const email = authEmail.trim().toLowerCase();
+      if (!email) throw new Error("Enter your email.");
+      if (authPassword.length < 4) throw new Error("Password must be at least 4 characters.");
+      const user =
+        authMode === "signup"
+          ? signUp(email, authName.trim() || email.split("@")[0], authPassword)
+          : authMode === "reset"
+            ? resetPassword(email, authPassword)
+            : signIn(email, authPassword);
+      setSession(user);
+      setAuthPassword("");
+      setAuthOpen(false);
+      notify(
+        authMode === "reset"
+          ? "Password reset & signed in."
+          : `Signed in as ${user.name}.`,
+      );
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not sign in.");
+    }
+  };
+
   const resetAll = () => {
     setConfig(defaultConfig());
     setAnalysis(null);
@@ -845,11 +892,17 @@ export function StudioWorkbench() {
       {/* ---------------- Top Workbench Bar ---------------- */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#171514] px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" className="shrink-0" aria-label="WingsForShare Home">
+          <a
+            href="https://www.wingsforshare.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0"
+            aria-label="WingsForShare"
+          >
             <span className="inline-flex rounded-lg bg-[#f4efe7] px-2 py-1">
               <BrandLogo className="h-5 w-auto" />
             </span>
-          </Link>
+          </a>
           <span className="hidden h-5 w-px bg-white/15 sm:block" />
           <div className="hidden min-w-0 items-center gap-2 sm:flex">
             <span className="truncate font-aero text-base tracking-wide text-white">
@@ -876,7 +929,7 @@ export function StudioWorkbench() {
             type="button"
             onClick={() => importRef.current?.click()}
             title="Open saved .wfs.json project file"
-            className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition-colors hover:border-white/45 hover:text-white md:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition-colors hover:border-white/45 hover:text-white xl:inline-flex"
           >
             <Upload className="h-3.5 w-3.5" /> Open
           </button>
@@ -884,16 +937,37 @@ export function StudioWorkbench() {
             type="button"
             onClick={handleExportProjectJson}
             title="Save .wfs.json project file"
-            className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition-colors hover:border-white/45 hover:text-white md:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition-colors hover:border-white/45 hover:text-white xl:inline-flex"
           >
             <FileJson className="h-3.5 w-3.5" /> Save
           </button>
-          <Link
-            href="/"
-            className="hidden h-9 items-center rounded-full border border-white/10 px-3 text-xs font-semibold text-white/60 transition-colors hover:text-white lg:inline-flex"
-          >
-            Site
-          </Link>
+          {session ? (
+            <button
+              type="button"
+              onClick={() => {
+                signOut();
+                setSession(null);
+                notify("Signed out.");
+              }}
+              title="Sign out"
+              className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/80 transition-colors hover:border-white/45 hover:text-white sm:inline-flex"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="max-w-[90px] truncate">{session.name}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError(null);
+                setAuthMode("signin");
+                setAuthOpen(true);
+              }}
+              className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/80 transition-colors hover:border-accent hover:text-white sm:inline-flex"
+            >
+              <User className="h-3.5 w-3.5" /> Sign in
+            </button>
+          )}
           <span
             className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide sm:inline-flex ${
               hasBundleUnlock
@@ -2684,11 +2758,170 @@ export function StudioWorkbench() {
         </div>
       )}
 
+      {/* ---------------- Sign In / Create Account / Forgot Password Modal ---------------- */}
+      {authOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Customer account"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAuthOpen(false);
+          }}
+        >
+          <form
+            onSubmit={handleAuthSubmit}
+            className="w-full max-w-md rounded-3xl border border-white/15 bg-[#171514] p-6 text-[#f4efe7] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  WingsForShare Account
+                </p>
+                <h2 className="mt-1 font-aero text-3xl uppercase leading-none text-white">
+                  {authMode === "signup"
+                    ? "Create Account"
+                    : authMode === "reset"
+                      ? "Reset Password"
+                      : "Sign In"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthOpen(false)}
+                aria-label="Close sign in"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/70 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {authMode !== "reset" && (
+              <div className="mt-5 flex rounded-full border border-white/10 bg-black/30 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setAuthError(null);
+                  }}
+                  className={`flex-1 rounded-full py-2 transition-colors ${
+                    authMode === "signin" ? "bg-[#f4efe7] text-[#141210]" : "text-white/65"
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signup");
+                    setAuthError(null);
+                  }}
+                  className={`flex-1 rounded-full py-2 transition-colors ${
+                    authMode === "signup" ? "bg-[#f4efe7] text-[#141210]" : "text-white/65"
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
+            )}
+
+            <div className="mt-5 space-y-3.5">
+              {authMode === "signup" && (
+                <label className="block">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                    Your name
+                  </span>
+                  <input
+                    type="text"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none focus:border-accent"
+                  />
+                </label>
+              )}
+              <label className="block">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                  Email
+                </span>
+                <input
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="you@brand.com"
+                  className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                    {authMode === "reset" ? "New password" : "Password"}
+                  </span>
+                  {authMode === "signin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("reset");
+                        setAuthError(null);
+                      }}
+                      className="text-[11px] font-semibold text-accent underline underline-offset-2 hover:text-white"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  required
+                  minLength={4}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none focus:border-accent"
+                />
+              </label>
+
+              {authError && (
+                <p role="alert" className="text-xs font-medium text-red-300">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+              >
+                {authMode === "signup"
+                  ? "Create account"
+                  : authMode === "reset"
+                    ? "Reset password & sign in"
+                    : "Sign in"}
+              </button>
+
+              {authMode === "reset" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setAuthError(null);
+                  }}
+                  className="w-full text-center text-xs font-semibold text-white/65 underline underline-offset-2 hover:text-white"
+                >
+                  Back to sign in
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* ---------------- UPI Payment Checkout Drawer ---------------- */}
       <UpiCheckout
         open={checkoutTier !== null}
         onClose={() => setCheckoutTier(null)}
         items={checkoutItems}
+        defaultName={session?.name ?? ""}
         onPaymentConfirm={handlePaymentConfirm}
         confirmLabel="Confirm Payment & Release Files"
       />

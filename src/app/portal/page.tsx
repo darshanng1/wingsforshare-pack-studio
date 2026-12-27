@@ -1,13 +1,5 @@
-import type { Metadata } from "next";
-import { PortalApp } from "@/components/portal/portalapp";
-
-export const metadata: Metadata = {
-  title: "Client Portal",
-  description:
-    "Tell us what you need — a 3D pouch, carton, bottle, can or jar for food, beverages, medicine or personal care. Update the pack, review it in 3D and download the render.",
-};
+import { redirect } from "next/navigation";
 
 export default function PortalPage() {
-  return <PortalApp />;
+  redirect("/");
 }
-
