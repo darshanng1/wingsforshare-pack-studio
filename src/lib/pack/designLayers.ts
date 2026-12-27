@@ -91,6 +91,16 @@ export function makeLayerId(prefix = "el"): string {
  * Rich, 100% editable commercial starter layout (front + back) so users
  * never start from an intimidating blank canvas.
  */
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.58;
+}
+
 export function createStarterLayeredDoc(params?: {
   brandName?: string;
   subtitle?: string;
@@ -101,7 +111,9 @@ export function createStarterLayeredDoc(params?: {
   bgImageUrl?: string | null;
 }): LayeredDesignDoc {
   const lang: LabelLang = params?.labelLang ?? "en";
-  const accent = params?.accentHex || "#144954";
+  // Ensure the starter pack base always has rich dark contrast so ivory typography pops sharply!
+  const rawAccent = params?.accentHex || "#144954";
+  const accent = isLightHex(rawAccent) ? "#144954" : rawAccent;
   const gold = params?.secondaryHex || "#d4af64";
   const brand = (params?.brandName || "COORG ESTATE").trim();
   const sub = (params?.subtitle || "Degree Filter Coffee").trim();
@@ -177,7 +189,7 @@ export function createStarterLayeredDoc(params?: {
       y: 0.52,
       text: sub,
       fontSize: 50,
-      color: accent,
+      color: "#144954",
       fontWeight: 700,
       align: "center",
       lang,
