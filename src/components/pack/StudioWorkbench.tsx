@@ -1903,10 +1903,17 @@ export function StudioWorkbench() {
                           onClick={() =>
                             patch({
                               photoId: a.id,
+                              templateId: a.defaultTemplateId,
+                              brandName: a.defaultBrand,
+                              subtitle: a.defaultSubtitle,
+                              weightText: a.defaultWeight,
+                              finishId: a.defaultFinish,
+                              stage: a.defaultStage,
                               designStyle: PHOTO_STYLES[a.id],
                               accentHex: a.primaryHex,
                               secondaryHex: a.accentHex,
                               artworkDataUrl: null,
+                              dimensions: null,
                             })
                           }
                           className={`overflow-hidden rounded-xl border text-left transition-colors ${
@@ -2182,10 +2189,10 @@ export function StudioWorkbench() {
             {!hasRenderUnlock && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center overflow-hidden"
               >
-                <span className="-rotate-[22deg] select-none whitespace-nowrap text-center font-aero text-4xl uppercase tracking-[0.28em] text-black/[0.08] drop-shadow-[0_1px_0_rgba(255,255,255,0.22)] sm:text-5xl">
-                  WINGSFORSHARE · PREVIEW
+                <span className="select-none rounded-full border border-black/10 bg-white/55 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-black/45 backdrop-blur-sm">
+                  Preview · Watermark removed after payment
                 </span>
               </div>
             )}

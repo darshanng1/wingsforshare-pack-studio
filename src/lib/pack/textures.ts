@@ -504,11 +504,11 @@ function drawPhotoRetailLabel(
 
     // Bold top commercial badge pill (instant shelf hierarchy!)
     if (!opts.uploadedImage) {
-      const badgeFontSize = isPortrait ? 26 : 18;
+      const badgeFontSize = isPortrait ? 32 : 24;
       ctx.font = `700 ${badgeFontSize}px "IBM Plex Mono", monospace`;
       const badgeText = meta.eyebrow;
-      const bw = Math.min(maxCenterW, ctx.measureText(badgeText).width + (isPortrait ? 64 : 44));
-      const bh = isPortrait ? 52 : 36;
+      const bw = Math.min(maxCenterW, ctx.measureText(badgeText).width + (isPortrait ? 72 : 52));
+      const bh = isPortrait ? 60 : 44;
       ctx.fillStyle = isDarkInk ? meta.primaryHex : accent;
       drawRoundedRect(ctx, cx - bw / 2, eyeY - bh / 2, bw, bh, bh / 2);
       ctx.fill();
@@ -564,18 +564,18 @@ function drawPhotoRetailLabel(
     // High-contrast crisp subtitle (never faint!)
     ctx.save();
     if (!isDarkInk) {
-      ctx.shadowColor = "rgba(0,0,0,0.32)";
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = "rgba(0,0,0,0.34)";
+      ctx.shadowBlur = 12;
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = meta.mutedInkHex;
-    ctx.font = `700 ${isPortrait ? 52 : 34}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 72 : 48), maxCenterW);
+    ctx.fillStyle = isDarkInk ? meta.inkHex : meta.mutedInkHex;
+    ctx.font = `700 ${isPortrait ? 60 : 42}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 76 : 52), maxCenterW);
     ctx.restore();
 
     // Bold retail spec pill (clear claims sell!)
-    const specY = afterTitleY + (isPortrait ? 152 : 104);
+    const specY = afterTitleY + (isPortrait ? 162 : 114);
     const specText = `NET ${wt}  ·  ${
       meta.id === "coffee" || meta.id === "espresso"
         ? "100% ARABICA"
@@ -591,23 +591,23 @@ function drawPhotoRetailLabel(
                   ? "FLUORIDE FREE"
                   : "SMALL BATCH"
     }`;
-    const pillFontSize = isPortrait ? 26 : 18;
+    const pillFontSize = isPortrait ? 32 : 24;
     ctx.font = `700 ${pillFontSize}px "IBM Plex Mono", monospace`;
     const measuredPillTextW = ctx.measureText(specText).width;
-    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 440 : 340, measuredPillTextW + (isPortrait ? 76 : 52)));
-    const pillH = isPortrait ? 60 : 42;
+    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 480 : 390, measuredPillTextW + (isPortrait ? 84 : 60)));
+    const pillH = isPortrait ? 68 : 50;
     ctx.fillStyle = isDarkInk
-      ? "rgba(255,255,255,0.88)"
-      : "rgba(8,12,18,0.56)";
+      ? meta.primaryHex
+      : "rgba(8,12,18,0.68)";
     drawRoundedRect(ctx, cx - pillW / 2, specY - pillH / 2, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = isDarkInk ? `${meta.primaryHex}66` : `${accent}dd`;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isDarkInk ? meta.primaryHex : `${accent}ee`;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = meta.inkHex;
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(specText, cx, specY + 1, pillW - 28);
   }
 }
