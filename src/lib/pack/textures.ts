@@ -345,6 +345,124 @@ function drawPhotoRetailLabel(
     ? '"Cormorant Garamond", Georgia, serif'
     : '"DM Sans", "Helvetica Neue", Arial, sans-serif';
 
+  // -------- BESPOKE FLAGSHIP MODERN POP COFFEE POUCH (LIGHT CREAM, EMERALD, CORAL & MARIGOLD) --------
+  if (meta.id === "coffee_pop" && isPortrait) {
+    // Full-bleed crisp sunlit cream botanical risograph illustration — ZERO muddy scrim!
+    ctx.fillStyle = "#f8f3e8";
+    ctx.fillRect(0, 0, width, height);
+    drawArtworkFitted(ctx, img, width, height, "cover", 1, "#f8f3e8");
+
+    // Top bright multi-color D2C flavor stripe across the seal seam
+    const stripeY = 0;
+    ctx.fillStyle = "#007f5f";
+    ctx.fillRect(0, stripeY, width * 0.6, 28);
+    ctx.fillStyle = "#ff5a36";
+    ctx.fillRect(width * 0.6, stripeY, width * 0.25, 28);
+    ctx.fillStyle = "#ffb703";
+    ctx.fillRect(width * 0.85, stripeY, width * 0.15, 28);
+
+    const cx = width / 2;
+    const eyeY = 428; // Cleanly below the pouch zipper & flush cream degassing valve!
+    const maxW = width - 200;
+
+    // Optional compact uploaded logo sits cleanly right in the top eyebrow slot
+    if (opts.uploadedImage && (opts.logoPosition ?? "top") !== "bottom" && (opts.logoPosition ?? "top") !== "center" && (opts.logoPosition ?? "top") !== "corner") {
+      const { maxW: lw, maxH: lh } = computeCompactLogoBounds(width, height, true, opts.logoPosition ?? "top", opts.logoScale ?? 1, 190);
+      const nudge = Math.round(110 * (Math.max(-25, Math.min(25, opts.logoOffsetY ?? 0)) / 100));
+      const lx = (opts.logoPosition ?? "top") === "top-left" ? 132 : cx;
+      drawLogoLockup(
+        ctx,
+        opts.uploadedImage,
+        lx,
+        eyeY - 12 + nudge,
+        lw,
+        lh,
+        (opts.logoPosition ?? "top") === "top-left" ? "left" : "center",
+        opts.logoPlate ?? "none"
+      );
+    } else {
+      // Vibrant coral eyebrow capsule (pops cleanly on cream!)
+      const badgeText = meta.eyebrow;
+      ctx.font = `800 28px "IBM Plex Mono", monospace`;
+      const bw = Math.min(maxW, ctx.measureText(badgeText).width + 64);
+      const bh = 54;
+      ctx.fillStyle = "#ff5a36";
+      drawRoundedRect(ctx, cx - bw / 2, eyeY - bh / 2, bw, bh, bh / 2);
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(badgeText, cx, eyeY + 1, bw - 24);
+    }
+
+    // Oversized ultra-crisp dark espresso modern display wordmark
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#1b140e";
+    let titleSize = lines.length > 1 ? 186 : brand.length > 9 ? 184 : 238;
+    ctx.font = `900 ${titleSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    const widest = lines.reduce((m, ln) => Math.max(m, ctx.measureText(ln).width), 1);
+    if (widest > maxW) {
+      titleSize = Math.max(96, Math.floor(titleSize * (maxW / widest)));
+      ctx.font = `900 ${titleSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    }
+    const titleY = eyeY + (lines.length > 1 ? 156 : 168);
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, cx, titleY + idx * (titleSize * 0.9), maxW);
+    });
+
+    const subY = titleY + lines.length * (titleSize * 0.9) + (lines.length > 1 ? 8 : -20);
+    // Crisp emerald modern subtitle
+    ctx.fillStyle = "#007f5f";
+    ctx.font = `800 62px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(sub.toUpperCase(), cx, subY, maxW);
+
+    // Candy-colored tasting-note chips row (instant modern shelf personality!)
+    const chips: { label: string; bg: string; fg: string }[] = [
+      { label: "COCOA", bg: "#2b1810", fg: "#fdf6e9" },
+      { label: "ALMOND", bg: "#ffb703", fg: "#1b140e" },
+      { label: "HONEY", bg: "#007f5f", fg: "#ffffff" },
+    ];
+    const chipY = subY + 94;
+    const chipH = 52;
+    const chipGap = 18;
+    ctx.font = `800 28px "IBM Plex Mono", monospace`;
+    const widths = chips.map((c) => ctx.measureText(c.label).width + 52);
+    const totalW = widths.reduce((a, b) => a + b, 0) + chipGap * (chips.length - 1);
+    let cursorX = cx - totalW / 2;
+    chips.forEach((c, i) => {
+      const cw = widths[i];
+      ctx.fillStyle = c.bg;
+      drawRoundedRect(ctx, cursorX, chipY - chipH / 2, cw, chipH, chipH / 2);
+      ctx.fill();
+      ctx.fillStyle = c.fg;
+      ctx.fillText(c.label, cursorX + cw / 2, chipY + 1);
+      cursorX += cw + chipGap;
+    });
+
+    // Iconic typography tucked RIGHT INSIDE the rising marigold sun at the bottom!
+    ctx.fillStyle = "#1b140e";
+    ctx.font = `900 54px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(`NET ${wt.toUpperCase()}`, cx, height - 168);
+    ctx.font = `800 28px "IBM Plex Mono", monospace`;
+    ctx.fillText("100% ARABICA  ·  MEDIUM ROAST", cx, height - 108);
+
+    // Crisp green FSSAI Veg square at bottom-right
+    const boxS = 50;
+    const vx = width - 126;
+    const vy = height - 126;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(vx - 6, vy - 6, boxS + 12, boxS + 12);
+    ctx.strokeStyle = "#007f5f";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(vx, vy, boxS, boxS);
+    ctx.fillStyle = "#007f5f";
+    ctx.beginPath();
+    ctx.arc(vx + boxS / 2, vy + boxS / 2, boxS * 0.27, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
   // Subtle edge depth vignette so the label feels printed onto curved 3D stock
   const vig = ctx.createRadialGradient(
     width * 0.5,
@@ -735,7 +853,7 @@ function isCoffeePouchLogoHandledInline(opts: LabelOptions, isPortrait: boolean)
       opts.uploadedImage &&
       !opts.artworkImage &&
       opts.photoMeta &&
-      (opts.photoMeta.id.startsWith("coffee") || opts.photoMeta.id === "espresso")
+      (opts.photoMeta.id === "coffee_pop" || opts.photoMeta.id.startsWith("coffee") || opts.photoMeta.id === "espresso")
   );
 }
 
@@ -1927,19 +2045,21 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
     }
 
     const useMatchedColorBack = !opts.isLandscape && pickContrastInk(opts.accentHex) === "#ffffff";
+    const isSunlitCoffeeBack = !opts.isLandscape && opts.secondaryHex === "#ff5a36";
     const isDarkBack = opts.designStyle === "luxe" || useMatchedColorBack;
-    const bgHex =
-      opts.designStyle === "luxe"
+    const bgHex = isSunlitCoffeeBack
+      ? "#f8f3e8"
+      : opts.designStyle === "luxe"
         ? "#131211"
         : useMatchedColorBack
           ? opts.accentHex
           : "#fbfaf7";
     const goldHex = opts.secondaryHex || "#f5b856";
-    const ink = isDarkBack ? "#ffffff" : "#0f172a";
-    const mutedInk = isDarkBack ? "rgba(255,255,255,0.84)" : "#283548";
-    const borderInk = isDarkBack ? `${goldHex}aa` : "#0f172a";
-    const rowLineInk = isDarkBack ? "rgba(255,255,255,0.2)" : "rgba(15,23,42,0.22)";
-    const bandHex = isDarkBack ? goldHex : opts.accentHex;
+    const ink = isDarkBack ? "#ffffff" : "#1b140e";
+    const mutedInk = isDarkBack ? "rgba(255,255,255,0.84)" : "#3a3128";
+    const borderInk = isSunlitCoffeeBack ? "#007f5f" : isDarkBack ? `${goldHex}aa` : "#0f172a";
+    const rowLineInk = isDarkBack ? "rgba(255,255,255,0.2)" : "rgba(27,20,14,0.16)";
+    const bandHex = isSunlitCoffeeBack ? "#007f5f" : isDarkBack ? goldHex : opts.accentHex;
 
     const copy = getBackPanelCopy(opts.industryLabel || "food");
     ctx.fillStyle = bgHex;
@@ -2014,8 +2134,18 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       const contentW = width - padX * 2;
 
       // Subtle gold hairline top & brand masthead (leaving space under zipper seal)
-      ctx.fillStyle = bandHex;
-      ctx.fillRect(0, 0, width, 18);
+      const isSunlitPopBack = !isDarkBack && opts.secondaryHex === "#ff5a36";
+      if (isSunlitPopBack) {
+        ctx.fillStyle = "#007f5f";
+        ctx.fillRect(0, 0, width * 0.6, 28);
+        ctx.fillStyle = "#ff5a36";
+        ctx.fillRect(width * 0.6, 0, width * 0.25, 28);
+        ctx.fillStyle = "#ffb703";
+        ctx.fillRect(width * 0.85, 0, width * 0.15, 28);
+      } else {
+        ctx.fillStyle = bandHex;
+        ctx.fillRect(0, 0, width, 18);
+      }
 
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";

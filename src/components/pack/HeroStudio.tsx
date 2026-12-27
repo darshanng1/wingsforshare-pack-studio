@@ -26,6 +26,7 @@ const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
   matcha: "minimal",
   espresso: "editorial",
   parfumerie: "editorial",
+  coffee_pop: "colorblock",
   coffee: "editorial",
   coffee_terracotta: "colorblock",
   coffee_cobalt: "bold",

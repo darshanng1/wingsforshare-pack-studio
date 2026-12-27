@@ -115,7 +115,7 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v5";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v6";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";
@@ -165,6 +165,7 @@ type InspectorTab = "shape" | "artwork" | "style" | "stage";
 type ViewportMode = "3d" | "dieline";
 
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
+  coffee_pop: "colorblock",
   coffee: "editorial",
   coffee_terracotta: "colorblock",
   coffee_cobalt: "bold",
@@ -199,6 +200,21 @@ interface CoffeeDesignOption {
 }
 
 const COFFEE_COLLECTION: CoffeeDesignOption[] = [
+  {
+    id: "sunlit-pop",
+    label: "00 · Sunlit Pop (Flagship)",
+    roast: "Modern Light",
+    swatch: "linear-gradient(135deg, #f8f3e8 0%, #007f5f 48%, #ffb703 78%, #ff5a36 100%)",
+    brand: "MALABAR",
+    subtitle: "Filter Coffee",
+    weight: "250 g",
+    primaryHex: "#f6efe2",
+    secondaryHex: "#ff5a36",
+    style: "colorblock",
+    finish: "matte",
+    stage: "daylight",
+    photoId: "coffee_pop",
+  },
   {
     id: "malabar",
     label: "01 · Malabar Emerald",
@@ -395,7 +411,7 @@ const FINISH_HINTS: Record<MaterialFinishId, string> = {
 };
 
 function defaultConfig(): PackConfig {
-  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "coffee") ?? PHOTO_ART_ASSETS[0];
+  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "coffee_pop") ?? PHOTO_ART_ASSETS[0];
   return {
     templateId: hero.defaultTemplateId,
     brandName: hero.defaultBrand,

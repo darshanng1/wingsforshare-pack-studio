@@ -1,5 +1,6 @@
 import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 
+const coffeePopUrl = "/art/coffee_modern_pop_art.jpg";
 const matchaArtUrl = "/art/matcha_editorial_art.jpg";
 const espressoArtUrl = "/art/espresso_reserve_art.jpg";
 const coffeeTerracottaUrl = "/art/coffee_terracotta_art.jpg";
@@ -17,6 +18,7 @@ const spiceArtUrl = "/art/spice_pack_art_1797698900694.webp";
 const honeyArtUrl = "/art/honey_jar_art_1797698902686.webp";
 
 export type PhotoArtId =
+  | "coffee_pop"
   | "coffee"
   | "coffee_terracotta"
   | "coffee_cobalt"
@@ -55,6 +57,26 @@ export interface PhotoArtAsset {
 }
 
 export const PHOTO_ART_ASSETS: PhotoArtAsset[] = [
+  {
+    id: "coffee_pop",
+    label: "Sunlit Arabica",
+    src: coffeePopUrl,
+    layout: "top-center-dark",
+    serifTitle: false,
+    inkHex: "#1b140e",
+    mutedInkHex: "#007f5f",
+    accentHex: "#ff5a36",
+    primaryHex: "#f6efe2",
+    eyebrow: "SINGLE ORIGIN · CHIKMAGALUR",
+    footerTag: "100% ARABICA",
+    vegMark: true,
+    defaultTemplateId: "pouch",
+    defaultBrand: "MALABAR",
+    defaultSubtitle: "Filter Coffee",
+    defaultWeight: "250 g",
+    defaultFinish: "matte",
+    defaultStage: "daylight",
+  },
   {
     id: "coffee",
     label: "Malabar Estate",
