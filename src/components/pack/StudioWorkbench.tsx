@@ -112,7 +112,7 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v2";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v3";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";
@@ -178,22 +178,22 @@ const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
 const STAGE_OPTIONS: { id: StageId; label: string; swatch: string }[] = [
   {
     id: "daylight",
-    label: "Daylight",
-    swatch: "linear-gradient(160deg, #f6f0e6 0%, #d9cdb8 100%)",
+    label: "Studio White",
+    swatch: "linear-gradient(160deg, #ffffff 0%, #eae8e3 100%)",
   },
   {
     id: "podium",
-    label: "Podium",
-    swatch: "linear-gradient(160deg, #f0ebe2 0%, #c4baa9 100%)",
+    label: "Stone Sweep",
+    swatch: "linear-gradient(160deg, #f5f2ec 0%, #ddd7cc 100%)",
   },
   {
     id: "warm",
-    label: "Warm",
-    swatch: "linear-gradient(160deg, #f5e6d0 0%, #c9a97f 100%)",
+    label: "Warm Linen",
+    swatch: "linear-gradient(160deg, #faf1e5 0%, #e2d1ba 100%)",
   },
   {
     id: "dark",
-    label: "Dark",
+    label: "Obsidian",
     swatch: "linear-gradient(160deg, #4a3b30 0%, #0d0a08 100%)",
   },
 ];
@@ -230,7 +230,7 @@ function defaultConfig(): PackConfig {
     accentHex: hero.primaryHex,
     secondaryHex: hero.accentHex,
     photoId: hero.id,
-    stage: hero.defaultStage,
+    stage: "daylight",
     logoDataUrl: null,
     artworkDataUrl: null,
     backArtworkDataUrl: null,

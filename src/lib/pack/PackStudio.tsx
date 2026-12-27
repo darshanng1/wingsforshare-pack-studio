@@ -125,56 +125,151 @@ const STAGES: Record<
     floor: number;
     key: number;
     keyIntensity: number;
+    fillIntensity: number;
+    rimIntensity: number;
     hemi: number;
     exposure: number;
+    shadowOpacity: number;
     darkLabel: boolean;
   }
 > = {
   daylight: {
-    bg: 0xf2ece2,
-    bgEdge: 0xd5ccbe,
-    css: "#ede7dc",
-    floor: 0xe4ddd0,
-    key: 0xfff6e8,
-    keyIntensity: 2.25,
-    hemi: 0.5,
-    exposure: 1,
+    bg: 0xffffff,
+    bgEdge: 0xeceae5,
+    css: "#f6f5f2",
+    floor: 0xf6f5f2,
+    key: 0xfffaf2,
+    keyIntensity: 1.55,
+    fillIntensity: 0.95,
+    rimIntensity: 0.85,
+    hemi: 1.15,
+    exposure: 1.02,
+    shadowOpacity: 0.62,
     darkLabel: false,
   },
   warm: {
-    bg: 0xf5e6d0,
-    bgEdge: 0xd6bd9c,
-    css: "#f1e4d2",
-    floor: 0xe6d7c2,
-    key: 0xffe3c0,
-    keyIntensity: 2.15,
-    hemi: 0.46,
-    exposure: 1,
+    bg: 0xfaf1e5,
+    bgEdge: 0xe2d1ba,
+    css: "#f3e8d8",
+    floor: 0xf1e5d4,
+    key: 0xffe9cc,
+    keyIntensity: 1.6,
+    fillIntensity: 0.88,
+    rimIntensity: 0.9,
+    hemi: 1.05,
+    exposure: 1.02,
+    shadowOpacity: 0.68,
     darkLabel: false,
   },
   podium: {
-    bg: 0xeee9e0,
-    bgEdge: 0xcbc2b3,
-    css: "#e8e3da",
-    floor: 0xdfd8cc,
+    bg: 0xf5f2ec,
+    bgEdge: 0xddd7cc,
+    css: "#ece8e0",
+    floor: 0xeae5dc,
     key: 0xfff8ee,
-    keyIntensity: 2.3,
-    hemi: 0.5,
-    exposure: 1,
+    keyIntensity: 1.62,
+    fillIntensity: 0.9,
+    rimIntensity: 0.92,
+    hemi: 1.08,
+    exposure: 1.02,
+    shadowOpacity: 0.72,
     darkLabel: false,
   },
   dark: {
-    bg: 0x2a211b,
-    bgEdge: 0x080605,
-    css: "#17120f",
-    floor: 0x1e1713,
-    key: 0xffe8cf,
-    keyIntensity: 2.5,
-    hemi: 0.42,
-    exposure: 1.05,
+    bg: 0x352f2a,
+    bgEdge: 0x161311,
+    css: "#211d1a",
+    floor: 0x26211d,
+    key: 0xffeedb,
+    keyIntensity: 1.9,
+    fillIntensity: 0.72,
+    rimIntensity: 1.45,
+    hemi: 0.78,
+    exposure: 1.06,
+    shadowOpacity: 0.85,
     darkLabel: true,
   },
 };
+
+/**
+ * Generates paired roughnessMap + metalnessMap from a label canvas so gold/foil
+ * borders and accents catch bright softbox highlights like real foil stamping
+ * while paper stock stays velvety matte.
+ */
+function createLabelFoilMaps(
+  labelTexture: THREE.CanvasTexture,
+  finishId: string,
+  designStyle: string | undefined,
+  secondaryHex: string | undefined
+): { roughnessMap: THREE.CanvasTexture; metalnessMap: THREE.CanvasTexture } | null {
+  const enableFoil = finishId === "foil" || designStyle === "luxe";
+  const srcCanvas = labelTexture.image as HTMLCanvasElement | undefined;
+  if (!enableFoil || !srcCanvas || !srcCanvas.width || !srcCanvas.height) return null;
+
+  const target = new THREE.Color(secondaryHex || "#cbb07a");
+  const tr = target.r * 255;
+  const tg = target.g * 255;
+  const tb = target.b * 255;
+
+  const w = Math.max(128, Math.round(srcCanvas.width / 4));
+  const h = Math.max(128, Math.round(srcCanvas.height / 4));
+
+  const sampleCanvas = document.createElement("canvas");
+  sampleCanvas.width = w;
+  sampleCanvas.height = h;
+  const sCtx = sampleCanvas.getContext("2d");
+  if (!sCtx) return null;
+  sCtx.drawImage(srcCanvas, 0, 0, w, h);
+  const srcData = sCtx.getImageData(0, 0, w, h).data;
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = w;
+  roughCanvas.height = h;
+  const rCtx = roughCanvas.getContext("2d");
+
+  const metalCanvas = document.createElement("canvas");
+  metalCanvas.width = w;
+  metalCanvas.height = h;
+  const mCtx = metalCanvas.getContext("2d");
+  if (!rCtx || !mCtx) return null;
+
+  const rImg = rCtx.createImageData(w, h);
+  const mImg = mCtx.createImageData(w, h);
+
+  const baseRough = finishId === "foil" ? 115 : 214; // 0.45 satin vs 0.84 matte paper
+  const baseMetal = finishId === "foil" ? 56 : 0;
+
+  for (let i = 0; i < srcData.length; i += 4) {
+    const r = srcData[i];
+    const g = srcData[i + 1];
+    const b = srcData[i + 2];
+    const dist = Math.hypot(r - tr, g - tg, b - tb);
+    const isGoldish = r > 150 && g > 115 && b < g * 0.92 && r > b + 28;
+    const isFoilPixel = dist < 68 || (finishId === "foil" && isGoldish);
+
+    const rv = isFoilPixel ? 54 : baseRough; // ~0.21 mirror-satin foil vs matte paper
+    const mv = isFoilPixel ? 228 : baseMetal; // ~0.89 metallic glint
+
+    rImg.data[i] = rv;
+    rImg.data[i + 1] = rv;
+    rImg.data[i + 2] = rv;
+    rImg.data[i + 3] = 255;
+
+    mImg.data[i] = mv;
+    mImg.data[i + 1] = mv;
+    mImg.data[i + 2] = mv;
+    mImg.data[i + 3] = 255;
+  }
+
+  rCtx.putImageData(rImg, 0, 0);
+  mCtx.putImageData(mImg, 0, 0);
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.needsUpdate = true;
+  const metalnessMap = new THREE.CanvasTexture(metalCanvas);
+  metalnessMap.needsUpdate = true;
+  return { roughnessMap, metalnessMap };
+}
 
 const CAMERA_PRESETS: Record<
   CameraPresetId,
@@ -350,7 +445,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.VSMShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.setClearColor(0x000000, 0);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
@@ -399,10 +494,10 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       };
       controls.update();
 
-      const hemi = new THREE.HemisphereLight(0xfff7ec, 0x776a5d, 0.5);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xcbc3b8, initialStage.hemi);
       scene.add(hemi);
-      const keyLight = new THREE.DirectionalLight(0xfff8ee, 2.3);
-      keyLight.position.set(3.4, 7.6, 6.2);
+      const keyLight = new THREE.DirectionalLight(initialStage.key, initialStage.keyIntensity);
+      keyLight.position.set(4.2, 7.8, 6.4);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(2048, 2048);
       keyLight.shadow.camera.near = 1;
@@ -413,11 +508,13 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       keyLight.shadow.camera.bottom = -3;
       keyLight.shadow.bias = -0.00025;
       keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 6;
-      keyLight.shadow.blurSamples = 16;
+      keyLight.shadow.radius = 4;
       scene.add(keyLight);
-      const rimLight = new THREE.DirectionalLight(0xffe6cf, 0.9);
-      rimLight.position.set(-4, 3.5, -4.5);
+      const fillLight = new THREE.DirectionalLight(0xf3f7ff, initialStage.fillIntensity);
+      fillLight.position.set(-5.8, 3.6, 5.2);
+      scene.add(fillLight);
+      const rimLight = new THREE.DirectionalLight(0xfff1df, initialStage.rimIntensity);
+      rimLight.position.set(-4.2, 3.8, -5.0);
       scene.add(rimLight);
 
       const floorFadeTex = createFloorFadeAlphaTexture();
@@ -453,6 +550,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       let built: BuiltTemplate | null = null;
       let labelTexture: THREE.CanvasTexture | null = null;
       let backTexture: THREE.CanvasTexture | null = null;
+      let foilMaps: { roughnessMap: THREE.CanvasTexture; metalnessMap: THREE.CanvasTexture } | null = null;
 
       let dirty = true;
       let builtOnce = false;
@@ -483,12 +581,14 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         const useTransparent = Boolean(cfg.transparentBg);
         scene.background = useTransparent ? null : backdropTextures[cfg.stage];
         floor.visible = !useTransparent;
-        contactMat.opacity = useTransparent ? 0.55 : 0.9;
+        contactMat.opacity = useTransparent ? 0.42 : stage.shadowOpacity;
         floorMat.color.setHex(stage.floor);
         renderer.toneMappingExposure = stage.exposure;
         hemi.intensity = stage.hemi;
         keyLight.color.setHex(stage.key);
         keyLight.intensity = stage.keyIntensity;
+        fillLight.intensity = stage.fillIntensity;
+        rimLight.intensity = stage.rimIntensity;
         container.dataset.stage = cfg.stage;
 
         const meta = getTemplateMeta(cfg.templateId);
@@ -556,20 +656,43 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           maxAnisotropy,
         });
 
+        if (foilMaps) {
+          foilMaps.roughnessMap.dispose();
+          foilMaps.metalnessMap.dispose();
+          foilMaps = null;
+        }
+        const nextFoilMaps = createLabelFoilMaps(
+          newLabel,
+          cfg.finishId,
+          cfg.designStyle,
+          cfg.secondaryHex
+        );
+        foilMaps = nextFoilMaps;
+
         const isMattePaper = cfg.finishId === "matte" || cfg.finishId === "kraft";
         nextBuilt.labelMaterials.forEach((m) => {
           m.bumpMap = isMattePaper ? paperBump : null;
-          m.bumpScale = cfg.finishId === "kraft" ? 0.012 : isMattePaper ? 0.005 : 0;
-          m.roughness =
-            cfg.finishId === "gloss" ? 0.34 : cfg.finishId === "foil" ? 0.3 : 0.82;
-          m.metalness = cfg.finishId === "foil" ? 0.14 : 0.02;
-          m.envMapIntensity =
-            cfg.finishId === "foil" ? 0.38 : cfg.finishId === "gloss" ? 0.34 : 0.14;
+          m.bumpScale = cfg.finishId === "kraft" ? 0.011 : isMattePaper ? 0.004 : 0;
+          if (nextFoilMaps) {
+            m.roughnessMap = nextFoilMaps.roughnessMap;
+            m.metalnessMap = nextFoilMaps.metalnessMap;
+            m.roughness = 1;
+            m.metalness = 1;
+            m.envMapIntensity = cfg.finishId === "foil" ? 1.05 : 0.92;
+          } else {
+            m.roughnessMap = null;
+            m.metalnessMap = null;
+            m.roughness = cfg.finishId === "gloss" ? 0.24 : 0.82;
+            m.metalness = 0.02;
+            m.envMapIntensity =
+              cfg.finishId === "gloss" ? 0.78 : cfg.finishId === "kraft" ? 0.32 : 0.42;
+          }
           m.needsUpdate = true;
         });
         nextBuilt.backLabelMaterials.forEach((m) => {
           m.roughness =
-            cfg.finishId === "gloss" ? 0.38 : cfg.finishId === "foil" ? 0.34 : 0.82;
+            cfg.finishId === "gloss" ? 0.28 : cfg.finishId === "foil" ? 0.3 : 0.82;
+          m.envMapIntensity = cfg.finishId === "gloss" ? 0.72 : cfg.finishId === "foil" ? 0.85 : 0.4;
           m.needsUpdate = true;
         });
 
@@ -1031,6 +1154,11 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         }
         labelTexture?.dispose();
         backTexture?.dispose();
+        if (foilMaps) {
+          foilMaps.roughnessMap.dispose();
+          foilMaps.metalnessMap.dispose();
+          foilMaps = null;
+        }
         paperBump.dispose();
         contactTexture.dispose();
         contactMat.dispose();

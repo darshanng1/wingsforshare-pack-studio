@@ -1989,9 +1989,9 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
       size / 2,
       size * 0.48
     );
-    grad.addColorStop(0, "rgba(15, 23, 42, 0.46)");
-    grad.addColorStop(0.45, "rgba(15, 23, 42, 0.18)");
-    grad.addColorStop(1, "rgba(15, 23, 42, 0)");
+    grad.addColorStop(0, "rgba(24, 21, 18, 0.32)");
+    grad.addColorStop(0.4, "rgba(24, 21, 18, 0.12)");
+    grad.addColorStop(1, "rgba(24, 21, 18, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }

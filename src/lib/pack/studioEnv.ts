@@ -9,7 +9,8 @@ export function createCommercialStudioEnv(
   renderer: THREE.WebGLRenderer
 ): THREE.Texture {
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x1f242c);
+  // Bright neutral photography light-tent enclosure — eliminates muddy grey/black shading
+  envScene.background = new THREE.Color(0xeae6df);
 
   const addSoftbox = (
     w: number,
@@ -30,26 +31,31 @@ export function createCommercialStudioEnv(
     envScene.add(mesh);
   };
 
-  // Overhead diffused silk scrim
-  addSoftbox(14, 14, [0, 9, 0], [0, 0, 0], 0xffffff, 1.55);
+  // Large overhead diffused silk scrim
+  addSoftbox(18, 18, [0, 9.5, 0], [0, 0, 0], 0xffffff, 1.35);
 
-  // Key vertical stripbox (front-right warm white) — gives packaging sharp curved edge highlights
-  addSoftbox(2.4, 12, [7.5, 2.2, 6.2], [0, 1.2, 0], 0xfff7ec, 2.8);
+  // Broad wrap-around front-right fill + crisp vertical key stripbox for clean cylindrical sheen
+  addSoftbox(10, 12, [8.5, 2.5, 6.5], [0, 1.2, 0], 0xfffaf2, 1.15);
+  addSoftbox(1.8, 13, [6.2, 2.4, 5.4], [0, 1.2, 0], 0xffffff, 2.35);
 
-  // Subtle fill softbox (front-left cool daylight)
-  addSoftbox(5.5, 9, [-8.5, 2.6, 5.2], [0, 1.2, 0], 0xeef4ff, 1.25);
+  // Broad cool-daylight left fill wall (prevents dark shaded side on bottles, cans & pouches)
+  addSoftbox(11, 12, [-9, 2.8, 5.5], [0, 1.2, 0], 0xf3f7ff, 1.05);
+  addSoftbox(1.6, 12, [-6.4, 2.2, 4.8], [0, 1.2, 0], 0xffffff, 1.65);
 
-  // Crisp narrow rim strip (back-left) — separates dark pouches, glass & bottles from background
-  addSoftbox(2.2, 13, [-6.5, 3.0, -7.2], [0, 1.2, 0], 0xffffff, 2.5);
+  // Clean rear wrap + twin rim strips to separate silhouettes cleanly on both light & dark sweeps
+  addSoftbox(16, 10, [0, 3.2, -9.5], [0, 1.2, 0], 0xf7f5f0, 0.9);
+  addSoftbox(2.0, 13, [-6.2, 3.0, -7.2], [0, 1.2, 0], 0xffffff, 1.9);
+  addSoftbox(2.2, 12, [6.4, 2.6, -7.0], [0, 1.2, 0], 0xfff6ea, 1.45);
 
-  // Subtle rear-right kicker
-  addSoftbox(2.6, 10, [6.8, 2.5, -6.8], [0, 1.2, 0], 0xfff3de, 1.6);
+  // Subtle dark negative-fill cards at extreme sides for crisp product contrast (real tabletop trick)
+  addSoftbox(2.2, 10, [10.5, 1.8, -1.5], [0, 1.2, 0], 0x56595e, 0.45);
+  addSoftbox(2.2, 10, [-10.5, 1.8, -1.5], [0, 1.2, 0], 0x56595e, 0.45);
 
-  // Soft neutral bounce floor
-  addSoftbox(24, 24, [0, -5, 0], [0, 0, 0], 0x6b7280, 0.45);
+  // Bright neutral tabletop bounce floor
+  addSoftbox(26, 26, [0, -5, 0], [0, 0, 0], 0xdcd7cf, 0.72);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(envScene, 0.03).texture;
+  const envTex = pmrem.fromScene(envScene, 0.025).texture;
 
   envScene.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
@@ -79,14 +85,14 @@ export function createStudioBackdropTexture(
   if (ctx) {
     const grad = ctx.createRadialGradient(
       size * 0.5,
-      size * 0.42,
-      size * 0.05,
+      size * 0.45,
+      size * 0.1,
       size * 0.5,
       size * 0.5,
-      size * 0.72
+      size * 0.85
     );
     grad.addColorStop(0, centerHex);
-    grad.addColorStop(0.55, centerHex);
+    grad.addColorStop(0.62, centerHex);
     grad.addColorStop(1, edgeHex);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
