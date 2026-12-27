@@ -23,9 +23,11 @@ import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
 import { MERCHANT, formatInr, type UpiOrderItem } from "@/lib/pack/services";
 import {
+  DEMO_ACCOUNT,
   getSession,
   resetPassword,
   signIn,
+  signInAsDemo,
   signOut,
   signUp,
   type UserRecord,
@@ -476,7 +478,7 @@ export function PackagingShowcaseApp() {
     try {
       const user =
         authMode === "signup"
-          ? signUp(authName, authEmail, authPassword)
+          ? signUp(authEmail, authName, authPassword)
           : authMode === "reset"
             ? resetPassword(authEmail, authPassword)
             : signIn(authEmail, authPassword);
@@ -1358,6 +1360,23 @@ export function PackagingShowcaseApp() {
                 : authMode === "reset"
                   ? "Reset Password & Sign In"
                   : "Sign In"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const user = signInAsDemo();
+                setSession(user);
+                setAuthOpen(false);
+                setAuthError(null);
+                notify(`Signed in as Test Account (${DEMO_ACCOUNT.email})`);
+                if (pendingCheckout) {
+                  setPendingCheckout(false);
+                  setCheckoutOpen(true);
+                }
+              }}
+              className="h-9 w-full rounded-full border border-white/20 bg-white/[0.06] text-[11px] font-semibold text-white/85 hover:border-[#e85a2a] hover:text-white"
+            >
+              Use Test Account ({DEMO_ACCOUNT.email})
             </button>
             <div className="flex justify-between text-[11px] text-white/65">
               {authMode !== "signin" ? (

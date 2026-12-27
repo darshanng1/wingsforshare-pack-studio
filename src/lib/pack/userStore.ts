@@ -50,21 +50,43 @@ export function getSession(): UserRecord | null {
   return readJson<UserRecord>(SESSION_KEY);
 }
 
+export const DEMO_ACCOUNT = {
+  email: "demo@wingsforshare.com",
+  name: "Demo Tester",
+  password: "demo1234",
+} as const;
+
 export function signUp(email: string, name: string, password: string): UserRecord {
+  const key = email.trim().toLowerCase();
+  const cleanName = name.trim() || "Customer";
   const users = readJson<Record<string, { name: string; pass: string }>>(USERS_KEY) ?? {};
-  if (users[email]) throw new Error("An account with this email already exists. Please sign in.");
-  users[email] = { name, pass: hash(password) };
+  if (users[key]) throw new Error("An account with this email already exists. Please sign in.");
+  users[key] = { name: cleanName, pass: hash(password) };
   writeJson(USERS_KEY, users);
-  const user = { email, name };
+  const user = { email: key, name: cleanName };
   writeJson(SESSION_KEY, user);
   return user;
 }
 
 export function signIn(email: string, password: string): UserRecord {
+  const key = email.trim().toLowerCase();
   const users = readJson<Record<string, { name: string; pass: string }>>(USERS_KEY) ?? {};
-  const rec = users[email];
+  const rec = users[key];
   if (!rec || rec.pass !== hash(password)) throw new Error("Wrong email or password.");
-  const user = { email, name: rec.name };
+  const user = { email: key, name: rec.name };
+  writeJson(SESSION_KEY, user);
+  return user;
+}
+
+/** One-click local test account (never grants free paid-API access). */
+export function signInAsDemo(): UserRecord {
+  const users = readJson<Record<string, { name: string; pass: string }>>(USERS_KEY) ?? {};
+  users[DEMO_ACCOUNT.email] = {
+    name: DEMO_ACCOUNT.name,
+    pass: hash(DEMO_ACCOUNT.password),
+  };
+  writeJson(USERS_KEY, users);
+  const user = { email: DEMO_ACCOUNT.email, name: DEMO_ACCOUNT.name };
   writeJson(SESSION_KEY, user);
   return user;
 }
