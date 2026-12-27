@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brandlogo";
 import { DEMO_ACCOUNT, signInAsDemo } from "@/lib/pack/userStore";
+import { createStarterLayeredDoc } from "@/lib/pack/designLayers";
 import { formatInr } from "@/lib/pack/services";
 
 const ADMIN_SESSION_KEY = "wfs.admin.session.v1";
@@ -81,7 +82,8 @@ export function AdminPanel() {
 
   // Live OpenAI Studio Photo Generator (owner-only, inside /admin)
   const [genSecret, setGenSecret] = useState("");
-  const [genProduct, setGenProduct] = useState("South Indian filter coffee pouch");
+  const [genMode, setGenMode] = useState<"clean-bg" | "photo">("clean-bg");
+  const [genProduct, setGenProduct] = useState("South Indian filter coffee");
   const [genBrand, setGenBrand] = useState("COORG ESTATE");
   const [genSubtitle, setGenSubtitle] = useState("Degree Filter Coffee");
   const [genNotes, setGenNotes] = useState("Jaggery · Hazelnut · Spice");
@@ -272,7 +274,7 @@ export function AdminPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           adminSecret: genSecret.trim(),
-          mode: "photo",
+          mode: genMode,
           productType: genProduct.trim(),
           brandName: genBrand.trim(),
           subtitle: genSubtitle.trim(),
@@ -560,6 +562,30 @@ export function AdminPanel() {
                   className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#e85a2a]"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-1.5 rounded-full border border-white/15 bg-black/40 p-1 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setGenMode("clean-bg")}
+                  className={`rounded-full py-1.5 transition-colors ${
+                    genMode === "clean-bg"
+                      ? "bg-[#e85a2a] text-[#141210]"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Clean Text-Free BG (Recommended)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGenMode("photo")}
+                  className={`rounded-full py-1.5 transition-colors ${
+                    genMode === "photo"
+                      ? "bg-[#e85a2a] text-[#141210]"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Full Mockup Photo
+                </button>
+              </div>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <input
                   type="text"
@@ -670,9 +696,12 @@ export function AdminPanel() {
                               brandName: genBrand,
                               subtitle: genSubtitle,
                               weightText: genWeight,
-                              artworkDataUrl: genImage,
-                              photoId: null,
-                              fitMode: "cover",
+                              layeredDoc: createStarterLayeredDoc({
+                                brandName: genBrand,
+                                subtitle: genSubtitle,
+                                weightText: genWeight,
+                                bgImageUrl: genImage,
+                              }),
                             }),
                           );
                         } catch {

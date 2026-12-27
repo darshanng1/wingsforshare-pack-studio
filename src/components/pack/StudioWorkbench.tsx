@@ -77,6 +77,8 @@ import {
 import { buildDielineDxf, buildDielinePdf } from "@/lib/pack/dielineExport";
 import { buildHtmlEmbedSnippet } from "@/lib/pack/htmlViewer";
 import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
+import { createStarterLayeredDoc, type LayeredDesignDoc } from "@/lib/pack/designLayers";
+import { LayeredCanvasEditor } from "@/components/pack/LayeredCanvasEditor";
 import {
   analyzeArtworkImage,
   type ArtworkAnalysis,
@@ -170,7 +172,7 @@ function makeCartItemId(): string {
 }
 
 type InspectorTab = "shape" | "artwork" | "style" | "stage";
-type ViewportMode = "3d" | "dieline";
+type ViewportMode = "3d" | "canvas" | "dieline";
 
 const CURATED_PUBLIC_ART_IDS = new Set<PhotoArtId>([
   "coffee_pop",
@@ -2997,6 +2999,33 @@ export function StudioWorkbench() {
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  if (!config.layeredDoc) {
+                    patch({
+                      layeredDoc: createStarterLayeredDoc({
+                        brandName: config.brandName || meta.defaultBrand,
+                        subtitle: config.subtitle || meta.defaultSubtitle,
+                        weightText: config.weightText || meta.defaultWeight,
+                        labelLang: config.labelLang ?? "en",
+                        accentHex: config.accentHex,
+                        secondaryHex: config.secondaryHex,
+                      }),
+                    });
+                  } else if (!config.layeredDoc.enabled) {
+                    patch({ layeredDoc: { ...config.layeredDoc, enabled: true } });
+                  }
+                  setViewMode("canvas");
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
+                  viewMode === "canvas"
+                    ? "bg-accent text-[#141210]"
+                    : "text-white/70 hover:text-white"
+                }`}
+              >
+                <Palette className="h-3.5 w-3.5" /> Design Canvas
+              </button>
+              <button
+                type="button"
                 onClick={() => setViewMode("dieline")}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
                   viewMode === "dieline"
@@ -3032,7 +3061,7 @@ export function StudioWorkbench() {
 
           {/* 3D Canvas (kept mounted so exports work seamlessly) */}
           <div
-            className={`relative h-full w-full flex-1 ${viewMode === "dieline" ? "hidden" : "block"}`}
+            className={`relative h-full w-full flex-1 ${viewMode !== "3d" ? "hidden" : "block"}`}
           >
             <PackStudio
               ref={studioRef}
@@ -3054,6 +3083,37 @@ export function StudioWorkbench() {
               </div>
             )}
           </div>
+
+          {/* Interactive Drag-and-Drop 2D Design Canvas (Front & Back Layers) */}
+          {viewMode === "canvas" && (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden pt-14 sm:pt-16">
+              <LayeredCanvasEditor
+                doc={
+                  config.layeredDoc ??
+                  createStarterLayeredDoc({
+                    brandName: config.brandName || meta.defaultBrand,
+                    subtitle: config.subtitle || meta.defaultSubtitle,
+                    weightText: config.weightText || meta.defaultWeight,
+                    labelLang: config.labelLang ?? "en",
+                    accentHex: config.accentHex,
+                    secondaryHex: config.secondaryHex,
+                  })
+                }
+                logoDataUrl={config.logoDataUrl}
+                brandName={config.brandName || meta.defaultBrand}
+                subtitle={config.subtitle || meta.defaultSubtitle}
+                weightText={config.weightText || meta.defaultWeight}
+                labelLang={config.labelLang ?? "en"}
+                accentHex={config.accentHex}
+                secondaryHex={config.secondaryHex}
+                isPortrait={["pouch", "sachet", "tube", "carton", "hexbox", "bottle", "pump", "bag"].includes(
+                  config.templateId,
+                )}
+                onChange={(nextDoc: LayeredDesignDoc) => patch({ layeredDoc: nextDoc })}
+                onUploadLogo={(dataUrl) => patch({ logoDataUrl: dataUrl })}
+              />
+            </div>
+          )}
 
           {/* 2D Live Dieline Viewer */}
           {viewMode === "dieline" && (

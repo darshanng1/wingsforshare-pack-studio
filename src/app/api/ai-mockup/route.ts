@@ -41,7 +41,7 @@ function sanitizeField(val: unknown, maxLen: number): string {
 }
 
 function buildPackagingPrompt(input: {
-  mode: "photo" | "flat-label";
+  mode: "photo" | "flat-label" | "clean-bg";
   productType: string;
   brandName: string;
   subtitle: string;
@@ -53,6 +53,16 @@ function buildPackagingPrompt(input: {
   hasLogo: boolean;
 }): string {
   const styleDesc = STYLE_PROMPTS[input.styleId] || STYLE_PROMPTS["modern-cream"];
+
+  if (input.mode === "clean-bg") {
+    return [
+      `Clean, flat 2D full-bleed packaging BACKGROUND ARTWORK & BOTANICAL/TEXTURE ILLUSTRATION for "${input.productType}".`,
+      `CRITICAL STRICT RULE: ZERO TEXT, ZERO LETTERS, ZERO WORDS, ZERO NUMBERS, ZERO LOGOS, ZERO BRAND NAMES, ZERO BADGES, ZERO LABELS, ZERO MOCKUP BAGS/BOTTLES/JARS/BOXES.`,
+      `Keep the center area open, calm, and uncluttered so the designer can overlay their own editable logo, English/Kannada/Hindi/Tamil/Telugu text, barcode, and icons cleanly.`,
+      `Style direction: ${styleDesc}.`,
+      `Edge-to-edge rich commercial surface texture, natural lighting, tasteful subtle botanical or geometric accents framed toward the corners/edges only. Completely blank of any typography.`,
+    ].join(" ");
+  }
 
   if (input.mode === "flat-label") {
     return [
@@ -118,7 +128,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as {
       token?: string;
       adminSecret?: string;
-      mode?: "photo" | "flat-label";
+      mode?: "photo" | "flat-label" | "clean-bg";
       productType?: string;
       brandName?: string;
       subtitle?: string;
@@ -185,7 +195,12 @@ export async function POST(req: Request) {
     const quality = body.quality === "medium" ? "medium" : "high";
     const model = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
 
-    const mode = body.mode === "flat-label" ? "flat-label" : "photo";
+    const mode =
+      body.mode === "clean-bg"
+        ? "clean-bg"
+        : body.mode === "flat-label"
+          ? "flat-label"
+          : "photo";
     const refLogo = body.logoDataUrl ? dataUrlToBlob(body.logoDataUrl) : null;
     const prompt = buildPackagingPrompt({
       mode,

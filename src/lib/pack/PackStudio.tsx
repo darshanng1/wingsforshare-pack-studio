@@ -37,6 +37,7 @@ import { getTemplateMeta, MATERIAL_FINISHES } from "./industryCatalog";
 import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 import type { LabelDesignStyle } from "./designThemes";
 import type { LabelLang } from "./languages";
+import { composeLayeredCanvas, type LayeredDesignDoc } from "./designLayers";
 import {
   getPhotoArtAsset,
   loadPhotoArtImage,
@@ -83,6 +84,8 @@ export interface PackConfig {
   labelLang?: LabelLang;
   /** User-added custom text rows rendered on the label front. */
   extraRows?: string[];
+  /** Editable drag-and-drop layered canvas doc (Front + Back). */
+  layeredDoc?: LayeredDesignDoc | null;
 }
 
 export interface ExportPngOptions {
@@ -341,6 +344,28 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     const logoRef = useRef<HTMLImageElement | null>(null);
     const artworkRef = useRef<HTMLImageElement | null>(null);
     const backArtworkRef = useRef<HTMLImageElement | null>(null);
+    const layerBgRef = useRef<HTMLImageElement | null>(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      const bgUrl = config.layeredDoc?.bgImageUrl;
+      if (!bgUrl) {
+        layerBgRef.current = null;
+        apiRef.current?.apply();
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (cancelled) return;
+        layerBgRef.current = img;
+        apiRef.current?.apply();
+      };
+      img.src = bgUrl;
+      return () => {
+        cancelled = true;
+      };
+    }, [config.layeredDoc?.bgImageUrl]);
 
     useEffect(() => {
       let cancelled = false;
@@ -653,28 +678,75 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         };
 
         const isPortrait = PORTRAIT_TEMPLATES.has(cfg.templateId);
-        const newLabel = isPortrait
-          ? createPouchFrontTexture(opts)
-          : createLabelTexture(opts);
-        const resolvedBackMode =
-          cfg.backMode ?? (backArtworkImg ? "custom" : "auto");
-        const newBack = createBackPanelTexture({
-          accentHex: cfg.accentHex,
-          secondaryHex: cfg.secondaryHex,
-          designStyle: cfg.designStyle,
-          brandName: opts.brandName,
-          subtitle: opts.subtitle,
-          weightText: opts.weightText,
-          industryLabel: meta.industryLabel,
-          backMode: resolvedBackMode,
-          uploadedBackImage: backArtworkImg,
-          uploadedFrontImage: artworkImg ?? photoImg,
-          fitMode,
-          artScale,
-          showSafeZones,
-          isLandscape: !isPortrait,
-          maxAnisotropy,
-        });
+        let newLabel: THREE.CanvasTexture;
+        let newBack: THREE.CanvasTexture;
+
+        if (cfg.layeredDoc?.enabled) {
+          const fw = isPortrait ? 1536 : 1600;
+          const fh = isPortrait ? 1920 : 1200;
+          const frontCanvas = document.createElement("canvas");
+          frontCanvas.width = fw;
+          frontCanvas.height = fh;
+          const fctx = frontCanvas.getContext("2d");
+          if (fctx) {
+            composeLayeredCanvas(fctx, {
+              doc: cfg.layeredDoc,
+              side: "front",
+              width: fw,
+              height: fh,
+              bgImage: layerBgRef.current,
+              logoImage: logoImg,
+              selectedId: null,
+              showSafeZones,
+            });
+          }
+          newLabel = new THREE.CanvasTexture(frontCanvas);
+          newLabel.colorSpace = THREE.SRGBColorSpace;
+          newLabel.anisotropy = maxAnisotropy;
+
+          const backCanvas = document.createElement("canvas");
+          backCanvas.width = fw;
+          backCanvas.height = fh;
+          const bctx = backCanvas.getContext("2d");
+          if (bctx) {
+            composeLayeredCanvas(bctx, {
+              doc: cfg.layeredDoc,
+              side: "back",
+              width: fw,
+              height: fh,
+              bgImage: layerBgRef.current,
+              logoImage: logoImg,
+              selectedId: null,
+              showSafeZones,
+            });
+          }
+          newBack = new THREE.CanvasTexture(backCanvas);
+          newBack.colorSpace = THREE.SRGBColorSpace;
+          newBack.anisotropy = maxAnisotropy;
+        } else {
+          newLabel = isPortrait
+            ? createPouchFrontTexture(opts)
+            : createLabelTexture(opts);
+          const resolvedBackMode =
+            cfg.backMode ?? (backArtworkImg ? "custom" : "auto");
+          newBack = createBackPanelTexture({
+            accentHex: cfg.accentHex,
+            secondaryHex: cfg.secondaryHex,
+            designStyle: cfg.designStyle,
+            brandName: opts.brandName,
+            subtitle: opts.subtitle,
+            weightText: opts.weightText,
+            industryLabel: meta.industryLabel,
+            backMode: resolvedBackMode,
+            uploadedBackImage: backArtworkImg,
+            uploadedFrontImage: artworkImg ?? photoImg,
+            fitMode,
+            artScale,
+            showSafeZones,
+            isLandscape: !isPortrait,
+            maxAnisotropy,
+          });
+        }
 
         const finishSpec =
           MATERIAL_FINISHES.find((f) => f.id === cfg.finishId) || MATERIAL_FINISHES[0];
