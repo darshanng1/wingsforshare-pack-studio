@@ -3111,6 +3111,7 @@ export function StudioWorkbench() {
                 )}
                 onChange={(nextDoc: LayeredDesignDoc) => patch({ layeredDoc: nextDoc })}
                 onUploadLogo={(dataUrl) => patch({ logoDataUrl: dataUrl })}
+                onQuickExport={(exportSide) => handleExportFlat(exportSide)}
               />
             </div>
           )}

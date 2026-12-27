@@ -17,8 +17,10 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  applyThemeToLayeredDoc,
   composeLayeredCanvas,
   createStarterLayeredDoc,
+  LAYERED_THEME_PRESETS,
   makeLayerId,
   type CanvasSide,
   type DesignLayer,
@@ -52,6 +54,7 @@ interface Props {
   isPortrait: boolean;
   onChange: (next: LayeredDesignDoc) => void;
   onUploadLogo: (dataUrl: string) => void;
+  onQuickExport?: (side: CanvasSide) => void;
 }
 
 export function LayeredCanvasEditor({
@@ -66,6 +69,7 @@ export function LayeredCanvasEditor({
   isPortrait,
   onChange,
   onUploadLogo,
+  onQuickExport,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
@@ -76,7 +80,22 @@ export function LayeredCanvasEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showSafe, setShowSafe] = useState(true);
   const [guides, setGuides] = useState<{ vCenter?: boolean; hCenter?: boolean }>({});
+  const [history, setHistory] = useState<LayeredDesignDoc[]>([]);
   const [imgTick, setImgTick] = useState(0);
+
+  const commitChange = (next: LayeredDesignDoc, recordUndo = true) => {
+    if (recordUndo) {
+      setHistory((h) => [...h.slice(-19), doc]);
+    }
+    onChange(next);
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    onChange(prev);
+  };
 
   const canvasW = isPortrait ? 1024 : 1200;
   const canvasH = isPortrait ? 1280 : 900;
@@ -152,13 +171,13 @@ export function LayeredCanvasEditor({
   };
 
   const addLayer = (el: DesignLayer) => {
-    onChange({ ...doc, enabled: true, layers: [...doc.layers, el] });
+    commitChange({ ...doc, enabled: true, layers: [...doc.layers, el] });
     setSelectedId(el.id);
   };
 
   const deleteSelected = () => {
     if (!selected) return;
-    onChange({ ...doc, layers: doc.layers.filter((l) => l.id !== selected.id) });
+    commitChange({ ...doc, layers: doc.layers.filter((l) => l.id !== selected.id) });
     setSelectedId(null);
   };
 
@@ -461,6 +480,15 @@ export function LayeredCanvasEditor({
           <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
+              disabled={history.length === 0}
+              onClick={handleUndo}
+              title="Undo last change"
+              className="rounded-full border border-black/15 px-2.5 py-1 text-[10px] font-semibold text-black/75 hover:border-black disabled:opacity-35"
+            >
+              ↶ Undo
+            </button>
+            <button
+              type="button"
               onClick={() => setShowSafe((s) => !s)}
               className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
                 showSafe ? "border-sky-600 bg-sky-50 text-sky-900" : "border-black/15 text-black/60"
@@ -505,9 +533,20 @@ export function LayeredCanvasEditor({
             className="max-h-full w-auto max-w-full cursor-move touch-none rounded-lg shadow-2xl"
           />
         </div>
-        <p className="text-center text-[11px] font-medium text-black/60">
-          Drag any text, logo, badge, barcode, or banner directly. Changes update the <strong>3D Preview</strong>, <strong>4K PNG</strong>, and <strong>2K Video</strong> live!
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-black/65">
+          <span>
+            Click any item to edit · Drag to move · Auto-syncs live to <strong>3D Preview</strong> &amp; <strong>Video</strong>.
+          </span>
+          {onQuickExport && (
+            <button
+              type="button"
+              onClick={() => onQuickExport(side)}
+              className="rounded-full bg-[#171412] px-3.5 py-1 text-[11px] font-bold text-white hover:bg-[#e85a2a] hover:text-[#141210]"
+            >
+              Export Flat {side.toUpperCase()} PNG
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Right Layer Inspector */}
@@ -836,7 +875,23 @@ export function LayeredCanvasEditor({
               </>
             )}
 
-            <label className="block border-t border-black/10 pt-2">
+            <div className="flex gap-1.5 border-t border-black/10 pt-2">
+              <button
+                type="button"
+                onClick={() => updateLayer(selected.id, { x: 0.5 })}
+                className="flex-1 rounded-full border border-black/15 py-1 text-[10px] font-bold hover:border-[#e85a2a]"
+              >
+                Center H
+              </button>
+              <button
+                type="button"
+                onClick={() => updateLayer(selected.id, { y: 0.5 })}
+                className="flex-1 rounded-full border border-black/15 py-1 text-[10px] font-bold hover:border-[#e85a2a]"
+              >
+                Center V
+              </button>
+            </div>
+            <label className="block pt-1">
               <span className="mb-1 flex justify-between text-[10px] font-bold uppercase text-black/55">
                 <span>Rotate</span>
                 <span className="font-mono">{selected.rotation ?? 0}°</span>
@@ -854,11 +909,29 @@ export function LayeredCanvasEditor({
         ) : (
           <div className="space-y-3">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#171412]">
-              <ImageIcon className="h-3.5 w-3.5 text-[#d94b1e]" /> Clean Background
+              <ImageIcon className="h-3.5 w-3.5 text-[#d94b1e]" /> 1-Click Color Themes
             </p>
-            <div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {LAYERED_THEME_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => commitChange(applyThemeToLayeredDoc(doc, preset))}
+                  className="flex items-center gap-2 rounded-xl border border-black/10 bg-[#f7f4ef] px-2.5 py-1.5 text-left text-[10px] font-bold text-[#171412] hover:border-[#e85a2a]"
+                >
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-full border border-black/15"
+                    style={{
+                      background: `linear-gradient(135deg, ${preset.bgColor} 55%, ${preset.gold} 100%)`,
+                    }}
+                  />
+                  <span className="truncate">{preset.name}</span>
+                </button>
+              ))}
+            </div>
+            <div className="border-t border-black/10 pt-2">
               <span className="mb-1 block text-[10px] font-bold uppercase text-black/55">
-                Base Color
+                Custom Base Color
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {SWATCHES.map((hex) => (

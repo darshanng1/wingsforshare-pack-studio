@@ -3,10 +3,6 @@ import {
   Anton,
   Cormorant_Garamond,
   DM_Sans,
-  Noto_Sans_Devanagari,
-  Noto_Sans_Kannada,
-  Noto_Sans_Tamil,
-  Noto_Sans_Telugu,
   Rubik,
 } from "next/font/google";
 import "./globals.css";
@@ -33,34 +29,6 @@ const dmSans = DM_Sans({
   variable: "--font-modern",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-});
-
-const notoKannada = Noto_Sans_Kannada({
-  variable: "--font-kn",
-  subsets: ["kannada"],
-  weight: ["400", "600", "700"],
-  preload: false,
-});
-
-const notoDevanagari = Noto_Sans_Devanagari({
-  variable: "--font-hi",
-  subsets: ["devanagari"],
-  weight: ["400", "600", "700"],
-  preload: false,
-});
-
-const notoTamil = Noto_Sans_Tamil({
-  variable: "--font-ta",
-  subsets: ["tamil"],
-  weight: ["400", "600", "700"],
-  preload: false,
-});
-
-const notoTelugu = Noto_Sans_Telugu({
-  variable: "--font-te",
-  subsets: ["telugu"],
-  weight: ["400", "600", "700"],
-  preload: false,
 });
 
 const SITE_URL = "https://www.wingsforshare.com";
@@ -144,8 +112,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anton.variable} ${rubik.variable} ${cormorant.variable} ${dmSans.variable} ${notoKannada.variable} ${notoDevanagari.variable} ${notoTamil.variable} ${notoTelugu.variable} h-full antialiased`}
+      className={`${anton.variable} ${rubik.variable} ${cormorant.variable} ${dmSans.variable} h-full antialiased`}
     >
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap"
+        />
+      </head>
       <body className="min-h-full bg-wash font-aero-sans text-ink transition-colors">
         <script
           type="application/ld+json"

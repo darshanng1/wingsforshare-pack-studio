@@ -83,6 +83,97 @@ export interface LayeredDesignDoc {
   layers: DesignLayer[];
 }
 
+export interface LayeredThemePreset {
+  id: string;
+  name: string;
+  bgColor: string;
+  bgColor2: string;
+  gold: string;
+  bannerBg: string;
+  titleColor: string;
+  subtitleColor: string;
+}
+
+export const LAYERED_THEME_PRESETS: LayeredThemePreset[] = [
+  {
+    id: "peacock-gold",
+    name: "Peacock Gold",
+    bgColor: "#144954",
+    bgColor2: "#0a272f",
+    gold: "#d4af64",
+    bannerBg: "#f7f3eb",
+    titleColor: "#f7f3eb",
+    subtitleColor: "#144954",
+  },
+  {
+    id: "emerald-chai",
+    name: "Emerald Chai",
+    bgColor: "#0b4232",
+    bgColor2: "#04241b",
+    gold: "#e0bd6c",
+    bannerBg: "#faf6ec",
+    titleColor: "#faf6ec",
+    subtitleColor: "#0b4232",
+  },
+  {
+    id: "royal-spice",
+    name: "Royal Maroon",
+    bgColor: "#6e1d26",
+    bgColor2: "#3b0d13",
+    gold: "#f2c14e",
+    bannerBg: "#fff8eb",
+    titleColor: "#fff8eb",
+    subtitleColor: "#6e1d26",
+  },
+  {
+    id: "noir-copper",
+    name: "Noir Copper",
+    bgColor: "#1e2430",
+    bgColor2: "#0d1017",
+    gold: "#d99b66",
+    bannerBg: "#f5efe6",
+    titleColor: "#f5efe6",
+    subtitleColor: "#1e2430",
+  },
+  {
+    id: "cobalt-pop",
+    name: "Cobalt Pop",
+    bgColor: "#1d4ed8",
+    bgColor2: "#1e3a8a",
+    gold: "#facc15",
+    bannerBg: "#ffffff",
+    titleColor: "#ffffff",
+    subtitleColor: "#1e3a8a",
+  },
+];
+
+export function applyThemeToLayeredDoc(
+  doc: LayeredDesignDoc,
+  preset: LayeredThemePreset,
+): LayeredDesignDoc {
+  return {
+    ...doc,
+    bgColor: preset.bgColor,
+    bgColor2: preset.bgColor2,
+    bgGradient: true,
+    layers: doc.layers.map((l) => {
+      if (l.type === "divider") return { ...l, color: preset.gold };
+      if (l.type === "rect" && l.color === "transparent") return { ...l, borderColor: preset.gold };
+      if (l.type === "rect" && l.color !== "transparent") {
+        return { ...l, color: preset.bannerBg, borderColor: preset.gold };
+      }
+      if (l.type === "badge" && l.kind === "seal") {
+        return { ...l, bgColor: preset.gold, color: "#141210" };
+      }
+      if (l.type === "text" && l.y < 0.4) return { ...l, color: preset.titleColor };
+      if (l.type === "text" && l.y >= 0.45 && l.y <= 0.58 && !l.bgColor) {
+        return { ...l, color: preset.subtitleColor };
+      }
+      return l;
+    }),
+  };
+}
+
 export function makeLayerId(prefix = "el"): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 }
