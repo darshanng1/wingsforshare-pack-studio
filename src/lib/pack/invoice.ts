@@ -20,7 +20,7 @@ function esc(raw: string): string {
 }
 
 /**
- * Generates a clean, print-ready HTML invoice for MSME direct UPI payments.
+ * Generates a clean, print-ready HTML invoice for direct UPI payments.
  * Users can print or choose "Save as PDF" straight from the browser.
  */
 export function buildInvoiceHtml(data: InvoiceData): string {
@@ -106,7 +106,7 @@ export function buildInvoiceHtml(data: InvoiceData): string {
 
     <div class="parties">
       <div>
-        <div class="label">Billed By (MSME Registered)</div>
+        <div class="label">Billed By</div>
         <strong>WingsForShare Digital Solutions</strong><br />
         15, A.K Max Layout, Kuduregere<br />
         Bangalore, Karnataka 562162, India<br />

@@ -23,11 +23,9 @@ import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
 import { MERCHANT, formatInr, type UpiOrderItem } from "@/lib/pack/services";
 import {
-  DEMO_ACCOUNT,
   getSession,
   resetPassword,
   signIn,
-  signInAsDemo,
   signOut,
   signUp,
   type UserRecord,
@@ -919,7 +917,7 @@ export function PackagingShowcaseApp() {
       {/* ---------------- Hero Section ---------------- */}
       <section className="mx-auto max-w-7xl px-4 pb-6 pt-10 text-center sm:px-6 sm:pt-14">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#d94b1e] shadow-sm">
-          <Sparkles className="h-3.5 w-3.5" /> MSME Registered · Direct UPI · Starting at ₹99
+          <Sparkles className="h-3.5 w-3.5" /> Direct UPI · Commercial Rights · Starting at ₹99
         </span>
         <h1 className="mx-auto mt-4 max-w-[18ch] font-aero text-4xl uppercase leading-[0.94] tracking-tight text-[#171412] sm:text-6xl">
           Commercial packaging that sells
@@ -1226,7 +1224,7 @@ export function PackagingShowcaseApp() {
       {/* ---------------- Clean Footer ---------------- */}
       <footer className="border-t border-black/10 bg-[#f7f4ef] py-6 text-center text-xs text-black/60">
         <p>
-          <strong>WingsForShare Digital Solutions</strong> · MSME Registered · Direct UPI (
+          <strong>WingsForShare Digital Solutions</strong> · Direct UPI (
           <span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
           <a href={`mailto:${MERCHANT.email}`} className="underline hover:text-[#171412]">
             {MERCHANT.email}
@@ -1578,23 +1576,6 @@ export function PackagingShowcaseApp() {
                   ? "Reset Password & Sign In"
                   : "Sign In"}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                const user = signInAsDemo();
-                setSession(user);
-                setAuthOpen(false);
-                setAuthError(null);
-                notify(`Signed in as Test Account (${DEMO_ACCOUNT.email})`);
-                if (pendingCheckout) {
-                  setPendingCheckout(false);
-                  setCheckoutOpen(true);
-                }
-              }}
-              className="h-9 w-full rounded-full border border-white/20 bg-white/[0.06] text-[11px] font-semibold text-white/85 hover:border-[#e85a2a] hover:text-white"
-            >
-              Use Test Account ({DEMO_ACCOUNT.email})
-            </button>
             <div className="flex justify-between text-[11px] text-white/65">
               {authMode !== "signin" ? (
                 <button type="button" onClick={() => setAuthMode("signin")} className="underline">
@@ -1783,7 +1764,7 @@ export function PackagingShowcaseApp() {
         </div>
       )}
 
-      {/* ---------------- Direct MSME UPI Checkout ---------------- */}
+      {/* ---------------- Direct UPI Checkout ---------------- */}
       <UpiCheckout
         open={checkoutOpen}
         onClose={() => {

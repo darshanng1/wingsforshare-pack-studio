@@ -3842,7 +3842,7 @@ export function StudioWorkbench() {
                   : "All items paid & released"}
               </button>
               <p className="mt-2 text-center text-[10px] text-white/50">
-                MSME Direct UPI QR · 0% gateway fee · Instant watermark-free release
+                Direct UPI QR · 0% gateway fee · Instant watermark-free release
               </p>
             </div>
           </aside>
@@ -4015,7 +4015,7 @@ export function StudioWorkbench() {
                 {
                   n: "04",
                   title: "Add to Cart, Pay by UPI & Download",
-                  body: "Choose ₹99 Single Clean Render (PNG + cutout) or ₹499 Full Bundle (4K PNG, cutout, 4-angle proof sheet, 1:1 SVG dieline, .GLB 3D model & flat print PNGs). Scan the direct MSME UPI QR (darshanng@okicici), enter your UTR ref, download clean files & save your PDF Invoice.",
+                  body: "Choose ₹99 Single Clean Render (PNG + cutout) or ₹499 Full Bundle (4K PNG, cutout, 4-angle proof sheet, 1:1 SVG/PDF/DXF dieline, .GLB/.OBJ 3D model, HTML embed & 2K video). Scan the direct UPI QR (darshanng@okicici), enter your UTR ref, download clean files & save your PDF Invoice.",
                 },
               ].map((s) => (
                 <li

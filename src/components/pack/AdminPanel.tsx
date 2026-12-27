@@ -1,0 +1,601 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Box,
+  Check,
+  KeyRound,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import { BrandLogo } from "@/components/brandlogo";
+import { DEMO_ACCOUNT, signInAsDemo } from "@/lib/pack/userStore";
+import { formatInr } from "@/lib/pack/services";
+
+const ADMIN_SESSION_KEY = "wfs.admin.session.v1";
+const ADMIN_PIN_KEY = "wfs.admin.pin.hash.v1";
+const SHOWCASE_ORDERS_KEY = "wfs.showcase.orders.v1";
+const STUDIO_ORDERS_KEY = "wfs.orders.v1";
+const USERS_KEY = "wfs.users";
+
+interface ShowcaseOrderRow {
+  id: string;
+  brand: string;
+  subtitle?: string;
+  weight?: string;
+  labelLang?: string;
+  extraRows?: string[];
+  tier: string;
+  amountPaid: number;
+  orderRef: string;
+  utr: string;
+  customerName: string;
+  customerEmail: string;
+  createdAt: number;
+}
+
+interface StudioUnlockRow {
+  id: string;
+  tier: string;
+  orderRef: string;
+  utr: string;
+  amountInr: number;
+  packLabel: string;
+  unlockedAt: number;
+}
+
+function hashPin(text: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 16777619);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  return `${h1 >>> 0}-${h2 >>> 0}-${text.length}`;
+}
+
+function getExpectedPinHash(): string {
+  if (typeof window === "undefined") return hashPin("12345");
+  return window.localStorage.getItem(ADMIN_PIN_KEY) || hashPin("12345");
+}
+
+export function AdminPanel() {
+  const [authed, setAuthed] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const [tab, setTab] = useState<"overview" | "orders" | "verify" | "security">("overview");
+  const [orders, setOrders] = useState<ShowcaseOrderRow[]>([]);
+  const [unlocks, setUnlocks] = useState<StudioUnlockRow[]>([]);
+  const [userList, setUserList] = useState<Array<{ email: string; name: string }>>([]);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Change PIN form
+  const [currPin, setCurrPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+
+  // Server UTR verify form
+  const [adminSecret, setAdminSecret] = useState("");
+  const [vOrderRef, setVOrderRef] = useState("");
+  const [vUtr, setVUtr] = useState("");
+  const [vTier, setVTier] = useState<"front99" | "full499" | "combo799" | "agency">("full499");
+  const [vCustomer, setVCustomer] = useState("");
+  const [vResult, setVResult] = useState<string | null>(null);
+  const [vBusy, setVBusy] = useState(false);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3500);
+  };
+
+  const refreshData = () => {
+    try {
+      const oRaw = window.localStorage.getItem(SHOWCASE_ORDERS_KEY);
+      setOrders(oRaw ? (JSON.parse(oRaw) as ShowcaseOrderRow[]) : []);
+    } catch {
+      setOrders([]);
+    }
+    try {
+      const uRaw = window.localStorage.getItem(STUDIO_ORDERS_KEY);
+      setUnlocks(uRaw ? (JSON.parse(uRaw) as StudioUnlockRow[]) : []);
+    } catch {
+      setUnlocks([]);
+    }
+    try {
+      const usersRaw = window.localStorage.getItem(USERS_KEY);
+      const map = usersRaw ? (JSON.parse(usersRaw) as Record<string, { name: string }>) : {};
+      setUserList(Object.entries(map).map(([email, v]) => ({ email, name: v.name })));
+    } catch {
+      setUserList([]);
+    }
+  };
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      const isOk = window.sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+      setAuthed(isOk);
+      if (isOk) refreshData();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    if (hashPin(pinInput.trim()) === getExpectedPinHash()) {
+      window.sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      setAuthed(true);
+      setPinInput("");
+      refreshData();
+    } else {
+      setLoginError("Incorrect password / PIN.");
+    }
+  };
+
+  const handleLogout = () => {
+    window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    setAuthed(false);
+  };
+
+  const handleChangePin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (hashPin(currPin.trim()) !== getExpectedPinHash()) {
+      notify("Current PIN is incorrect.");
+      return;
+    }
+    if (newPin.trim().length < 4) {
+      notify("New PIN / password must be at least 4 characters.");
+      return;
+    }
+    if (newPin.trim() !== confirmPin.trim()) {
+      notify("New PIN and confirmation do not match.");
+      return;
+    }
+    window.localStorage.setItem(ADMIN_PIN_KEY, hashPin(newPin.trim()));
+    setCurrPin("");
+    setNewPin("");
+    setConfirmPin("");
+    notify("Admin PIN / password updated!");
+  };
+
+  const launchDemoUser = () => {
+    signInAsDemo();
+    refreshData();
+    notify(`Signed in as ${DEMO_ACCOUNT.email} — opening storefront.`);
+    window.location.href = "/";
+  };
+
+  const createTestBundleUnlock = () => {
+    const ts = Date.now();
+    const rec: StudioUnlockRow = {
+      id: `test-${ts}`,
+      tier: "bundle",
+      orderRef: `TEST-${String(ts).slice(-5)}`,
+      utr: "TEST-ADMIN",
+      amountInr: 499,
+      packLabel: "ADMIN TEST · Full Bundle",
+      unlockedAt: ts,
+    };
+    const next = [rec, ...unlocks].slice(0, 50);
+    window.localStorage.setItem(STUDIO_ORDERS_KEY, JSON.stringify(next));
+    refreshData();
+    notify("Test Full Bundle unlocked in /studio for this browser!");
+  };
+
+  const clearTestData = () => {
+    window.localStorage.removeItem(SHOWCASE_ORDERS_KEY);
+    window.localStorage.removeItem(STUDIO_ORDERS_KEY);
+    window.localStorage.removeItem(USERS_KEY);
+    window.localStorage.removeItem("wfs.session");
+    refreshData();
+    notify("All local test orders & accounts cleared.");
+  };
+
+  const handleServerVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVResult(null);
+    setVBusy(true);
+    try {
+      const res = await fetch("/api/orders/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminSecret: adminSecret.trim(),
+          orderRef: vOrderRef.trim() || undefined,
+          utr: vUtr.trim(),
+          tier: vTier,
+          customerName: vCustomer.trim() || "Customer",
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; receiptText?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        setVResult(`ERROR: ${data.error || "Verification failed."}`);
+      } else {
+        setVResult(data.receiptText || "Verified.");
+        notify("Order verified & signed token generated!");
+      }
+    } catch {
+      setVResult("ERROR: Could not reach /api/orders/verify.");
+    } finally {
+      setVBusy(false);
+    }
+  };
+
+  const totalRevenue = orders.reduce((acc, o) => acc + (Number(o.amountPaid) || 0), 0);
+
+  if (!authed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#141210] px-4 text-[#f4efe7]">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-sm space-y-4 rounded-3xl border border-white/15 bg-[#1c1917] p-7 shadow-2xl"
+        >
+          <div className="flex items-center justify-between">
+            <BrandLogo className="h-7 w-auto" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#ff8f66]">
+              <Lock className="h-3 w-3" /> Private
+            </span>
+          </div>
+          <div>
+            <h1 className="font-aero text-3xl uppercase">Admin Access</h1>
+            <p className="mt-1 text-xs text-white/60">
+              Private dashboard — not linked publicly. Enter your admin password/PIN to continue.
+            </p>
+          </div>
+          <input
+            type="password"
+            required
+            autoFocus
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value)}
+            placeholder="Enter admin PIN / password"
+            className="h-11 w-full rounded-xl border border-white/15 bg-black/40 px-4 text-sm text-white outline-none focus:border-[#e85a2a]"
+          />
+          {loginError && (
+            <p className="rounded-lg bg-red-500/20 px-3 py-2 text-xs text-red-200">{loginError}</p>
+          )}
+          <button
+            type="submit"
+            className="h-11 w-full rounded-full bg-[#e85a2a] text-xs font-bold uppercase tracking-wider text-[#141210] hover:bg-white"
+          >
+            Unlock Admin Panel
+          </button>
+          <p className="text-center text-[11px] text-white/45">
+            Default first-time PIN: <span className="font-mono text-white/75">12345</span> (change inside Security tab)
+          </p>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#141210] text-[#f4efe7]">
+      <header className="border-b border-white/10 bg-[#1a1816]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-7 w-auto" />
+            <span className="rounded-full bg-[#e85a2a]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ff8f66]">
+              Private Admin
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/studio"
+              className="hidden h-9 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-semibold text-white/85 hover:border-[#e85a2a] sm:inline-flex"
+            >
+              <Box className="h-3.5 w-3.5" /> Open /studio
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3.5 text-xs font-semibold text-white/80 hover:border-red-400 hover:text-red-300"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Lock
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {/* Tabs */}
+        <div className="mb-6 flex flex-wrap gap-2">
+          {(
+            [
+              ["overview", "Overview & Test"],
+              ["orders", `Orders & Users (${orders.length})`],
+              ["verify", "Verify UTR (API)"],
+              ["security", "Change PIN / Security"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                refreshData();
+              }}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                tab === id
+                  ? "bg-[#e85a2a] text-[#141210]"
+                  : "border border-white/15 bg-white/[0.03] text-white/80 hover:border-white/40"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* OVERVIEW & PRIVATE TESTING */}
+        {tab === "overview" && (
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: "Orders (this browser)", value: String(orders.length) },
+                { label: "Studio Unlocks", value: String(unlocks.length) },
+                { label: "Registered Users", value: String(userList.length) },
+                { label: "Recorded Value", value: formatInr(totalRevenue) },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-2xl border border-white/10 bg-[#1c1917] p-5">
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">{stat.label}</p>
+                  <p className="mt-2 font-aero text-4xl text-white">{stat.value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-3xl border border-[#e85a2a]/35 bg-[#1c1917] p-6">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ff8f66]">
+                Private Testing Controls (Hidden From Public)
+              </p>
+              <h2 className="mt-1 text-xl font-bold text-white">Test Your Full Flow in 1 Click</h2>
+              <p className="mt-1 text-xs text-white/65">
+                Use these buttons exclusively for your own QA testing. Public customers never see them.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={launchDemoUser}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#e85a2a] px-5 text-xs font-bold text-[#141210] hover:bg-white"
+                >
+                  <UserCheck className="h-4 w-4" /> Sign In as Test Account &amp; Open /
+                </button>
+                <button
+                  type="button"
+                  onClick={createTestBundleUnlock}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-500/50 bg-emerald-500/15 px-5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+                >
+                  <Check className="h-4 w-4" /> Unlock Test ₹499 Bundle in /studio
+                </button>
+                <button
+                  type="button"
+                  onClick={clearTestData}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Reset Local Test Data
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: "Storefront", href: "/" },
+                { label: "3D & Dieline Studio", href: "/studio" },
+                { label: "Pricing & Glossary", href: "/pricing" },
+                { label: "Services Page", href: "/services/3d-packaging-design" },
+              ].map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#1c1917] px-4 py-3 text-xs font-semibold text-white hover:border-[#e85a2a]"
+                >
+                  <span>{l.label}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#ff8f66]" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ORDERS & USERS */}
+        {tab === "orders" && (
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-white/10 bg-[#1c1917] p-5">
+              <h2 className="text-base font-bold text-white">Storefront Orders ({orders.length})</h2>
+              {orders.length === 0 ? (
+                <p className="mt-3 text-xs text-white/50">No orders recorded in this browser yet.</p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[680px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-[10px] uppercase text-white/50">
+                        <th className="py-2 pr-3">Ref</th>
+                        <th className="py-2 pr-3">Brand / Copy</th>
+                        <th className="py-2 pr-3">Tier</th>
+                        <th className="py-2 pr-3">Paid</th>
+                        <th className="py-2 pr-3">UTR</th>
+                        <th className="py-2">Customer</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {orders.map((o) => (
+                        <tr key={o.id}>
+                          <td className="py-2 pr-3 font-mono text-[#ff8f66]">{o.orderRef}</td>
+                          <td className="py-2 pr-3">
+                            <strong>{o.brand}</strong>
+                            {o.labelLang ? ` (${o.labelLang})` : ""}
+                            {o.extraRows?.length ? ` · +${o.extraRows.length} rows` : ""}
+                          </td>
+                          <td className="py-2 pr-3">{o.tier}</td>
+                          <td className="py-2 pr-3 font-semibold text-emerald-300">
+                            {formatInr(o.amountPaid)}
+                          </td>
+                          <td className="py-2 pr-3 font-mono">{o.utr}</td>
+                          <td className="py-2 text-white/70">
+                            {o.customerName} ({o.customerEmail || "—"})
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#1c1917] p-5">
+              <h2 className="inline-flex items-center gap-2 text-base font-bold text-white">
+                <Users className="h-4 w-4 text-[#ff8f66]" /> Registered Users ({userList.length})
+              </h2>
+              {userList.length === 0 ? (
+                <p className="mt-3 text-xs text-white/50">No user accounts on this browser yet.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-xs">
+                  {userList.map((u) => (
+                    <li
+                      key={u.email}
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-3 py-2"
+                    >
+                      <span className="font-semibold text-white">{u.name}</span>
+                      <span className="font-mono text-white/65">{u.email}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SERVER UTR VERIFY */}
+        {tab === "verify" && (
+          <form
+            onSubmit={handleServerVerify}
+            className="max-w-xl space-y-3 rounded-3xl border border-white/10 bg-[#1c1917] p-6"
+          >
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
+              <ShieldCheck className="h-5 w-5 text-emerald-400" /> Verify Payment &amp; Mint Signed Tokens
+            </h2>
+            <p className="text-xs text-white/60">
+              After confirming a UPI/bank transfer in your ICICI app, submit the UTR here to generate
+              a tamper-proof server unlock token &amp; custom studio render token via{" "}
+              <code className="font-mono">/api/orders/verify</code>.
+            </p>
+            <input
+              type="password"
+              required
+              value={adminSecret}
+              onChange={(e) => setAdminSecret(e.target.value)}
+              placeholder="Server ADMIN_SECRET (from Vercel env)"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+            />
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <input
+                type="text"
+                value={vOrderRef}
+                onChange={(e) => setVOrderRef(e.target.value)}
+                placeholder="Order Ref (e.g. WFS-123456)"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <input
+                type="text"
+                required
+                value={vUtr}
+                onChange={(e) => setVUtr(e.target.value)}
+                placeholder="Bank UTR Reference"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <input
+                type="text"
+                value={vCustomer}
+                onChange={(e) => setVCustomer(e.target.value)}
+                placeholder="Customer Name"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <select
+                value={vTier}
+                onChange={(e) => setVTier(e.target.value as typeof vTier)}
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#e85a2a]"
+              >
+                <option value="front99">₹99 Front Design</option>
+                <option value="full499">₹499 Full Launch + Video</option>
+                <option value="combo799">₹799 Brand Combo</option>
+                <option value="agency">₹2,499/mo Agency</option>
+              </select>
+            </div>
+            <button
+              type="submit"
+              disabled={vBusy}
+              className="h-10 rounded-full bg-emerald-600 px-6 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {vBusy ? "Verifying…" : "Verify & Mint Tokens"}
+            </button>
+            {vResult && (
+              <pre className="whitespace-pre-wrap break-all rounded-2xl border border-white/10 bg-black/50 p-4 font-mono text-[11px] text-emerald-200">
+                {vResult}
+              </pre>
+            )}
+          </form>
+        )}
+
+        {/* SECURITY / CHANGE PIN */}
+        {tab === "security" && (
+          <form
+            onSubmit={handleChangePin}
+            className="max-w-md space-y-3 rounded-3xl border border-white/10 bg-[#1c1917] p-6"
+          >
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
+              <KeyRound className="h-5 w-5 text-[#ff8f66]" /> Change Admin PIN / Password
+            </h2>
+            <p className="text-xs text-white/60">
+              Updates the PIN used to unlock <code className="font-mono">/admin</code> in this browser
+              (default starts at <strong className="text-white">12345</strong>).
+            </p>
+            <input
+              type="password"
+              required
+              value={currPin}
+              onChange={(e) => setCurrPin(e.target.value)}
+              placeholder="Current PIN (default: 12345)"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+            />
+            <input
+              type="password"
+              required
+              minLength={4}
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value)}
+              placeholder="New PIN / Password (min 4 chars)"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+            />
+            <input
+              type="password"
+              required
+              minLength={4}
+              value={confirmPin}
+              onChange={(e) => setConfirmPin(e.target.value)}
+              placeholder="Confirm new PIN / Password"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+            />
+            <button
+              type="submit"
+              className="h-10 rounded-full bg-[#e85a2a] px-6 text-xs font-bold text-[#141210] hover:bg-white"
+            >
+              Update Admin PIN
+            </button>
+          </form>
+        )}
+      </main>
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#141210] shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

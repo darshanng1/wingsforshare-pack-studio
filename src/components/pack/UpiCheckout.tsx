@@ -384,7 +384,7 @@ export function UpiCheckout({
               {payMethod === "upi" ? (
                 <div className="mt-3 flex flex-col items-center rounded-[1.6rem] border border-ink/10 bg-white p-5 text-center">
                   <span className="mb-3 rounded-full bg-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
-                    MSME Registered · Direct UPI · 0% Fee
+                    Direct UPI · 0% Fee
                   </span>
                   <div className="rounded-2xl border border-ink/10 bg-white p-3">
                     <QRCodeSVG

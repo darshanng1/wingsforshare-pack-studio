@@ -29,7 +29,7 @@ export function FrontProfileModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-              <Sparkles className="h-3.5 w-3.5" /> WingsForShare Pack Studio · MSME Registered
+              <Sparkles className="h-3.5 w-3.5" /> WingsForShare Pack Studio
             </p>
             <h2 className="mt-1.5 font-aero text-3xl uppercase leading-[0.95] text-white sm:text-4xl">
               Commercial 3D Packaging &amp; Studio Photos
@@ -122,7 +122,7 @@ export function FrontProfileModal({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
           <p className="flex items-center gap-1.5 text-[11px] text-white/60">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Verified paid orders only · Direct MSME UPI · info@wingsforshare.com · +91 86187 64541
+            Verified paid orders only · Direct UPI · info@wingsforshare.com · +91 86187 64541
           </p>
           <div className="flex flex-wrap gap-2">
             <button

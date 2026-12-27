@@ -140,7 +140,7 @@ export function PricingPage() {
           commercial rights), or <strong>₹5,481/mo</strong> just to print and sell? Start at{" "}
           <strong>₹99 one-time</strong>, unlock <strong>4K + Dieline .SVG + .GLB + 360° Video (1080p)</strong>{" "}
           for <strong>₹499</strong>, or go unlimited with our <strong>₹2,499/mo Agency plan</strong>.
-          Direct MSME UPI (<strong>{MERCHANT.upiId}</strong>).
+          Direct UPI (<strong>{MERCHANT.upiId}</strong>).
         </p>
 
         <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -298,7 +298,7 @@ export function PricingPage() {
 
         <p className="mt-10 text-center text-xs text-ink/55">
           Note: 3D video export runs in-browser (auto .MP4 where supported, .WEBM fallback) at 720p, 1080p, or 2K inside Chrome, Edge, or Safari.
-          Direct MSME UPI (<span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
+          Direct UPI (<span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
           {MERCHANT.bank.bankName} A/c {MERCHANT.bank.accountNumber} ·{" "}
           <a href={`mailto:${MERCHANT.email}`} className="underline hover:text-ink">
             {MERCHANT.email}
