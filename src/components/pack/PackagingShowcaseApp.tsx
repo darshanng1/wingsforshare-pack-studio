@@ -10,6 +10,7 @@ import {
   FileText,
   Lock,
   LogOut,
+  Plus,
   Search,
   ShieldCheck,
   Sparkles,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brandlogo";
 import { UpiCheckout } from "@/components/pack/UpiCheckout";
+import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
 import { MERCHANT, formatInr, type UpiOrderItem } from "@/lib/pack/services";
 import {
   getSession,
@@ -298,6 +300,8 @@ interface ShowcaseOrder {
   brand: string;
   subtitle: string;
   weight: string;
+  labelLang?: LabelLang;
+  extraRows?: string[];
   logoChoice: "none" | "have" | "need";
   tier: PackageTier;
   amountPaid: number;
@@ -324,6 +328,8 @@ export function PackagingShowcaseApp() {
   const [brand, setBrand] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [weight, setWeight] = useState("250 g");
+  const [labelLang, setLabelLang] = useState<LabelLang>("en");
+  const [extraRows, setExtraRows] = useState<string[]>([]);
   const [logoChoice, setLogoChoice] = useState<"none" | "have" | "need">("none");
   const [selectedTier, setSelectedTier] = useState<PackageTier>("front99");
 
@@ -392,6 +398,8 @@ export function PackagingShowcaseApp() {
     setBrand(design.brand);
     setSubtitle(design.subtitle);
     setWeight(design.weight);
+    setLabelLang("en");
+    setExtraRows([]);
     setLogoChoice("none");
     setSelectedTier("front99");
   };
@@ -531,6 +539,8 @@ export function PackagingShowcaseApp() {
           brand: brand.trim() || activeDesign?.brand || "BRAND",
           subtitle: subtitle.trim() || activeDesign?.subtitle || "",
           weight: weight.trim() || "250 g",
+          labelLang,
+          extraRows: extraRows.map((r) => r.trim()).filter(Boolean),
           logoChoice,
           tier: selectedTier,
           amountPaid: info.amountInr,
@@ -1113,9 +1123,77 @@ export function PackagingShowcaseApp() {
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
                     placeholder="Filter Coffee / Mango Jelly"
+                    style={{ fontFamily: getLangMeta(labelLang).fontFamily }}
                     className="w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-xs outline-none focus:border-[#e85a2a]"
                   />
                 </label>
+
+                <div className="sm:col-span-2">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-black/60">
+                    Label Language (Regional Supported)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LABEL_LANGUAGES.map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setLabelLang(l.id)}
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                          labelLang === l.id
+                            ? "border-[#171412] bg-[#171412] text-white"
+                            : "border-black/15 bg-white text-black/75 hover:border-black/40"
+                        }`}
+                      >
+                        {l.native}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-black/60">
+                      Extra Label Rows ({extraRows.length}/6)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={extraRows.length >= 6}
+                      onClick={() => setExtraRows((prev) => [...prev, ""])}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#171412] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-[#e85a2a] hover:text-[#141210] disabled:opacity-40"
+                    >
+                      <Plus className="h-3 w-3" /> Add Row
+                    </button>
+                  </div>
+                  {extraRows.length > 0 && (
+                    <div className="space-y-1.5">
+                      {extraRows.map((val, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={48}
+                            value={val}
+                            onChange={(e) => {
+                              const next = [...extraRows];
+                              next[idx] = e.target.value;
+                              setExtraRows(next);
+                            }}
+                            placeholder={`Row ${idx + 1}: MRP, FSSAI, tagline, regional text…`}
+                            style={{ fontFamily: getLangMeta(labelLang).fontFamily }}
+                            className="min-w-0 flex-1 rounded-xl border border-black/15 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#e85a2a]"
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove row"
+                            onClick={() => setExtraRows((prev) => prev.filter((_, i) => i !== idx))}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-black/15 text-black/55 hover:border-red-500 hover:text-red-600"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -1346,7 +1424,7 @@ export function PackagingShowcaseApp() {
 
             <a
               href={`https://wa.me/${MERCHANT.whatsappNumber}?text=${encodeURIComponent(
-                `Hi WingsForShare, I just paid for order ${unlockedOrder.orderRef} (${PACKAGE_META[unlockedOrder.tier].name}).\nBrand: ${unlockedOrder.brand}\nProduct: ${unlockedOrder.subtitle}\nWeight: ${unlockedOrder.weight}\nLogo: ${unlockedOrder.logoChoice}\nUTR: ${unlockedOrder.utr}\nPlease share my personalized files.`
+                `Hi WingsForShare, I just paid for order ${unlockedOrder.orderRef} (${PACKAGE_META[unlockedOrder.tier].name}).\nBrand: ${unlockedOrder.brand}\nProduct: ${unlockedOrder.subtitle}\nWeight: ${unlockedOrder.weight}\nLanguage: ${getLangMeta(unlockedOrder.labelLang).label} (${getLangMeta(unlockedOrder.labelLang).native})${(unlockedOrder.extraRows ?? []).length ? `\nExtra Rows:\n${(unlockedOrder.extraRows ?? []).map((r, i) => `  ${i + 1}. ${r}`).join("\n")}` : ""}\nLogo: ${unlockedOrder.logoChoice}\nUTR: ${unlockedOrder.utr}\nPlease share my personalized files.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"

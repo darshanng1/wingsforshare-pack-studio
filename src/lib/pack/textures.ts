@@ -6,6 +6,7 @@ import {
 } from "./designThemes";
 import type { PhotoArtAsset } from "./photoArtAssets";
 import { getBackPanelCopy } from "./artworkAnalysis";
+import { getLangMeta, type LabelLang } from "./languages";
 
 export type ArtworkFitMode = "cover" | "contain" | "stretch";
 export type BackPrintMode = "auto" | "mirror" | "custom";
@@ -32,6 +33,9 @@ export interface LabelOptions {
   fitMode?: ArtworkFitMode;
   artScale?: number;
   showSafeZones?: boolean;
+  labelLang?: LabelLang;
+  /** Additional user-added text rows rendered neatly on the front label. */
+  extraRows?: string[];
   maxAnisotropy: number;
 }
 
@@ -1409,6 +1413,8 @@ export function createLabelTexture(opts: LabelOptions): THREE.CanvasTexture {
       }
     }
 
+    drawExtraRowsOverlay(ctx, width, height, opts, false);
+
     if (opts.showSafeZones) {
       drawSafeZoneOverlay(ctx, width, height, false);
     }
@@ -1926,6 +1932,8 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
       }
     }
 
+    drawExtraRowsOverlay(ctx, width, height, opts, true);
+
     if (opts.showSafeZones) {
       drawSafeZoneOverlay(ctx, width, height, true);
     }
@@ -1935,6 +1943,44 @@ export function createPouchFrontTexture(opts: LabelOptions): THREE.CanvasTexture
     compositeDedicatedLogoBand(canvas, opts, true),
     opts.maxAnisotropy
   );
+}
+
+function drawExtraRowsOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opts: LabelOptions,
+  isPortrait: boolean,
+) {
+  const rows = (opts.extraRows ?? []).map((r) => r.trim()).filter(Boolean).slice(0, 6);
+  if (rows.length === 0) return;
+
+  const langMeta = getLangMeta(opts.labelLang);
+  const fontSize = isPortrait ? 34 : 26;
+  const lineGap = isPortrait ? 58 : 44;
+  const padX = isPortrait ? 34 : 24;
+  const boxH = isPortrait ? 48 : 36;
+  const maxW = width * 0.84;
+
+  // Stack extra rows neatly above the bottom margin / seal area
+  const bottomY = isPortrait ? height - 135 : height - 76;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${fontSize}px ${langMeta.fontFamily}`;
+
+  rows.forEach((rowText, idx) => {
+    const revIdx = rows.length - 1 - idx;
+    const cy = bottomY - revIdx * lineGap;
+    const tw = Math.min(maxW - padX * 2, ctx.measureText(rowText).width);
+    const pw = tw + padX * 2;
+    ctx.fillStyle = opts.darkTheme ? "rgba(255,255,255,0.16)" : "rgba(20,18,16,0.78)";
+    drawRoundedRect(ctx, width / 2 - pw / 2, cy - boxH / 2, pw, boxH, boxH / 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(rowText, width / 2, cy + 1, maxW - padX * 2);
+  });
+  ctx.restore();
 }
 
 function drawSafeZoneOverlay(

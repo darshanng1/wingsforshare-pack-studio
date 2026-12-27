@@ -36,6 +36,7 @@ import {
 import { getTemplateMeta, MATERIAL_FINISHES } from "./industryCatalog";
 import type { MaterialFinishId, TemplateId } from "./industryCatalog";
 import type { LabelDesignStyle } from "./designThemes";
+import type { LabelLang } from "./languages";
 import {
   getPhotoArtAsset,
   loadPhotoArtImage,
@@ -78,6 +79,10 @@ export interface PackConfig {
   transparentBg?: boolean;
   /** Optional custom pack size in mm; falls back to template defaults. */
   dimensions?: { widthMm: number; heightMm: number; depthMm: number } | null;
+  /** Label typography language (supports English, Kannada, Hindi, Tamil, Telugu). */
+  labelLang?: LabelLang;
+  /** User-added custom text rows rendered on the label front. */
+  extraRows?: string[];
 }
 
 export interface ExportPngOptions {
@@ -642,6 +647,8 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           fitMode,
           artScale,
           showSafeZones,
+          labelLang: cfg.labelLang ?? "en",
+          extraRows: cfg.extraRows ?? [],
           maxAnisotropy,
         };
 

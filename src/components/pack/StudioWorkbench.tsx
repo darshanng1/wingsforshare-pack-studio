@@ -40,6 +40,7 @@ import {
   Upload,
   User,
   Video,
+  Plus,
   X,
   ZoomIn,
   ZoomOut,
@@ -75,6 +76,7 @@ import {
 } from "@/lib/pack/dieline";
 import { buildDielineDxf, buildDielinePdf } from "@/lib/pack/dielineExport";
 import { buildHtmlEmbedSnippet } from "@/lib/pack/htmlViewer";
+import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
 import {
   analyzeArtworkImage,
   type ArtworkAnalysis,
@@ -2162,6 +2164,60 @@ export function StudioWorkbench() {
                     Brand Copy &amp; Logo
                   </h2>
                   <div className="space-y-3">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                          Label Language
+                        </span>
+                        <span className="text-[10px] text-white/45">
+                          Live regional script
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {LABEL_LANGUAGES.map((l) => {
+                          const active = (config.labelLang ?? "en") === l.id;
+                          return (
+                            <button
+                              key={l.id}
+                              type="button"
+                              onClick={() => {
+                                const metaLang = getLangMeta(l.id as LabelLang);
+                                patch({
+                                  labelLang: l.id,
+                                  brandName: config.brandName || metaLang.sampleBrand,
+                                  subtitle: config.subtitle || metaLang.sampleSubtitle,
+                                  weightText: config.weightText || metaLang.sampleWeight,
+                                });
+                              }}
+                              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                active
+                                  ? "border-accent bg-accent text-[#141210]"
+                                  : "border-white/15 bg-black/30 text-white/80 hover:border-white/40"
+                              }`}
+                            >
+                              {l.native}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {(config.labelLang ?? "en") !== "en" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const l = getLangMeta(config.labelLang);
+                            patch({
+                              brandName: l.sampleBrand,
+                              subtitle: l.sampleSubtitle,
+                              weightText: l.sampleWeight,
+                              extraRows: [l.sampleExtraRow],
+                            });
+                          }}
+                          className="mt-1.5 text-[10px] font-semibold text-accent underline hover:text-white"
+                        >
+                          Fill sample {getLangMeta(config.labelLang).label} text
+                        </button>
+                      )}
+                    </div>
                     <label className="block">
                       <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
                         Brand name
@@ -2172,6 +2228,7 @@ export function StudioWorkbench() {
                         value={config.brandName}
                         onChange={(e) => patch({ brandName: e.target.value })}
                         placeholder={meta.defaultBrand}
+                        style={{ fontFamily: getLangMeta(config.labelLang).fontFamily }}
                         className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-accent"
                       />
                     </label>
@@ -2185,6 +2242,7 @@ export function StudioWorkbench() {
                         value={config.subtitle}
                         onChange={(e) => patch({ subtitle: e.target.value })}
                         placeholder={meta.defaultSubtitle}
+                        style={{ fontFamily: getLangMeta(config.labelLang).fontFamily }}
                         className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-accent"
                       />
                     </label>
@@ -2198,9 +2256,68 @@ export function StudioWorkbench() {
                         value={config.weightText}
                         onChange={(e) => patch({ weightText: e.target.value })}
                         placeholder={meta.defaultWeight}
+                        style={{ fontFamily: getLangMeta(config.labelLang).fontFamily }}
                         className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-accent"
                       />
                     </label>
+
+                    {/* + Add Extra Custom Rows (MRP, FSSAI, tagline, regional line, etc.) */}
+                    <div className="border-t border-white/10 pt-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                          Additional Rows ({(config.extraRows ?? []).length}/6)
+                        </span>
+                        <button
+                          type="button"
+                          disabled={(config.extraRows ?? []).length >= 6}
+                          onClick={() =>
+                            patch({
+                              extraRows: [...(config.extraRows ?? []), ""],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-[#141210] transition-colors hover:bg-white disabled:opacity-40"
+                        >
+                          <Plus className="h-3 w-3" /> Add Row
+                        </button>
+                      </div>
+                      {(config.extraRows ?? []).length === 0 ? (
+                        <p className="text-[10px] text-white/45">
+                          Need MRP, FSSAI, tagline, festival wish, or regional line? Click <strong>+ Add Row</strong>.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {(config.extraRows ?? []).map((rowVal, idx) => (
+                            <div key={idx} className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                maxLength={42}
+                                value={rowVal}
+                                onChange={(e) => {
+                                  const next = [...(config.extraRows ?? [])];
+                                  next[idx] = e.target.value;
+                                  patch({ extraRows: next });
+                                }}
+                                placeholder={`Row ${idx + 1}: e.g. MRP ₹199 · FSSAI / tagline`}
+                                style={{ fontFamily: getLangMeta(config.labelLang).fontFamily }}
+                                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-white outline-none focus:border-accent"
+                              />
+                              <button
+                                type="button"
+                                aria-label="Remove row"
+                                onClick={() =>
+                                  patch({
+                                    extraRows: (config.extraRows ?? []).filter((_, i) => i !== idx),
+                                  })
+                                }
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/50 hover:border-red-400 hover:text-red-300"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <div className="border-t border-white/10 pt-3">
                       <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
                         Brand Logo
