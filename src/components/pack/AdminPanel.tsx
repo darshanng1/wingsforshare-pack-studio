@@ -20,6 +20,7 @@ import { formatInr } from "@/lib/pack/services";
 
 const ADMIN_SESSION_KEY = "wfs.admin.session.v1";
 const ADMIN_PIN_KEY = "wfs.admin.pin.hash.v1";
+const ADMIN_BYPASS_KEY = "wfs.admin.bypass.v1";
 const SHOWCASE_ORDERS_KEY = "wfs.showcase.orders.v1";
 const STUDIO_ORDERS_KEY = "wfs.orders.v1";
 const USERS_KEY = "wfs.users";
@@ -75,6 +76,7 @@ export function AdminPanel() {
   const [orders, setOrders] = useState<ShowcaseOrderRow[]>([]);
   const [unlocks, setUnlocks] = useState<StudioUnlockRow[]>([]);
   const [userList, setUserList] = useState<Array<{ email: string; name: string }>>([]);
+  const [bypassOn, setBypassOn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Change PIN form
@@ -116,6 +118,11 @@ export function AdminPanel() {
     } catch {
       setUserList([]);
     }
+    try {
+      setBypassOn(window.localStorage.getItem(ADMIN_BYPASS_KEY) === "1");
+    } catch {
+      setBypassOn(false);
+    }
   };
 
   useEffect(() => {
@@ -142,7 +149,21 @@ export function AdminPanel() {
 
   const handleLogout = () => {
     window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    window.localStorage.removeItem(ADMIN_BYPASS_KEY);
+    setBypassOn(false);
     setAuthed(false);
+  };
+
+  const toggleBypass = () => {
+    const next = !bypassOn;
+    if (next) {
+      window.localStorage.setItem(ADMIN_BYPASS_KEY, "1");
+      notify("Test Bypass ON — payment skipped on / & /studio in this browser.");
+    } else {
+      window.localStorage.removeItem(ADMIN_BYPASS_KEY);
+      notify("Test Bypass OFF — normal payment gates restored.");
+    }
+    setBypassOn(next);
   };
 
   const handleChangePin = (e: React.FormEvent) => {
@@ -168,8 +189,10 @@ export function AdminPanel() {
 
   const launchDemoUser = () => {
     signInAsDemo();
+    window.localStorage.setItem(ADMIN_BYPASS_KEY, "1");
+    setBypassOn(true);
     refreshData();
-    notify(`Signed in as ${DEMO_ACCOUNT.email} — opening storefront.`);
+    notify(`Signed in as ${DEMO_ACCOUNT.email} with Test Bypass ON — opening /.`);
     window.location.href = "/";
   };
 
@@ -195,8 +218,10 @@ export function AdminPanel() {
     window.localStorage.removeItem(STUDIO_ORDERS_KEY);
     window.localStorage.removeItem(USERS_KEY);
     window.localStorage.removeItem("wfs.session");
+    window.localStorage.removeItem(ADMIN_BYPASS_KEY);
+    setBypassOn(false);
     refreshData();
-    notify("All local test orders & accounts cleared.");
+    notify("All local test orders, accounts & bypass cleared.");
   };
 
   const handleServerVerify = async (e: React.FormEvent) => {
@@ -361,10 +386,22 @@ export function AdminPanel() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
+                  onClick={toggleBypass}
+                  className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-xs font-bold transition-colors ${
+                    bypassOn
+                      ? "border border-emerald-400 bg-emerald-500 text-[#141210]"
+                      : "border border-white/25 bg-white/10 text-white hover:border-[#e85a2a]"
+                  }`}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {bypassOn ? "Payment Bypass: ON (Testing)" : "Enable Payment Bypass (Admin Test)"}
+                </button>
+                <button
+                  type="button"
                   onClick={launchDemoUser}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-[#e85a2a] px-5 text-xs font-bold text-[#141210] hover:bg-white"
                 >
-                  <UserCheck className="h-4 w-4" /> Sign In as Test Account &amp; Open /
+                  <UserCheck className="h-4 w-4" /> Sign In as Test Account &amp; Bypass Payment
                 </button>
                 <button
                   type="button"

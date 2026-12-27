@@ -21,7 +21,7 @@ import {
 import { BrandLogo } from "@/components/brandlogo";
 import { UpiCheckout } from "@/components/pack/UpiCheckout";
 import { getLangMeta, LABEL_LANGUAGES, type LabelLang } from "@/lib/pack/languages";
-import { MERCHANT, formatInr, type UpiOrderItem } from "@/lib/pack/services";
+import { MERCHANT, formatInr, makeOrderRef, type UpiOrderItem } from "@/lib/pack/services";
 import {
   getSession,
   resetPassword,
@@ -402,6 +402,7 @@ const PACKAGE_META: Record<
 
 const STORE_KEY = "wfs.showcase.orders.v1";
 const STUDIO_ORDERS_KEY = "wfs.orders.v1";
+const ADMIN_BYPASS_KEY = "wfs.admin.bypass.v1";
 
 interface ShowcaseOrder {
   id: string;
@@ -428,6 +429,7 @@ export function PackagingShowcaseApp() {
   const [hydrated, setHydrated] = useState(false);
   const [session, setSession] = useState<UserRecord | null>(null);
   const [orders, setOrders] = useState<ShowcaseOrder[]>([]);
+  const [adminBypass, setAdminBypass] = useState(false);
   const [category, setCategory] = useState<GalleryCategory>("all");
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(9);
@@ -467,6 +469,7 @@ export function PackagingShowcaseApp() {
       try {
         const raw = window.localStorage.getItem(STORE_KEY);
         if (raw) setOrders(JSON.parse(raw) as ShowcaseOrder[]);
+        setAdminBypass(window.localStorage.getItem(ADMIN_BYPASS_KEY) === "1");
       } catch {
         // ignore corrupt localStorage
       }
@@ -573,6 +576,17 @@ export function PackagingShowcaseApp() {
 
   const startPayFlow = () => {
     setUpgradeOrderId(null);
+    if (adminBypass) {
+      handlePaymentConfirm({
+        orderRef: `TEST-${makeOrderRef().replace("WFS-", "")}`,
+        utr: "ADMIN-BYPASS",
+        amountInr: activePrice,
+        customerName: session?.name || "Admin Tester",
+        customerPhone: "",
+        customerEmail: session?.email || "demo@wingsforshare.com",
+      });
+      return;
+    }
     if (!session) {
       setAuthError(null);
       setAuthMode("signup");
@@ -847,6 +861,14 @@ export function PackagingShowcaseApp() {
 
   return (
     <div className="min-h-screen bg-[#f7f4ef] text-[#171412] font-aero-sans">
+      {adminBypass && (
+        <div className="flex items-center justify-center gap-3 bg-[#171412] px-4 py-1.5 text-[11px] font-semibold text-emerald-300">
+          <span>Admin Test Bypass ON — payment skipped in this browser</span>
+          <Link href="/admin" className="underline hover:text-white">
+            Manage in /admin
+          </Link>
+        </div>
+      )}
       {/* ---------------- Clean Single Header ---------------- */}
       <header className="sticky top-0 z-30 border-b border-black/10 bg-[#f7f4ef]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -1490,7 +1512,9 @@ export function PackagingShowcaseApp() {
                 onClick={startPayFlow}
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e85a2a] text-sm font-semibold text-[#141210] transition-colors hover:bg-[#171412] hover:text-white"
               >
-                {session ? "Pay via UPI" : "Sign Up & Pay"} — {formatInr(activePrice)}
+                {adminBypass
+                  ? "Bypass Payment (Admin Test)"
+                  : `${session ? "Pay via UPI" : "Sign Up & Pay"} — ${formatInr(activePrice)}`}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

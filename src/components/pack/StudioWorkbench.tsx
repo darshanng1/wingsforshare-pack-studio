@@ -586,6 +586,7 @@ export function StudioWorkbench() {
   const [authPassword, setAuthPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
+  const [adminBypass, setAdminBypass] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -636,6 +637,7 @@ export function StudioWorkbench() {
       if (rawInv) {
         setInvoices(JSON.parse(rawInv) as InvoiceData[]);
       }
+      setAdminBypass(window.localStorage.getItem("wfs.admin.bypass.v1") === "1");
     } catch {
       // ignore corrupted orders
     }
@@ -643,8 +645,9 @@ export function StudioWorkbench() {
     setHydrated(true);
   }, []);
 
-  const hasRenderUnlock = unlocks.some((u) => u.tier === "render" || u.tier === "bundle");
-  const hasBundleUnlock = unlocks.some((u) => u.tier === "bundle");
+  const hasRenderUnlock =
+    adminBypass || unlocks.some((u) => u.tier === "render" || u.tier === "bundle");
+  const hasBundleUnlock = adminBypass || unlocks.some((u) => u.tier === "bundle");
 
   useEffect(() => {
     if (!hydrated) return;
