@@ -314,36 +314,44 @@ function buildStandUpPouch(params: BuildTemplateParams): BuiltTemplate {
     group.add(lower);
   });
 
-  // Micro-molded color-matched degassing valve flush to upper pouch curve
+  // Micro-molded color-matched degassing valve flush IN FRONT of the full-bleed print (0.012 offset)
   const valveY = h * 0.84;
-  const valveR = Math.min(0.054, w * 0.034);
-  const valveZ = pouchHalfDepth(0, valveY / h, halfD) + 0.004;
+  const valveR = Math.min(0.056, w * 0.036);
+  const valveZ = pouchHalfDepth(0, valveY / h, halfD) + 0.018;
   const valveFlangeMat = new THREE.MeshStandardMaterial({
+    color: accentColor.clone().multiplyScalar(0.88),
+    roughness: 0.44,
+    metalness: 0.06,
+  });
+  const valveRingMat = new THREE.MeshStandardMaterial({
     color: accentColor.clone().multiplyScalar(0.55),
-    roughness: 0.48,
-    metalness: 0.08,
+    roughness: 0.55,
+    metalness: 0.04,
   });
   const valve = new THREE.Mesh(
-    new THREE.CylinderGeometry(valveR, valveR * 1.04, 0.012, 32),
+    new THREE.CylinderGeometry(valveR, valveR * 1.03, 0.014, 32),
     valveFlangeMat
   );
-  valve.rotation.x = Math.PI / 2 - 0.06;
+  valve.rotation.x = Math.PI / 2 - 0.04;
   valve.position.set(0, valveY, valveZ);
+  valve.renderOrder = 4;
   group.add(valve);
 
   const valveRing = new THREE.Mesh(
-    new THREE.TorusGeometry(valveR * 0.64, valveR * 0.075, 10, 28),
-    notchMat
+    new THREE.TorusGeometry(valveR * 0.62, valveR * 0.08, 12, 32),
+    valveRingMat
   );
   valveRing.position.set(0, valveY, valveZ + 0.006);
+  valveRing.renderOrder = 5;
   group.add(valveRing);
 
   const valveCore = new THREE.Mesh(
-    new THREE.CylinderGeometry(valveR * 0.24, valveR * 0.24, 0.014, 20),
-    notchMat
+    new THREE.CylinderGeometry(valveR * 0.22, valveR * 0.22, 0.016, 20),
+    valveRingMat
   );
-  valveCore.rotation.x = Math.PI / 2 - 0.06;
-  valveCore.position.set(0, valveY, valveZ + 0.002);
+  valveCore.rotation.x = Math.PI / 2 - 0.04;
+  valveCore.position.set(0, valveY, valveZ + 0.003);
+  valveCore.renderOrder = 5;
   group.add(valveCore);
 
   // Full-bleed edge-to-edge laminated print right inside the heat seals (NO sticker borders, ZERO z-fighting!)

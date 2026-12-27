@@ -40,6 +40,7 @@ export interface BackTextureOptions {
   secondaryHex?: string;
   designStyle?: LabelDesignStyle;
   brandName?: string;
+  subtitle?: string;
   weightText?: string;
   industryLabel?: string;
   backMode?: BackPrintMode;
@@ -381,12 +382,12 @@ function drawPhotoRetailLabel(
         opts.logoPlate ?? "none"
       );
     } else {
-      // Vibrant coral eyebrow capsule (pops cleanly on cream!)
+      // Vibrant deep coral eyebrow capsule (AAA contrast on sunlit cream!)
       const badgeText = meta.eyebrow;
-      ctx.font = `800 28px "IBM Plex Mono", monospace`;
-      const bw = Math.min(maxW, ctx.measureText(badgeText).width + 64);
-      const bh = 54;
-      ctx.fillStyle = "#ff5a36";
+      ctx.font = `800 32px "IBM Plex Mono", monospace`;
+      const bw = Math.min(maxW, ctx.measureText(badgeText).width + 72);
+      const bh = 60;
+      ctx.fillStyle = "#d93e1e";
       drawRoundedRect(ctx, cx - bw / 2, eyeY - bh / 2, bw, bh, bh / 2);
       ctx.fill();
       ctx.textAlign = "center";
@@ -413,15 +414,15 @@ function drawPhotoRetailLabel(
 
     const subY = titleY + lines.length * (titleSize * 0.9) + (lines.length > 1 ? 8 : -20);
     // Crisp emerald modern subtitle
-    ctx.fillStyle = "#007f5f";
+    ctx.fillStyle = "#00664c";
     ctx.font = `800 62px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
     ctx.fillText(sub.toUpperCase(), cx, subY, maxW);
 
-    // Candy-colored tasting-note chips row (instant modern shelf personality!)
+    // Candy-colored tasting-note chips row (high-contrast modern shelf personality!)
     const chips: { label: string; bg: string; fg: string }[] = [
       { label: "COCOA", bg: "#2b1810", fg: "#fdf6e9" },
       { label: "ALMOND", bg: "#ffb703", fg: "#1b140e" },
-      { label: "HONEY", bg: "#007f5f", fg: "#ffffff" },
+      { label: "HONEY", bg: "#00664c", fg: "#ffffff" },
     ];
     const chipY = subY + 94;
     const chipH = 52;
@@ -441,10 +442,11 @@ function drawPhotoRetailLabel(
     });
 
     // Iconic typography tucked RIGHT INSIDE the rising marigold sun at the bottom!
+    const cleanWt = wt.replace(/\s*G$/i, "g").replace(/\s*ML$/i, "ml");
     ctx.fillStyle = "#1b140e";
-    ctx.font = `900 54px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-    ctx.fillText(`NET ${wt.toUpperCase()}`, cx, height - 168);
-    ctx.font = `800 28px "IBM Plex Mono", monospace`;
+    ctx.font = `900 58px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(`NET ${cleanWt}`, cx, height - 172);
+    ctx.font = `800 30px "IBM Plex Mono", monospace`;
     ctx.fillText("100% ARABICA  ·  MEDIUM ROAST", cx, height - 108);
 
     // Crisp green FSSAI Veg square at bottom-right
@@ -2127,18 +2129,20 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       ctx.font = `600 26px monospace`;
       ctx.fillText("8 901234 567890", 960 + 260, 682);
     } else {
-      const isCoffeeBack = /coffee|roast|espresso|arabica|estate/i.test(
-        `${opts.brandName || ""} ${opts.industryLabel || ""}`
-      );
+      const isCoffeeBack =
+        opts.secondaryHex === "#ff5a36" ||
+        /coffee|roast|espresso|arabica|estate|malabar|filter|cold brew|madras|coorg|nilgiri|saffron|volcanic|terracotta/i.test(
+          `${opts.brandName || ""} ${opts.subtitle || ""} ${opts.industryLabel || ""}`
+        );
+      const isSunlitPopBack = !isDarkBack && opts.secondaryHex === "#ff5a36";
       const padX = 128;
       const contentW = width - padX * 2;
 
-      // Subtle gold hairline top & brand masthead (leaving space under zipper seal)
-      const isSunlitPopBack = !isDarkBack && opts.secondaryHex === "#ff5a36";
+      // Matching top color bar
       if (isSunlitPopBack) {
-        ctx.fillStyle = "#007f5f";
+        ctx.fillStyle = "#00664c";
         ctx.fillRect(0, 0, width * 0.6, 28);
-        ctx.fillStyle = "#ff5a36";
+        ctx.fillStyle = "#d93e1e";
         ctx.fillRect(width * 0.6, 0, width * 0.25, 28);
         ctx.fillStyle = "#ffb703";
         ctx.fillRect(width * 0.85, 0, width * 0.15, 28);
@@ -2149,8 +2153,8 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
 
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = bandHex;
-      ctx.font = `700 32px "IBM Plex Mono", monospace`;
+      ctx.fillStyle = isSunlitPopBack ? "#d93e1e" : bandHex;
+      ctx.font = `800 32px "IBM Plex Mono", monospace`;
       ctx.fillText(
         isCoffeeBack ? "ROASTER'S NOTES  ·  BATCH 01" : "PRODUCT DETAILS",
         padX,
@@ -2158,7 +2162,9 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
       );
 
       ctx.fillStyle = ink;
-      ctx.font = `700 84px "Cormorant Garamond", Georgia, serif`;
+      ctx.font = isSunlitPopBack
+        ? `900 92px "DM Sans", "Helvetica Neue", Arial, sans-serif`
+        : `700 84px "Cormorant Garamond", Georgia, serif`;
       ctx.fillText(
         (opts.brandName || "BRAND").toUpperCase().slice(0, 20),
         padX,
@@ -2284,25 +2290,28 @@ export function createBackPanelTexture(opts: BackTextureOptions): THREE.CanvasTe
         });
       }
 
-      // Balanced bottom row: crisp white barcode card (left) + FSSAI/Net/Best-Before (right)
-      ctx.fillStyle = "#ffffff";
-      drawRoundedRect(ctx, padX, 1456, 600, 232, 18);
-      ctx.fill();
-      drawBarcode(ctx, padX + 36, 1484, 528, 140, "#0f172a");
+      // Balanced bottom row: crisp barcode directly on sunlit stock (or white card on dark pouches)
+      if (isDarkBack) {
+        ctx.fillStyle = "#ffffff";
+        drawRoundedRect(ctx, padX, 1456, 600, 232, 18);
+        ctx.fill();
+      }
+      drawBarcode(ctx, padX + (isDarkBack ? 36 : 0), 1484, 528, 140, "#1b140e");
       ctx.textAlign = "center";
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = "#1b140e";
       ctx.font = `700 32px monospace`;
-      ctx.fillText("8 906123 450251", padX + 300, 1658);
+      ctx.fillText("8 906123 450251", padX + (isDarkBack ? 300 : 264), 1658);
 
+      const cleanBackWt = (opts.weightText || "250g").replace(/\s*G$/i, "g").replace(/\s*ML$/i, "ml");
       ctx.textAlign = "right";
       ctx.fillStyle = ink;
-      ctx.font = `700 42px "IBM Plex Mono", monospace`;
-      ctx.fillText(`NET ${opts.weightText || "250 g"}`, width - padX, 1502);
+      ctx.font = `800 44px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+      ctx.fillText(`NET ${cleanBackWt}`, width - padX, 1502);
       ctx.fillStyle = mutedInk;
-      ctx.font = `600 28px "IBM Plex Mono", monospace`;
-      ctx.fillText("BEST BEFORE: 6 MO FROM ROAST", width - padX, 1554);
-      ctx.fillText("FSSAI: YOUR LICENSE NO.", width - padX, 1604);
-      ctx.fillText("ROASTED & PACKED IN INDIA", width - padX, 1654);
+      ctx.font = `700 28px "IBM Plex Mono", monospace`;
+      ctx.fillText("BEST BEFORE: 6 MO FROM ROAST", width - padX, 1556);
+      ctx.fillText("FSSAI: YOUR LICENSE NO.", width - padX, 1606);
+      ctx.fillText("ROASTED & PACKED IN INDIA", width - padX, 1656);
     }
 
     if (opts.showSafeZones) {

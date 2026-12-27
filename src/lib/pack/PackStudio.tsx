@@ -635,6 +635,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
           secondaryHex: cfg.secondaryHex,
           designStyle: cfg.designStyle,
           brandName: opts.brandName,
+          subtitle: opts.subtitle,
           weightText: opts.weightText,
           industryLabel: meta.industryLabel,
           backMode: resolvedBackMode,
