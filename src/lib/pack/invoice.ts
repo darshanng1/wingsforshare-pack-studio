@@ -144,8 +144,9 @@ export function buildInvoiceHtml(data: InvoiceData): string {
     </div>
 
     <div class="pay-note">
-      <strong>Payment Receipt Note:</strong> This invoice confirms submission of UPI payment reference
-      <strong>${esc(data.utr)}</strong> for order <strong>${esc(data.orderRef)}</strong>.
+      <strong>Payment Receipt Note:</strong> This invoice confirms submission of payment reference
+      <strong>${esc(data.utr)}</strong> for order <strong>${esc(data.orderRef)}</strong>.<br />
+      <strong>Bank Account:</strong> ${esc(MERCHANT.bank.bankName)} · A/c <strong>${esc(MERCHANT.bank.accountNumber)}</strong> · IFSC <strong>${esc(MERCHANT.bank.ifsc)}</strong> · Branch: ${esc(MERCHANT.bank.branch)} (${esc(MERCHANT.bank.accountName)})<br />
       For any support or invoice queries, email <strong>info@wingsforshare.com</strong> or WhatsApp ${esc(MERCHANT.phoneDisplay)}.
     </div>
 

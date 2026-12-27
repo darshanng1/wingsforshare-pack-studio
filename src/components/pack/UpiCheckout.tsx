@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Landmark,
   MessageCircle,
   Phone,
   QrCode,
@@ -65,6 +66,8 @@ export function UpiCheckout({
   const [utr, setUtr] = useState("");
   const [touched, setTouched] = useState({ name: false, phone: false, utr: false });
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [payMethod, setPayMethod] = useState<"upi" | "bank">("upi");
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
@@ -100,7 +103,9 @@ export function UpiCheckout({
     if (open) {
       setOrderRef(makeOrderRef());
       setStep("pay");
+      setPayMethod("upi");
       setCopied("idle");
+      setCopiedField(null);
       setTouched({ name: false, phone: false, utr: false });
     }
   }
@@ -158,6 +163,16 @@ export function UpiCheckout({
       setCopied("failed");
     }
     window.setTimeout(() => setCopied("idle"), 2500);
+  };
+
+  const copyText = async (field: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+    } catch {
+      setCopiedField(`${field}:failed`);
+    }
+    window.setTimeout(() => setCopiedField(null), 2500);
   };
 
   return (
@@ -341,59 +356,172 @@ export function UpiCheckout({
                 </span>
               </div>
 
-              <div className="mt-4 flex flex-col items-center rounded-[1.6rem] border border-ink/10 bg-white p-5 text-center">
-                <span className="mb-3 rounded-full bg-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
-                  MSME Registered · Direct UPI · 0% Fee
-                </span>
-                <div className="rounded-2xl border border-ink/10 bg-white p-3">
-                  <QRCodeSVG
-                    value={upiUri}
-                    size={196}
-                    level="M"
-                    marginSize={0}
-                    bgColor="#ffffff"
-                    fgColor="#191410"
-                    title={`UPI QR code to pay ${formatInr(total)} to ${MERCHANT.payeeName}`}
-                  />
-                </div>
-                <p className="mt-3 text-sm font-semibold">Scan with any UPI app</p>
-                <p className="mt-1 max-w-[36ch] text-xs leading-relaxed text-ink/60">
-                  GPay, PhonePe, Paytm, BHIM or your bank app. Check that the payee shows{" "}
-                  <span className="font-semibold text-ink">{MERCHANT.payeeName}</span> before
-                  paying.
-                </p>
-
-                <div className="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-ink/15 bg-wash/70 px-3 py-2">
-                  <span className="truncate font-mono text-sm font-semibold">{MERCHANT.upiId}</span>
-                  <button
-                    type="button"
-                    onClick={copyUpiId}
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 text-xs font-semibold transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    {copied === "copied" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#1f7a4d]" /> Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" /> Copy UPI ID
-                      </>
-                    )}
-                  </button>
-                </div>
-                {copied === "failed" && (
-                  <p role="status" className="mt-2 text-xs leading-relaxed text-[#a12a10]">
-                    Clipboard is blocked here — select the UPI ID above and copy it manually.
-                  </p>
-                )}
-
-                <a
-                  href={upiUri}
-                  className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-full border border-ink/10 bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod("upi")}
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    payMethod === "upi"
+                      ? "bg-ink text-wash"
+                      : "text-ink/70 hover:text-ink"
+                  }`}
                 >
-                  <Smartphone className="h-4 w-4" /> Open UPI app on this phone
-                </a>
+                  <QrCode className="h-3.5 w-3.5" /> UPI QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMethod("bank")}
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    payMethod === "bank"
+                      ? "bg-ink text-wash"
+                      : "text-ink/70 hover:text-ink"
+                  }`}
+                >
+                  <Landmark className="h-3.5 w-3.5" /> Bank · ICICI
+                </button>
               </div>
+
+              {payMethod === "upi" ? (
+                <div className="mt-3 flex flex-col items-center rounded-[1.6rem] border border-ink/10 bg-white p-5 text-center">
+                  <span className="mb-3 rounded-full bg-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
+                    MSME Registered · Direct UPI · 0% Fee
+                  </span>
+                  <div className="rounded-2xl border border-ink/10 bg-white p-3">
+                    <QRCodeSVG
+                      value={upiUri}
+                      size={196}
+                      level="M"
+                      marginSize={0}
+                      bgColor="#ffffff"
+                      fgColor="#191410"
+                      title={`UPI QR code to pay ${formatInr(total)} to ${MERCHANT.payeeName}`}
+                    />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold">Scan with any UPI app</p>
+                  <p className="mt-1 max-w-[36ch] text-xs leading-relaxed text-ink/60">
+                    GPay, PhonePe, Paytm, BHIM or your bank app. Check that the payee shows{" "}
+                    <span className="font-semibold text-ink">{MERCHANT.payeeName}</span> before
+                    paying.
+                  </p>
+                  <p className="mt-1.5 text-[11px] font-medium text-ink/55">
+                    {MERCHANT.bank.bankName} · {MERCHANT.bank.branch} (A/c ••{MERCHANT.bank.accountNumber.slice(-4)})
+                  </p>
+
+                  <div className="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-ink/15 bg-wash/70 px-3 py-2">
+                    <span className="truncate font-mono text-sm font-semibold">{MERCHANT.upiId}</span>
+                    <button
+                      type="button"
+                      onClick={copyUpiId}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 text-xs font-semibold transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      {copied === "copied" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#1f7a4d]" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copy UPI ID
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {copied === "failed" && (
+                    <p role="status" className="mt-2 text-xs leading-relaxed text-[#a12a10]">
+                      Clipboard is blocked here — select the UPI ID above and copy it manually.
+                    </p>
+                  )}
+
+                  <a
+                    href={upiUri}
+                    className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-wash transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <Smartphone className="h-4 w-4" /> Open UPI app on this phone
+                  </a>
+                </div>
+              ) : (
+                <div className="mt-3 rounded-[1.6rem] border border-ink/10 bg-white p-5">
+                  <span className="inline-block rounded-full bg-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
+                    IMPS · NEFT · RTGS Direct Transfer
+                  </span>
+                  <dl className="mt-4 space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/10 bg-wash/50 px-3.5 py-2.5">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+                          Bank
+                        </dt>
+                        <dd className="font-semibold text-ink">{MERCHANT.bank.bankName}</dd>
+                      </div>
+                      <span className="text-[11px] font-medium text-ink/60">{MERCHANT.bank.branch}</span>
+                    </div>
+                    <div className="rounded-xl border border-ink/10 bg-wash/50 px-3.5 py-2.5">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+                        Account Name
+                      </dt>
+                      <dd className="font-semibold text-ink">{MERCHANT.bank.accountName}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/15 bg-wash/70 px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+                          Account Number
+                        </dt>
+                        <dd className="truncate font-mono text-sm font-semibold text-ink">
+                          {MERCHANT.bank.accountNumber}
+                        </dd>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyText("acct", MERCHANT.bank.accountNumber)}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-2.5 text-[11px] font-semibold hover:border-ink/40"
+                      >
+                        {copiedField === "acct" ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#1f7a4d]" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" /> Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/15 bg-wash/70 px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+                          IFSC Code
+                        </dt>
+                        <dd className="truncate font-mono text-sm font-semibold text-ink">
+                          {MERCHANT.bank.ifsc}
+                        </dd>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyText("ifsc", MERCHANT.bank.ifsc)}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-2.5 text-[11px] font-semibold hover:border-ink/40"
+                      >
+                        {copiedField === "ifsc" ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#1f7a4d]" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" /> Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="rounded-xl border border-ink/10 bg-wash/50 px-3.5 py-2.5">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+                        Branch
+                      </dt>
+                      <dd className="font-semibold text-ink">{MERCHANT.bank.branch}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 text-center text-[11px] leading-relaxed text-ink/60">
+                    Transfer <strong>{formatInr(total)}</strong> via IMPS/NEFT/RTGS, then enter the
+                    bank reference / UTR below to unlock your files.
+                  </p>
+                </div>
+              )}
 
               <div className="mt-5 grid gap-3">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -437,7 +565,7 @@ export function UpiCheckout({
                 </label>
                 <label className="block">
                   <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
-                    UPI UTR / reference <span className="font-normal normal-case tracking-normal">(after paying)</span>
+                    UPI UTR / Bank Ref <span className="font-normal normal-case tracking-normal">(after paying)</span>
                   </span>
                   <input
                     type="text"

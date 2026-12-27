@@ -2,6 +2,13 @@ export const MERCHANT = {
   brandName: "WingsForShare",
   payeeName: "Darshan N.G",
   upiId: process.env.NEXT_PUBLIC_UPI_ID || "darshanng@okicici",
+  bank: {
+    bankName: "ICICI BANK LTD",
+    accountName: "Darshan N.G",
+    accountNumber: "369801502798",
+    ifsc: "ICIC0003698",
+    branch: "Battarhalli",
+  },
   phoneDisplay: "+91 86187 64541",
   phoneTel: "+918618764541",
   whatsappNumber: "918618764541",
