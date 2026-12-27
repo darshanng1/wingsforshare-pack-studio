@@ -17,7 +17,10 @@ interface AiPhotoshootModalProps {
   defaultSubtitle: string;
   defaultWeight: string;
   defaultShapeLabel: string;
+  isPortraitShape?: boolean;
+  initialMode?: "photo" | "flat-label";
   logoDataUrl: string | null;
+  onApplyTo3D?: (imageDataUrl: string) => void;
   onRequestPay?: (tier: "single" | "bundle", productSummary: string) => void;
 }
 
@@ -45,9 +48,13 @@ export function AiPhotoshootModal({
   defaultSubtitle,
   defaultWeight,
   defaultShapeLabel,
+  isPortraitShape = true,
+  initialMode = "flat-label",
   logoDataUrl,
+  onApplyTo3D,
   onRequestPay,
 }: AiPhotoshootModalProps) {
+  const [mode, setMode] = useState<"photo" | "flat-label">(initialMode);
   const [productType, setProductType] = useState("specialty coffee");
   const [brandName, setBrandName] = useState(defaultBrand);
   const [subtitle, setSubtitle] = useState(defaultSubtitle);
@@ -75,9 +82,17 @@ export function AiPhotoshootModal({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
+      setMode(initialMode);
       setBrandName(defaultBrand);
       setSubtitle(defaultSubtitle);
       setWeight(defaultWeight || "250 g");
+      setSize(
+        initialMode === "flat-label"
+          ? isPortraitShape
+            ? "1024x1536"
+            : "1536x1024"
+          : "1024x1024"
+      );
       setIncludeLogo(Boolean(logoDataUrl));
       setError(null);
     }
@@ -105,6 +120,7 @@ export function AiPhotoshootModal({
           ...(isOwnerMode
             ? { adminSecret: tokenOrSecret.trim() }
             : { token: tokenOrSecret.trim() }),
+          mode,
           productType,
           brandName,
           subtitle,
@@ -192,6 +208,44 @@ export function AiPhotoshootModal({
               <Lock className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
               <strong>Zero free AI previews:</strong> generation runs server-side only after a
               verified paid order token (or owner <code>ADMIN_SECRET</code>).
+            </div>
+
+            {/* Mode Switch: Real 3D Print Label vs 2D Lifestyle Photo */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/15 bg-black/40 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("flat-label");
+                  setSize(isPortraitShape ? "1024x1536" : "1536x1024");
+                }}
+                className={`rounded-xl px-3 py-2 text-left transition-colors ${
+                  mode === "flat-label"
+                    ? "bg-accent text-[#141210]"
+                    : "text-white/75 hover:text-white"
+                }`}
+              >
+                <p className="text-[11px] font-bold">Flat Print Label (for 3D)</p>
+                <p className={`text-[9px] ${mode === "flat-label" ? "text-[#141210]/80" : "text-white/50"}`}>
+                  Wraps onto 3D pack, Dieline &amp; .GLB
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("photo");
+                  setSize("1024x1024");
+                }}
+                className={`rounded-xl px-3 py-2 text-left transition-colors ${
+                  mode === "photo"
+                    ? "bg-accent text-[#141210]"
+                    : "text-white/75 hover:text-white"
+                }`}
+              >
+                <p className="text-[11px] font-bold">Lifestyle Studio Photo</p>
+                <p className={`text-[9px] ${mode === "photo" ? "text-[#141210]/80" : "text-white/50"}`}>
+                  DSLR café / marble / Amazon shot
+                </p>
+              </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -424,19 +478,33 @@ export function AiPhotoshootModal({
               </div>
 
               {resultUrl && (
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-[10px] text-emerald-300">
-                    <Check className="mr-1 inline h-3 w-3" />
-                    {usedModel || "AI Studio"}
-                    {remaining !== null ? ` · ${remaining} left` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={downloadResult}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-xs font-semibold text-[#0b1610] hover:bg-emerald-400"
-                  >
-                    <Download className="h-3.5 w-3.5" /> Download PNG
-                  </button>
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-emerald-300">
+                      <Check className="mr-1 inline h-3 w-3" />
+                      {usedModel || "AI Studio"}
+                      {remaining !== null ? ` · ${remaining} left` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={downloadResult}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-xs font-semibold text-[#0b1610] hover:bg-emerald-400"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Download PNG
+                    </button>
+                  </div>
+                  {mode === "flat-label" && onApplyTo3D && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onApplyTo3D(resultUrl);
+                        onClose();
+                      }}
+                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                    >
+                      <Check className="h-3.5 w-3.5" /> Apply to 3D Pack + Dieline + .GLB
+                    </button>
+                  )}
                 </div>
               )}
             </div>

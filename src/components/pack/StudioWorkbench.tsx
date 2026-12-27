@@ -166,6 +166,26 @@ function makeCartItemId(): string {
 type InspectorTab = "shape" | "artwork" | "style" | "stage";
 type ViewportMode = "3d" | "dieline";
 
+const CURATED_PUBLIC_ART_IDS = new Set<PhotoArtId>([
+  "coffee_pop",
+  "coffee",
+  "coffee_terracotta",
+  "coffee_cobalt",
+  "coffee_crimson",
+  "coffee_obsidian",
+  "tonic",
+  "cacao",
+  "parfumerie",
+]);
+
+const PORTRAIT_SHAPE_IDS = new Set<TemplateId>([
+  "pouch",
+  "sachet",
+  "carton",
+  "hexbox",
+  "tube",
+]);
+
 const PHOTO_STYLES: Record<PhotoArtId, LabelDesignStyle> = {
   coffee_pop: "colorblock",
   coffee: "editorial",
@@ -564,6 +584,7 @@ export function StudioWorkbench() {
   const [cartOpen, setCartOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiMode, setAiMode] = useState<"photo" | "flat-label">("flat-label");
   const [profileOpen, setProfileOpen] = useState(false);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceData | null>(null);
@@ -1648,6 +1669,33 @@ export function StudioWorkbench() {
               <>
             {tab === "shape" && (
               <div className="space-y-5">
+                {/* Real Paid Commercial Proof Strip (Static — ₹0 API cost!) */}
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
+                  className="flex w-full items-center gap-2.5 rounded-2xl border border-accent/35 bg-accent/[0.08] p-2.5 text-left transition-colors hover:border-accent"
+                >
+                  <div className="flex shrink-0 -space-x-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/showcase/sample-coffee.png"
+                      alt="Sample coffee render"
+                      className="h-10 w-10 rounded-lg border border-black/40 object-cover"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/showcase/sample-jelly.png"
+                      alt="Sample mango jelly render"
+                      className="h-10 w-10 rounded-lg border border-black/40 object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold text-white">Real Commercial Outputs</p>
+                    <p className="text-[10px] text-white/65">
+                      See what you get (Coffee, Tea, Jelly, Any Product) →
+                    </p>
+                  </div>
+                </button>
                 {/* Real Physical Dimensions */}
                 <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <div className="mb-3 flex items-center justify-between">
@@ -1839,6 +1887,17 @@ export function StudioWorkbench() {
                       </button>
                     )}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiMode("flat-label");
+                      setAiOpen(true);
+                    }}
+                    className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/45 bg-accent/15 px-3 text-[11px] font-semibold text-white transition-colors hover:bg-accent hover:text-[#141210]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Generate Flat AI Label (Wraps onto 3D Pack)
+                  </button>
 
                   {config.artworkDataUrl && (
                     <div className="mt-3 flex items-center gap-3 rounded-xl bg-black/30 p-2">
@@ -2473,7 +2532,7 @@ export function StudioWorkbench() {
                         Pure layout
                       </span>
                     </button>
-                    {PHOTO_ART_ASSETS.map((a) => {
+                    {PHOTO_ART_ASSETS.filter((a) => CURATED_PUBLIC_ART_IDS.has(a.id)).map((a) => {
                       const active =
                         config.photoId === a.id && !config.artworkDataUrl;
                       return (
@@ -3493,7 +3552,10 @@ export function StudioWorkbench() {
       <FrontProfileModal
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
-        onOpenAiPhoto={() => setAiOpen(true)}
+        onOpenAiPhoto={() => {
+          setAiMode("photo");
+          setAiOpen(true);
+        }}
       />
       <AiPhotoshootModal
         open={aiOpen}
@@ -3502,7 +3564,15 @@ export function StudioWorkbench() {
         defaultSubtitle={config.subtitle || meta.defaultSubtitle}
         defaultWeight={config.weightText || meta.defaultWeight}
         defaultShapeLabel={meta.name}
+        isPortraitShape={PORTRAIT_SHAPE_IDS.has(config.templateId)}
+        initialMode={aiMode}
         logoDataUrl={config.logoDataUrl}
+        onApplyTo3D={(imageDataUrl) => {
+          patch({ artworkDataUrl: imageDataUrl });
+          setViewMode("3d");
+          setPreset("front");
+          notify("AI flat label wrapped onto your 3D pack & 2D dieline!");
+        }}
         onRequestPay={(tier) => {
           setCheckoutSource("single");
           setCheckoutTier(tier === "single" ? "render" : "bundle");

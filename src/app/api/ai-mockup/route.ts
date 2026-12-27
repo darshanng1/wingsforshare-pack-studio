@@ -41,6 +41,7 @@ function sanitizeField(val: unknown, maxLen: number): string {
 }
 
 function buildPackagingPrompt(input: {
+  mode: "photo" | "flat-label";
   productType: string;
   brandName: string;
   subtitle: string;
@@ -52,6 +53,25 @@ function buildPackagingPrompt(input: {
   hasLogo: boolean;
 }): string {
   const styleDesc = STYLE_PROMPTS[input.styleId] || STYLE_PROMPTS["modern-cream"];
+
+  if (input.mode === "flat-label") {
+    return [
+      `Flat 2D straight-on, edge-to-edge, print-ready graphic packaging FRONT LABEL ARTWORK for "${input.productType}".`,
+      `STRICTLY FLAT GRAPHIC DESIGN ONLY: NO 3D bag, NO bottle, NO jar, NO box, NO table, NO shadows, NO background room, NO perspective, NO mockup hands, NO creases.`,
+      `Exact printed brand name near the upper-center: "${input.brandName}" (spelled accurately and sharply legible).`,
+      input.subtitle ? `Product subtitle / variant below brand: "${input.subtitle}".` : "",
+      input.notes ? `Clean tasting notes / key claims: "${input.notes}".` : "",
+      input.weight ? `Net weight near the bottom: "${input.weight}".` : "",
+      input.hasLogo
+        ? `Place the provided reference brand logo cleanly and compactly in the upper logo area without stretching.`
+        : "",
+      `Graphic design direction: ${styleDesc}.`,
+      `Full-bleed background filling 100% of the canvas edge-to-edge with crisp balanced safe margins so it wraps cleanly onto a 3D package and 2D print dieline. No watermarks, no garbled letters, no extra random logos.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
   const sceneDesc = SCENE_PROMPTS[input.sceneId] || SCENE_PROMPTS.cafe;
 
   const lines = [
@@ -98,6 +118,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as {
       token?: string;
       adminSecret?: string;
+      mode?: "photo" | "flat-label";
       productType?: string;
       brandName?: string;
       subtitle?: string;
@@ -148,8 +169,10 @@ export async function POST(req: Request) {
     const quality = body.quality === "medium" ? "medium" : "high";
     const model = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
 
+    const mode = body.mode === "flat-label" ? "flat-label" : "photo";
     const refLogo = body.logoDataUrl ? dataUrlToBlob(body.logoDataUrl) : null;
     const prompt = buildPackagingPrompt({
+      mode,
       productType,
       brandName,
       subtitle,
