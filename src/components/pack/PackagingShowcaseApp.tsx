@@ -856,8 +856,13 @@ export function PackagingShowcaseApp() {
               Simple Transparent Pricing
             </p>
             <h2 className="mt-1 font-aero text-3xl uppercase text-[#171412] sm:text-4xl">
-              Start at ₹99 · Upgrade anytime
+              Pay per pack · No monthly subscription
             </h2>
+            <p className="mx-auto mt-2 max-w-[58ch] text-xs leading-relaxed text-black/65 sm:text-sm">
+              Why pay ₹836–₹5,481/month when you only need a launch-ready pack? Start at{" "}
+              <strong>₹99</strong>, upgrade step-by-step anytime, and get{" "}
+              <strong>commercial rights included on every paid pack</strong>.
+            </p>
           </div>
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -916,6 +921,72 @@ export function PackagingShowcaseApp() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Why Pay Per Pack vs Typical Monthly Subscriptions + Plain-English Glossary */}
+          <div className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+            <div className="overflow-x-auto rounded-3xl border border-black/10 bg-[#f7f4ef] p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#d94b1e]">
+                Compare Before You Pay
+              </p>
+              <table className="mt-3 w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-black/10 text-[10px] uppercase tracking-wider text-black/50">
+                    <th className="pb-2 pr-3 font-semibold">Feature</th>
+                    <th className="pb-2 pr-3 font-semibold">Typical Monthly Tools</th>
+                    <th className="pb-2 font-bold text-[#171412]">WingsForShare</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/10">
+                  <tr>
+                    <td className="py-2 pr-3 font-medium">Price model</td>
+                    <td className="py-2 pr-3 text-black/60">₹836 – ₹5,481 / month</td>
+                    <td className="py-2 font-bold text-emerald-800">₹99 – ₹799 one-time</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-3 font-medium">Commercial use</td>
+                    <td className="py-2 pr-3 text-black/60">Only on ₹5,481/mo Business</td>
+                    <td className="py-2 font-bold text-emerald-800">Included on all paid packs</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-3 font-medium">Dieline &amp; 4K print</td>
+                    <td className="py-2 pr-3 text-black/60">₹1,579/mo Pro or higher</td>
+                    <td className="py-2 font-bold text-emerald-800">₹499 one-time (no lock-in)</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-3 font-medium">Per-seat / credits</td>
+                    <td className="py-2 pr-3 text-black/60">Monthly limits per user</td>
+                    <td className="py-2 font-bold text-emerald-800">No credits, no expiry</td>
+                  </tr>
+                </tbody>
+              </table>
+              <Link
+                href="/pricing"
+                className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#d94b1e] underline hover:text-[#171412]"
+              >
+                See full pricing comparison <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+
+            <div className="rounded-3xl border border-black/10 bg-[#f7f4ef] p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#d94b1e]">
+                Quick Terms Explained
+              </p>
+              <dl className="mt-3 space-y-2.5 text-xs">
+                <div>
+                  <dt className="font-bold text-[#171412]">Dieline (.SVG)</dt>
+                  <dd className="text-black/65">The flat cut-and-fold drawing your printer uses to manufacture the pack.</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-[#171412]">2K / 4K Sharpness</dt>
+                  <dd className="text-black/65">2K is fine for websites; 4K (3600×2700) is sharper for marketplaces, ads &amp; print.</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-[#171412]">Commercial Rights</dt>
+                  <dd className="text-black/65">Full permission to sell products, list on Amazon/Blinkit, and run ads — included from ₹99.</dd>
+                </div>
+              </dl>
+            </div>
           </div>
         </div>
       </section>
