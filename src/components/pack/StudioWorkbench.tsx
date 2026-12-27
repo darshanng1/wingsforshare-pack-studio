@@ -9,6 +9,8 @@ import {
   type ChangeEvent,
 } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Box,
   Camera,
   Check,
@@ -18,6 +20,7 @@ import {
   FileJson,
   FileText,
   Grid3x3,
+  HelpCircle,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
@@ -282,6 +285,7 @@ export function StudioWorkbench() {
   const [unlocks, setUnlocks] = useState<UnlockRecord[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceData | null>(null);
   const [checkoutSource, setCheckoutSource] = useState<"single" | "cart">("single");
@@ -1015,6 +1019,47 @@ export function StudioWorkbench() {
         </div>
       </header>
 
+      {/* ---------------- Guided 4-Step End-User Walkway ---------------- */}
+      <div className="flex shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-white/10 bg-[#141312] px-3 py-2 text-[11px] sm:px-5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {(
+            [
+              { n: "1", label: "Pick Shape & Size", active: tab === "shape", onClick: () => setTab("shape") },
+              { n: "2", label: "Artwork & Logo", active: tab === "artwork", onClick: () => setTab("artwork") },
+              { n: "3", label: "Style & Stage", active: tab === "style" || tab === "stage", onClick: () => setTab("style") },
+              { n: "4", label: "Pay & Download", active: exportOpen || cartOpen || checkoutTier !== null, onClick: () => setExportOpen(true) },
+            ] as const
+          ).map((step, i, arr) => (
+            <div key={step.n} className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={step.onClick}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold transition-colors ${
+                  step.active
+                    ? "bg-accent text-[#141210]"
+                    : "bg-white/[0.06] text-white/70 hover:bg-white/15 hover:text-white"
+                }`}
+              >
+                <span className="font-mono text-[10px]">{step.n}</span>
+                <span>{step.label}</span>
+              </button>
+              {i < arr.length - 1 && (
+                <span aria-hidden="true" className="text-white/25">
+                  →
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-white/75 transition-colors hover:border-accent hover:text-white"
+        >
+          <HelpCircle className="h-3.5 w-3.5 text-accent" /> How it works
+        </button>
+      </div>
+
       {/* ---------------- Main Split Workspace ---------------- */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Left Input Rail + Inspector */}
@@ -1026,10 +1071,10 @@ export function StudioWorkbench() {
           >
             {(
               [
-                { id: "shape", label: "Shape", Icon: Box },
-                { id: "artwork", label: "Artwork", Icon: ImageIcon },
-                { id: "style", label: "Style", Icon: Palette },
-                { id: "stage", label: "Stage", Icon: Sun },
+                { id: "shape", label: "1. Shape", Icon: Box },
+                { id: "artwork", label: "2. Artwork", Icon: ImageIcon },
+                { id: "style", label: "3a. Style", Icon: Palette },
+                { id: "stage", label: "3b. Stage", Icon: Sun },
               ] as const
             ).map(({ id, label, Icon }) => {
               const active = tab === id;
@@ -1039,7 +1084,7 @@ export function StudioWorkbench() {
                   type="button"
                   onClick={() => setTab(id)}
                   aria-pressed={active}
-                  className={`flex flex-col items-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                  className={`flex flex-col items-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${
                     active
                       ? "border-accent bg-white/[0.04] text-white"
                       : "border-transparent text-white/55 hover:text-white/90"
@@ -1051,6 +1096,31 @@ export function StudioWorkbench() {
               );
             })}
           </nav>
+
+          {/* Plain-English step instruction banner */}
+          <div className="shrink-0 border-b border-white/10 bg-accent/[0.08] px-4 py-2.5 text-[11px] leading-snug text-white/85">
+            {tab === "shape" && (
+              <>
+                <strong className="text-accent">Step 1 of 4:</strong> Choose a pack shape, set exact{" "}
+                <strong>mm size</strong>, or tap a ready-made preset below.
+              </>
+            )}
+            {tab === "artwork" && (
+              <>
+                <strong className="text-accent">Step 2 of 4:</strong> Upload your label image (or drag onto the 3D pack), pick <strong>No Logo / Have Logo / Need Logo</strong>, and type your brand text.
+              </>
+            )}
+            {tab === "style" && (
+              <>
+                <strong className="text-accent">Step 3 of 4:</strong> Choose brand colors, finish (Matte / Gloss / Kraft / Foil) &amp; label layout. Drag the 3D pack to check all angles.
+              </>
+            )}
+            {tab === "stage" && (
+              <>
+                <strong className="text-accent">Step 3 of 4 (Lighting):</strong> Pick backdrop lighting, then click <strong>Add to Cart &amp; Pay</strong> below for <strong>Step 4</strong> (UPI payment &amp; clean files).
+              </>
+            )}
+          </div>
 
           {/* Scrollable Tab Content */}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -2001,6 +2071,48 @@ export function StudioWorkbench() {
               </div>
             )}
           </div>
+
+          {/* Sticky Bottom Step Navigation Walkway */}
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-[#181615] px-4 py-3">
+            {tab !== "shape" ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setTab(tab === "artwork" ? "shape" : tab === "style" ? "artwork" : "style")
+                }
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 text-xs font-semibold text-white/80 hover:border-white/50 hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back
+              </button>
+            ) : (
+              <span className="text-[11px] text-white/50">1 / 4</span>
+            )}
+
+            {tab !== "stage" ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setTab(tab === "shape" ? "artwork" : tab === "artwork" ? "style" : "stage")
+                }
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+              >
+                {tab === "shape"
+                  ? "Next: Add Artwork & Logo"
+                  : tab === "artwork"
+                    ? "Next: Colors & Finish"
+                    : "Next: Stage & Lighting"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => addCurrentToCart("bundle")}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-[#141210] transition-colors hover:bg-[#ff7442]"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" /> Add to Cart &amp; Pay
+              </button>
+            )}
+          </div>
         </aside>
 
         {/* ---------------- Live 3D / 2D Dieline Viewport ---------------- */}
@@ -2754,6 +2866,92 @@ export function StudioWorkbench() {
             <p className="mt-3 text-center text-[10px] leading-relaxed text-white/45">
               Need an automatic emailed PDF copy sent to your customer? Connect an email API key (e.g. Resend) on Vercel later.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- How It Works Walkthrough Modal ---------------- */}
+      {guideOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="How to use the 3D packaging studio"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGuideOpen(false);
+          }}
+        >
+          <div className="w-full max-w-xl rounded-3xl border border-white/15 bg-[#171514] p-6 text-[#f4efe7] shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  Quick Walkthrough · 2 Minutes
+                </p>
+                <h2 className="mt-1 font-aero text-3xl uppercase leading-none text-white">
+                  How to get your 3D pack
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                aria-label="Close guide"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/70 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <ol className="mt-5 space-y-3 text-xs">
+              {[
+                {
+                  n: "01",
+                  title: "Pick Shape & Size (mm)",
+                  body: "Choose from 15 real 3D packs (pouch, bottle, carton, can, jar, tin, box) or tap a ready-made luxury preset. Adjust Width, Height & Depth in millimeters.",
+                },
+                {
+                  n: "02",
+                  title: "Add Artwork, Text & Logo",
+                  body: "Type your brand name & weight, upload front/back artwork (or drag straight onto the 3D pack). Choose No Logo, Have Logo (sits cleanly in its own dedicated slot), or Need Logo (+₹499 / wingsforshare.com).",
+                },
+                {
+                  n: "03",
+                  title: "Preview in 3D & 2D Dieline",
+                  body: "Pick colors, finish (Matte, Gloss, Kraft, Foil) and backdrop. Drag to spin 360°, scroll to zoom, switch to 2D Dieline, or grab a free watermarked Preview PNG.",
+                },
+                {
+                  n: "04",
+                  title: "Add to Cart, Pay by UPI & Download",
+                  body: "Choose ₹99 Single Clean Render (PNG + cutout) or ₹499 Full Bundle (4K PNG, cutout, 4-angle proof sheet, 1:1 SVG dieline, .GLB 3D model & flat print PNGs). Scan the direct MSME UPI QR (darshanng@okicici), enter your UTR ref, download clean files & save your PDF Invoice.",
+                },
+              ].map((s) => (
+                <li
+                  key={s.n}
+                  className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5"
+                >
+                  <span className="font-mono text-sm font-bold text-accent">{s.n}</span>
+                  <div>
+                    <p className="text-sm font-semibold text-white">{s.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-white/70">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-white/55">
+                Questions? <a href="mailto:info@wingsforshare.com" className="underline hover:text-white">info@wingsforshare.com</a> · +91 86187 64541
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setGuideOpen(false);
+                  setTab("shape");
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-xs font-semibold text-[#141210] hover:bg-[#ff7442]"
+              >
+                Start Step 1 <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}
