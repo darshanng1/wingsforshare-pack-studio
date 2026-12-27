@@ -1418,6 +1418,14 @@ export function StudioWorkbench() {
   return (
     <div className="flex min-h-screen flex-col bg-[#111010] text-[#f4efe7] lg:h-screen lg:overflow-hidden">
       {/* ---------------- Top Workbench Bar ---------------- */}
+      {adminBypass && (
+        <div className="flex shrink-0 items-center justify-center gap-3 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">
+          <span>Admin Test Bypass ON — all exports unlocked in this browser</span>
+          <a href="/admin" className="underline hover:text-[#141210]">
+            Manage in /admin
+          </a>
+        </div>
+      )}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#171514] px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <a

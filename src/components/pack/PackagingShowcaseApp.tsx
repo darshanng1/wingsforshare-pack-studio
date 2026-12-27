@@ -841,6 +841,10 @@ export function PackagingShowcaseApp() {
           weightText: order.weight,
           labelLang: order.labelLang ?? "en",
           extraRows: order.extraRows ?? [],
+          // Wrap the actual selected showcase design onto the 3D pack instead of old default art
+          artworkDataUrl: order.image,
+          photoId: null,
+          fitMode: "cover",
         }),
       );
     } catch {

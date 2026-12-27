@@ -72,12 +72,26 @@ export function AdminPanel() {
   const [pinInput, setPinInput] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<"overview" | "orders" | "verify" | "security">("overview");
+  const [tab, setTab] = useState<"overview" | "generate" | "orders" | "verify" | "security">("overview");
   const [orders, setOrders] = useState<ShowcaseOrderRow[]>([]);
   const [unlocks, setUnlocks] = useState<StudioUnlockRow[]>([]);
   const [userList, setUserList] = useState<Array<{ email: string; name: string }>>([]);
   const [bypassOn, setBypassOn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Live OpenAI Studio Photo Generator (owner-only, inside /admin)
+  const [genSecret, setGenSecret] = useState("");
+  const [genProduct, setGenProduct] = useState("South Indian filter coffee pouch");
+  const [genBrand, setGenBrand] = useState("COORG ESTATE");
+  const [genSubtitle, setGenSubtitle] = useState("Degree Filter Coffee");
+  const [genNotes, setGenNotes] = useState("Jaggery · Hazelnut · Spice");
+  const [genWeight, setGenWeight] = useState("250 g");
+  const [genShape, setGenShape] = useState("stand-up coffee pouch with matte teal finish and gold foil accents");
+  const [genStyle, setGenStyle] = useState<"modern-cream" | "kraft-topo" | "navy-copper" | "emerald-crest" | "bold-pop">("emerald-crest");
+  const [genScene, setGenScene] = useState<"cafe" | "marble" | "kitchen" | "wood" | "white">("cafe");
+  const [genBusy, setGenBusy] = useState(false);
+  const [genImage, setGenImage] = useState<string | null>(null);
+  const [genError, setGenError] = useState<string | null>(null);
 
   // Change PIN form
   const [currPin, setCurrPin] = useState("");
@@ -122,6 +136,15 @@ export function AdminPanel() {
       setBypassOn(window.localStorage.getItem(ADMIN_BYPASS_KEY) === "1");
     } catch {
       setBypassOn(false);
+    }
+    try {
+      const savedSec = window.sessionStorage.getItem("wfs.admin.secret.tmp");
+      if (savedSec) {
+        setGenSecret(savedSec);
+        setAdminSecret(savedSec);
+      }
+    } catch {
+      // ignore
     }
   };
 
@@ -222,6 +245,48 @@ export function AdminPanel() {
     setBypassOn(false);
     refreshData();
     notify("All local test orders, accounts & bypass cleared.");
+  };
+
+  const handleLiveGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGenError(null);
+    setGenImage(null);
+    setGenBusy(true);
+    try {
+      if (genSecret.trim()) {
+        window.sessionStorage.setItem("wfs.admin.secret.tmp", genSecret.trim());
+        setAdminSecret(genSecret.trim());
+      }
+      const res = await fetch("/api/ai-mockup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminSecret: genSecret.trim(),
+          mode: "photo",
+          productType: genProduct.trim(),
+          brandName: genBrand.trim(),
+          subtitle: genSubtitle.trim(),
+          notes: genNotes.trim(),
+          weight: genWeight.trim(),
+          packShape: genShape.trim(),
+          styleId: genStyle,
+          sceneId: genScene,
+          size: "1024x1024",
+          quality: "high",
+        }),
+      });
+      const data = (await res.json()) as { imageUrl?: string; error?: string };
+      if (!res.ok || !data.imageUrl) {
+        setGenError(data.error || `Request failed (${res.status}). Check your ADMIN_SECRET & OpenAI API key.`);
+      } else {
+        setGenImage(data.imageUrl);
+        notify("Live commercial studio photo generated!");
+      }
+    } catch {
+      setGenError("Could not reach /api/ai-mockup.");
+    } finally {
+      setGenBusy(false);
+    }
   };
 
   const handleServerVerify = async (e: React.FormEvent) => {
@@ -335,6 +400,7 @@ export function AdminPanel() {
           {(
             [
               ["overview", "Overview & Test"],
+              ["generate", "Live Studio Photo (API)"],
               ["orders", `Orders & Users (${orders.length})`],
               ["verify", "Verify UTR (API)"],
               ["security", "Change PIN / Security"],
@@ -386,6 +452,13 @@ export function AdminPanel() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
+                  onClick={() => setTab("generate")}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#e85a2a] px-5 text-xs font-bold text-[#141210] hover:bg-white"
+                >
+                  <ArrowRight className="h-4 w-4" /> Test Live OpenAI Photo Generator
+                </button>
+                <button
+                  type="button"
                   onClick={toggleBypass}
                   className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-xs font-bold transition-colors ${
                     bypassOn
@@ -399,7 +472,7 @@ export function AdminPanel() {
                 <button
                   type="button"
                   onClick={launchDemoUser}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#e85a2a] px-5 text-xs font-bold text-[#141210] hover:bg-white"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-xs font-bold text-white hover:border-[#e85a2a]"
                 >
                   <UserCheck className="h-4 w-4" /> Sign In as Test Account &amp; Bypass Payment
                 </button>
@@ -436,6 +509,165 @@ export function AdminPanel() {
                   <ArrowRight className="h-3.5 w-3.5 text-[#ff8f66]" />
                 </Link>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* LIVE STUDIO PHOTO GENERATOR (OWNER API TEST) */}
+        {tab === "generate" && (
+          <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+            <form
+              onSubmit={handleLiveGenerate}
+              className="space-y-3 rounded-3xl border border-white/10 bg-[#1c1917] p-6"
+            >
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ff8f66]">
+                Direct Live OpenAI Image API Test
+              </p>
+              <h2 className="text-xl font-bold text-white">Generate Real Studio Photo</h2>
+              <p className="text-xs text-white/60">
+                Uses your configured Vercel <code className="font-mono">OPENAI_API_KEY</code> (gpt-image-2.6-sunburst).
+                Requires your <code className="font-mono">ADMIN_SECRET</code> so public users can never spend your credits.
+              </p>
+              <input
+                type="password"
+                required
+                value={genSecret}
+                onChange={(e) => setGenSecret(e.target.value)}
+                placeholder="Your Vercel ADMIN_SECRET"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={genBrand}
+                  onChange={(e) => setGenBrand(e.target.value)}
+                  placeholder="Brand Name"
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+                />
+                <input
+                  type="text"
+                  required
+                  value={genWeight}
+                  onChange={(e) => setGenWeight(e.target.value)}
+                  placeholder="Weight (e.g. 250 g)"
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+                />
+              </div>
+              <input
+                type="text"
+                required
+                value={genProduct}
+                onChange={(e) => setGenProduct(e.target.value)}
+                placeholder="Product (e.g. Masala Chai, Mango Jelly, Serum)"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <input
+                type="text"
+                value={genSubtitle}
+                onChange={(e) => setGenSubtitle(e.target.value)}
+                placeholder="Subtitle / Variant"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <input
+                type="text"
+                value={genNotes}
+                onChange={(e) => setGenNotes(e.target.value)}
+                placeholder="Tasting notes / key claim"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <input
+                type="text"
+                value={genShape}
+                onChange={(e) => setGenShape(e.target.value)}
+                placeholder="Pack shape & material"
+                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
+              />
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <select
+                  value={genStyle}
+                  onChange={(e) => setGenStyle(e.target.value as typeof genStyle)}
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#e85a2a]"
+                >
+                  <option value="emerald-crest">Emerald Arch Crest</option>
+                  <option value="modern-cream">Sunlit Cream Pop</option>
+                  <option value="kraft-topo">Earth Kraft Minimal</option>
+                  <option value="navy-copper">Navy &amp; Copper Foil</option>
+                  <option value="bold-pop">Bold Retail Pop</option>
+                </select>
+                <select
+                  value={genScene}
+                  onChange={(e) => setGenScene(e.target.value as typeof genScene)}
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#e85a2a]"
+                >
+                  <option value="cafe">Warm Café Counter</option>
+                  <option value="marble">Sunlit Marble</option>
+                  <option value="kitchen">Modern Kitchen</option>
+                  <option value="wood">Dark Wood Studio</option>
+                  <option value="white">Clean Amazon White</option>
+                </select>
+              </div>
+              {genError && (
+                <p className="rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-200">{genError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={genBusy}
+                className="h-11 w-full rounded-full bg-[#e85a2a] text-xs font-bold uppercase tracking-wider text-[#141210] hover:bg-white disabled:opacity-50"
+              >
+                {genBusy ? "Generating via OpenAI (~15–25s)…" : "Generate Live Commercial Photo"}
+              </button>
+            </form>
+
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-white/10 bg-[#1c1917] p-6">
+              {genImage ? (
+                <div className="w-full space-y-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={genImage}
+                    alt={genBrand}
+                    className="aspect-square w-full rounded-2xl border border-white/15 object-cover"
+                  />
+                  <div className="flex gap-2">
+                    <a
+                      href={genImage}
+                      download={`${genBrand.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "studio"}-photo.png`}
+                      className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-500"
+                    >
+                      Download Clean PNG
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          window.sessionStorage.setItem(
+                            "wfs.studio.handoff",
+                            JSON.stringify({
+                              brandName: genBrand,
+                              subtitle: genSubtitle,
+                              weightText: genWeight,
+                              artworkDataUrl: genImage,
+                              photoId: null,
+                              fitMode: "cover",
+                            }),
+                          );
+                        } catch {
+                          // ignore quota
+                        }
+                        window.location.href = "/studio";
+                      }}
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-white/20 px-4 text-xs font-semibold text-white hover:border-[#e85a2a]"
+                    >
+                      Open in /studio
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-xs text-white/50">
+                  <p className="text-sm font-semibold text-white/80">Your Live Output Appears Here</p>
+                  <p className="mt-1">Enter your ADMIN_SECRET on the left and click Generate.</p>
+                </div>
+              )}
             </div>
           </div>
         )}
