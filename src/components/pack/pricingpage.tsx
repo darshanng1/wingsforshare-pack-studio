@@ -5,51 +5,35 @@ import { MERCHANT } from "@/lib/pack/services";
 
 const PLANS = [
   {
-    id: "preview",
-    name: "Preview",
-    price: 0,
-    period: "No account needed",
-    blurb: "Browse designs, spin 3D packs & test your mm size free.",
-    cta: "Browse Designs",
-    href: "/",
-    highlight: false,
-    features: [
-      "Browse all ready commercial designs",
-      "Preview 15 pack shapes in live 3D (/studio)",
-      "Test custom brand text, logo slot & mm dimensions",
-      "Watermarked preview only (non-downloadable)",
-      "Not for printing or sales use",
-    ],
-  },
-  {
     id: "front99",
     name: "Front Design",
     price: 99,
     period: "One-time per pack · no subscription",
-    blurb: "Start small with a clean front visual & commercial rights.",
+    blurb: "Entry pack to test your brand with commercial rights included.",
     cta: "Start at ₹99",
     href: "/",
     highlight: false,
     features: [
-      "Watermark-free sample Front Design PNG (instant)",
-      "Personalized brand text version within 24 hrs",
-      "Commercial use included (ads, listings & pitch)",
+      "Instant: Watermark-free sample Front PNG",
+      "Within 24 hrs: Personalized brand text version",
+      "Commercial use included (ads & listings)",
       "Upgrade to ₹499 Full Pack anytime (+₹400)",
       "Printable PDF payment invoice",
     ],
   },
   {
     id: "full499",
-    name: "Full Launch Pack",
+    name: "Full Launch + Video",
     price: 499,
     period: "One-time per pack · no subscription",
-    blurb: "Print, pitch & launch on Amazon, Blinkit & Shopify.",
+    blurb: "Beats ₹1,579/mo tools — print, AR & 360° video exports.",
     cta: "Open 3D Studio",
     href: "/studio",
     highlight: true,
     features: [
       "Instant /studio unlock: front & back 3D views",
       "4K (3600×2700) HD PNG + transparent cutout",
+      "5s 360° Turntable Video (.WEBM, 720p & 1080p)",
       "4-angle marketplace proof sheet",
       "1:1 Print-Ready Vector Dieline (.SVG)",
       "Real 3D Model (.GLB) for web & AR",
@@ -60,41 +44,60 @@ const PLANS = [
     id: "combo799",
     name: "Brand Combo Pack",
     price: 799,
-    period: "One-time per pack · no subscription",
-    blurb: "Done-for-you packaging pack + custom logo + studio photos.",
+    period: "One-time per brand · no subscription",
+    blurb: "Done-for-you packaging + logo design + studio product photos.",
     cta: "Order Combo (₹799)",
     href: "/",
     highlight: false,
     features: [
-      "Instant: Everything in ₹499 Full Launch Pack",
+      "Instant: Everything in ₹499 Full Launch + Video",
       "Within 48 hrs: Custom Vector Logo (.SVG/.PNG/.PDF, 2 concepts)",
       "Within 24 hrs: 3× Commercial Studio Photos (Café, Marble & White)",
       "Commercial use included for your whole brand",
       "Direct WhatsApp delivery & support",
     ],
   },
+  {
+    id: "agency",
+    name: "Business / Agency",
+    price: 2499,
+    period: "Per month · 54% below ₹5,481/mo tools",
+    blurb: "For agencies, designers & sellers launching multiple SKUs.",
+    cta: "Start Agency Plan",
+    href: `https://wa.me/${MERCHANT.whatsappNumber}?text=${encodeURIComponent(
+      "Hi WingsForShare, I want to activate the Business / Agency Monthly Plan (₹2,499/month) with unlimited 4K, Dieline .SVG, .GLB, 1080p 360° Video & Commercial/Reseller license."
+    )}`,
+    highlight: false,
+    features: [
+      "Unlimited /studio exports across all 15+ shapes",
+      "Unlimited 4K PNG, transparent cutout & 4-angle sheets",
+      "Unlimited 720p & 1080p 360° Turntable Videos (.WEBM)",
+      "Unlimited 1:1 Dieline (.SVG) & 3D (.GLB) downloads",
+      "Full Commercial + Reseller license for client work",
+      "Priority WhatsApp support & custom shape requests",
+    ],
+  },
 ];
 
-const VS_SUBSCRIPTIONS: { label: string; monthly: string; ours: string }[] = [
-  { label: "Billing model", monthly: "₹836 – ₹5,481 / month recurring", ours: "₹99 – ₹799 one-time per pack" },
-  { label: "Commercial use license", monthly: "Only on ₹5,481/mo Business plan", ours: "Included on every paid pack (from ₹99)" },
-  { label: "Per-seat charges", monthly: "Each team member pays separately", ours: "No per-seat fees" },
-  { label: "Credit limits / expiry", monthly: "Monthly credit caps", ours: "No credits, no expiry" },
-  { label: "Print dieline (.SVG)", monthly: "Locked behind ₹1,579/mo Pro+", ours: "Included in ₹499 Full Pack" },
-  { label: "4K sharp PNG & .GLB 3D", monthly: "Locked behind ₹1,579/mo Pro+", ours: "Included in ₹499 Full Pack" },
-  { label: "Matching pack sets & realism", monthly: "Generic blank templates", ours: "Curated retail-ready sets & studio lighting" },
+const VS_COMPETITOR: { label: string; competitor: string; ours: string }[] = [
+  { label: "Free tryout", competitor: "₹0 (watermarked, not for sales)", ours: "₹0 live 3D preview & sizing (watermarked)" },
+  { label: "Entry / watermark removal", competitor: "₹836/mo Lite (2K + 720p video, personal only)", ours: "₹99 one-time (commercial rights included)" },
+  { label: "Dielines + 4K + 1080p video", competitor: "₹1,579/mo Pro (personal only)", ours: "₹499 one-time (720p + 1080p .WEBM video, commercial)" },
+  { label: "Brand logo + 3 studio photos", competitor: "Not included (extra agency cost)", ours: "₹799 one-time Brand Combo Pack" },
+  { label: "Business / Reseller plan", competitor: "₹5,481/mo (8K, 2K video, reseller)", ours: "₹2,499/mo (unlimited 4K, 1080p video, reseller — 54% less)" },
+  { label: "Billing & seat rules", competitor: "Recurring monthly, per seat, credit caps", ours: "Direct UPI · pay per pack OR flat monthly agency plan" },
 ];
 
 const COMPARE: { label: string; values: [string, string, string, string] }[] = [
-  { label: "Live 3D preview & sizing", values: ["Yes", "Yes", "Yes", "Yes"] },
-  { label: "Watermark removed", values: ["—", "Yes", "Yes", "Yes"] },
-  { label: "Commercial use included", values: ["—", "Yes", "Yes", "Yes"] },
-  { label: "Export sharpness", values: ["Preview", "Clean PNG", "Up to 4K", "Up to 4K"] },
-  { label: "1:1 Vector Dieline (.SVG)", values: ["—", "Upgrade (+₹400)", "Yes (instant)", "Yes (instant)"] },
-  { label: "3D Model (.GLB) & Proof Sheet", values: ["—", "Upgrade (+₹400)", "Yes (instant)", "Yes (instant)"] },
-  { label: "Custom Logo Design (2 concepts)", values: ["—", "Add-on (+₹499)", "Add-on (+₹499)", "Included"] },
-  { label: "3× Commercial Studio Photos", values: ["—", "—", "—", "Included"] },
-  { label: "Printable PDF Invoice", values: ["—", "Yes", "Yes", "Yes"] },
+  { label: "Watermark removed", values: ["Yes", "Yes", "Yes", "Yes"] },
+  { label: "Commercial use included", values: ["Yes", "Yes", "Yes", "Yes + Reseller"] },
+  { label: "Image sharpness", values: ["Clean PNG", "Up to 4K", "Up to 4K", "Unlimited 4K"] },
+  { label: "360° Turntable Video (.WEBM)", values: ["—", "720p + 1080p", "720p + 1080p", "Unlimited 1080p"] },
+  { label: "1:1 Vector Dieline (.SVG)", values: ["Upgrade (+₹400)", "Yes (instant)", "Yes (instant)", "Unlimited"] },
+  { label: "3D Model (.GLB) & Proof Sheet", values: ["Upgrade (+₹400)", "Yes (instant)", "Yes (instant)", "Unlimited"] },
+  { label: "Custom Logo (2 concepts)", values: ["Add-on (+₹499)", "Add-on (+₹499)", "Included", "Add-on / Custom"] },
+  { label: "3× Commercial Studio Photos", values: ["—", "—", "Included", "Custom quotes"] },
+  { label: "Printable PDF Invoice", values: ["Yes", "Yes", "Yes", "Yes"] },
 ];
 
 const GLOSSARY = [
@@ -104,15 +107,15 @@ const GLOSSARY = [
   },
   {
     term: "2K / 4K Sharpness",
-    def: "Image resolution. 2K is fine for websites and WhatsApp catalogs; 4K (3600×2700) is built for sharp marketplace listings, ads, and print.",
+    def: "Image resolution. 2K is fine for websites and WhatsApp catalogs; 4K (3600×2700) is sharp enough for marketplace listings, ads, and print.",
   },
   {
-    term: "Commercial Use",
-    def: "Full permission to print packaging, list products on Amazon/Blinkit/Flipkart/Shopify, and run paid ads — included from ₹99 with no Business plan paywall.",
+    term: "360° Turntable Video",
+    def: "A smooth 5-second rotating product spin (.WEBM in 720p or 1080p) exported directly from /studio for Reels, Amazon listings, and WhatsApp.",
   },
   {
-    term: "Pay Per Pack vs Per Seat",
-    def: "Subscription tools charge per user every single month even if you launch only one product. With WingsForShare you pay once per pack by direct UPI.",
+    term: "Commercial & Reseller License",
+    def: "Commercial use lets you sell products and run ads (included from ₹99). Reseller license lets agencies deliver packs to multiple paying clients (included in ₹2,499/mo).",
   },
 ];
 
@@ -127,20 +130,20 @@ export function PricingPage() {
 
       <main className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-strong">
-          WingsForShare Pack Studio · Simple Pay-Per-Pack Pricing
+          WingsForShare Pack Studio · Bundles &amp; Pricing
         </p>
         <h1 className="mt-4 max-w-[20ch] font-aero text-[clamp(2.6rem,6.4vw,5rem)] uppercase leading-[0.92]">
-          No monthly fees. Start at ₹99.
+          Beats monthly tools on price &amp; rights.
         </h1>
-        <p className="mt-4 max-w-[64ch] text-base leading-relaxed text-ink/70">
-          Other packaging platforms lock commercial rights and dielines behind{" "}
-          <strong>₹1,579 – ₹5,481/month</strong> subscriptions. We keep it simple for founders:
-          pay once per pack via direct MSME UPI (<strong>{MERCHANT.upiId}</strong>), get{" "}
-          <strong>commercial rights included on every paid pack</strong>, and upgrade step-by-step
-          only when you need more.
+        <p className="mt-4 max-w-[66ch] text-base leading-relaxed text-ink/70">
+          Why pay <strong>₹836/mo</strong> (personal only), <strong>₹1,579/mo</strong> (no
+          commercial rights), or <strong>₹5,481/mo</strong> just to print and sell? Start at{" "}
+          <strong>₹99 one-time</strong>, unlock <strong>4K + Dieline .SVG + .GLB + 360° Video (1080p)</strong>{" "}
+          for <strong>₹499</strong>, or go unlimited with our <strong>₹2,499/mo Agency plan</strong>.
+          Direct MSME UPI (<strong>{MERCHANT.upiId}</strong>).
         </p>
 
-        <div className="mt-10 grid gap-4 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan) => (
             <div
               key={plan.id}
@@ -160,8 +163,11 @@ export function PricingPage() {
                 <p className={`mt-1 text-xs ${plan.highlight ? "text-wash/65" : "text-ink/55"}`}>
                   {plan.blurb}
                 </p>
-                <div className="mt-5 flex items-baseline gap-1.5">
+                <div className="mt-5 flex items-baseline gap-1">
                   <span className="font-aero text-5xl leading-none">{inr(plan.price)}</span>
+                  {plan.id === "agency" && (
+                    <span className="text-xs font-semibold text-ink/60">/month</span>
+                  )}
                 </div>
                 <p className={`mt-1 text-[11px] ${plan.highlight ? "text-wash/55" : "text-ink/45"}`}>
                   {plan.period}
@@ -181,43 +187,54 @@ export function PricingPage() {
                 </ul>
               </div>
 
-              <Link
-                href={plan.href}
-                className={`mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold transition-colors ${
-                  plan.highlight
-                    ? "bg-accent text-ink hover:bg-wash"
-                    : "border border-ink/15 hover:border-ink/50"
-                }`}
-              >
-                {plan.cta} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {plan.href.startsWith("http") ? (
+                <a
+                  href={plan.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-ink/15 px-5 text-sm font-semibold transition-colors hover:border-ink/50"
+                >
+                  {plan.cta} <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <Link
+                  href={plan.href}
+                  className={`mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold transition-colors ${
+                    plan.highlight
+                      ? "bg-accent text-ink hover:bg-wash"
+                      : "border border-ink/15 hover:border-ink/50"
+                  }`}
+                >
+                  {plan.cta} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           ))}
         </div>
 
-        {/* Why Pay Per Pack vs Typical Monthly Subscriptions */}
+        {/* Side-by-side vs Running Market Rates */}
         <section className="mt-16">
           <h2 className="font-aero text-[clamp(1.8rem,3.4vw,2.6rem)] uppercase leading-none">
-            Pay-per-pack vs monthly subscriptions
+            Compare vs typical market rates
           </h2>
-          <p className="mt-2 max-w-[60ch] text-sm text-ink/65">
-            Honest comparison against typical international subscription tools priced at
-            ₹836/mo (Lite), ₹1,579/mo (Pro), and ₹5,481/mo (Business).
+          <p className="mt-2 max-w-[66ch] text-sm text-ink/65">
+            Same capabilities — including 360° video exports, print dielines, and commercial
+            licensing — priced fairly for Indian brands and agencies.
           </p>
           <div className="mt-5 overflow-x-auto rounded-3xl border border-ink/10 bg-white">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
                 <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wide text-ink/50">
-                  <th className="px-5 py-3 font-semibold">Feature</th>
-                  <th className="px-5 py-3 font-semibold">Typical Monthly Plans</th>
-                  <th className="px-5 py-3 font-bold text-ink">WingsForShare (One-Time)</th>
+                  <th className="px-5 py-3 font-semibold">Tier / Feature</th>
+                  <th className="px-5 py-3 font-semibold">Typical Subscription Tools</th>
+                  <th className="px-5 py-3 font-bold text-ink">WingsForShare Offer</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/5">
-                {VS_SUBSCRIPTIONS.map((row) => (
+                {VS_COMPETITOR.map((row) => (
                   <tr key={row.label}>
                     <td className="px-5 py-3 font-medium text-ink">{row.label}</td>
-                    <td className="px-5 py-3 text-ink/60">{row.monthly}</td>
+                    <td className="px-5 py-3 text-ink/60">{row.competitor}</td>
                     <td className="px-5 py-3 font-semibold text-emerald-800">{row.ours}</td>
                   </tr>
                 ))}
@@ -226,13 +243,13 @@ export function PricingPage() {
           </div>
         </section>
 
-        {/* Detailed Tier Matrix */}
+        {/* Detailed Matrix */}
         <section className="mt-14">
           <h2 className="font-aero text-[clamp(1.8rem,3.4vw,2.6rem)] uppercase leading-none">
-            Compare packages
+            Full bundle breakdown
           </h2>
           <div className="mt-5 overflow-x-auto rounded-3xl border border-ink/10 bg-white">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[740px] text-left text-sm">
               <thead>
                 <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wide text-ink/50">
                   <th className="px-5 py-3 font-semibold">Feature</th>
@@ -251,7 +268,7 @@ export function PricingPage() {
                       <td
                         key={`${row.label}-${i}`}
                         className={`px-5 py-3 ${
-                          i === 2 ? "font-semibold text-ink" : "text-ink/70"
+                          i === 1 ? "font-semibold text-ink" : "text-ink/70"
                         }`}
                       >
                         {v === "—" ? <Minus className="h-4 w-4 text-ink/25" /> : v}
@@ -264,7 +281,7 @@ export function PricingPage() {
           </div>
         </section>
 
-        {/* Plain-English Glossary */}
+        {/* Glossary */}
         <section className="mt-14">
           <h2 className="font-aero text-[clamp(1.8rem,3.4vw,2.6rem)] uppercase leading-none">
             Terms explained simply
@@ -280,6 +297,7 @@ export function PricingPage() {
         </section>
 
         <p className="mt-10 text-center text-xs text-ink/55">
+          Note: 360° video export runs in-browser as `.WEBM` (720p/1080p) inside Chrome or Edge.
           Direct MSME UPI (<span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
           {MERCHANT.bank.bankName} A/c {MERCHANT.bank.accountNumber} ·{" "}
           <a href={`mailto:${MERCHANT.email}`} className="underline hover:text-ink">

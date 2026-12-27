@@ -87,10 +87,19 @@ export interface ExportPngOptions {
   filenameSuffix?: string;
 }
 
+export interface ExportVideoOptions {
+  width?: number;
+  height?: number;
+  durationMs?: number;
+  fps?: number;
+  watermark?: boolean;
+}
+
 export interface PackStudioHandle {
   exportPng: (options?: ExportPngOptions) => void;
   exportProofSheet: (watermark?: boolean) => void;
   exportGlb: () => Promise<void>;
+  exportVideo: (options?: ExportVideoOptions) => Promise<void>;
   exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
   captureThumbnail: () => string | null;
   goToPreset: (preset: CameraPresetId) => void;
@@ -310,6 +319,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportPng: (options?: ExportPngOptions) => void;
       exportProofSheet: (watermark?: boolean) => void;
       exportGlb: () => Promise<void>;
+      exportVideo: (options?: ExportVideoOptions) => Promise<void>;
       exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
       captureThumbnail: () => string | null;
     } | null>(null);
@@ -415,6 +425,9 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       exportProofSheet: (wm?: boolean) => apiRef.current?.exportProofSheet(wm),
       exportGlb: async () => {
         await apiRef.current?.exportGlb();
+      },
+      exportVideo: async (opts?: ExportVideoOptions) => {
+        await apiRef.current?.exportVideo(opts);
       },
       exportFlatArtwork: (side: "front" | "back", wm?: boolean) =>
         apiRef.current?.exportFlatArtwork(side, wm),
@@ -1030,6 +1043,103 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         });
       };
 
+      const exportVideo = async (options?: ExportVideoOptions) => {
+        if (!built) return;
+        if (typeof MediaRecorder === "undefined") {
+          throw new Error("Video export is not supported in this browser. Try Chrome or Edge.");
+        }
+        const width = options?.width ?? 1280;
+        const height = options?.height ?? 720;
+        const durationMs = options?.durationMs ?? 5000;
+        const fps = options?.fps ?? 30;
+        const watermark = options?.watermark ?? false;
+
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = width;
+        outCanvas.height = height;
+        const ctx = outCanvas.getContext("2d");
+        if (!ctx) throw new Error("Could not initialize recording canvas.");
+
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
+            ? "video/webm;codecs=vp8"
+            : "video/webm";
+
+        const stream = outCanvas.captureStream(fps);
+        const recorder = new MediaRecorder(stream, {
+          mimeType: mime,
+          videoBitsPerSecond: width >= 1920 ? 6_000_000 : 3_500_000,
+        });
+        const chunks: Blob[] = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        const targetGroup = built.group;
+        const savedRotY = targetGroup.rotation.y;
+        const srcW = renderer.domElement.width || width;
+        const srcH = renderer.domElement.height || height;
+        const srcAspect = srcW / srcH;
+        const dstAspect = width / height;
+
+        const drawFrame = () => {
+          renderer.render(scene, camera);
+          ctx.fillStyle = "#f4f1ec";
+          ctx.fillRect(0, 0, width, height);
+          let dw = width;
+          let dh = height;
+          let dx = 0;
+          let dy = 0;
+          if (srcAspect > dstAspect) {
+            dh = width / srcAspect;
+            dy = (height - dh) / 2;
+          } else {
+            dw = height * srcAspect;
+            dx = (width - dw) / 2;
+          }
+          ctx.drawImage(renderer.domElement, dx, dy, dw, dh);
+          if (watermark) drawPreviewWatermark(ctx, width, height);
+        };
+
+        await new Promise<void>((resolve, reject) => {
+          recorder.onerror = () => {
+            targetGroup.rotation.y = savedRotY;
+            renderer.render(scene, camera);
+            reject(new Error("Video recording failed."));
+          };
+          recorder.onstop = () => {
+            targetGroup.rotation.y = savedRotY;
+            renderer.render(scene, camera);
+            const blob = new Blob(chunks, { type: mime });
+            const url = URL.createObjectURL(blob);
+            const resTag = width >= 1920 ? "1080p" : "720p";
+            triggerDownload(url, `${makeSlug()}-360-${resTag}.webm`);
+            window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+            resolve();
+          };
+
+          const startTime = performance.now();
+          drawFrame();
+          recorder.start(100);
+
+          const tick = (now: number) => {
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / durationMs);
+            targetGroup.rotation.y = savedRotY + progress * Math.PI * 2;
+            drawFrame();
+            if (progress < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              window.setTimeout(() => {
+                if (recorder.state !== "inactive") recorder.stop();
+              }, 80);
+            }
+          };
+          requestAnimationFrame(tick);
+        });
+      };
+
       const exportFlatArtwork = (side: "front" | "back", watermark = false) => {
         const tex = side === "front" ? labelTexture : backTexture;
         const canvas = tex?.image as HTMLCanvasElement | undefined;
@@ -1072,6 +1182,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         exportPng,
         exportProofSheet,
         exportGlb,
+        exportVideo,
         exportFlatArtwork,
         captureThumbnail,
       };

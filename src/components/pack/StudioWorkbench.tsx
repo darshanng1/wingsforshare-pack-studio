@@ -39,6 +39,7 @@ import {
   Unlock,
   Upload,
   User,
+  Video,
   X,
   ZoomIn,
   ZoomOut,
@@ -1032,6 +1033,31 @@ export function StudioWorkbench() {
       notify("3D model (.GLB) downloaded.");
     } catch {
       notify("Could not export 3D model. Try again after switching to 3D view.");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleExportVideo = async (presetRes: "720p" | "1080p") => {
+    if (!hasBundleUnlock) {
+      setExportOpen(true);
+      notify("Pay ₹499 Full Pack to unlock clean 360° turntable videos.");
+      return;
+    }
+    if (!studioRef.current) return;
+    try {
+      setBusyAction(`video-${presetRes}`);
+      notify(`Recording 5s 360° ${presetRes} video… please wait.`);
+      await studioRef.current.exportVideo({
+        width: presetRes === "1080p" ? 1920 : 1280,
+        height: presetRes === "1080p" ? 1080 : 720,
+        durationMs: 5000,
+        fps: 30,
+        watermark: false,
+      });
+      notify(`360° ${presetRes} video (.WEBM) downloaded!`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not record video in this browser.");
     } finally {
       setBusyAction(null);
     }
@@ -3194,6 +3220,62 @@ export function StudioWorkbench() {
                 </span>
                 <span className="mt-1 text-[11px] text-white/55">
                   Export geometry + PBR materials + textures for Blender, Spline &amp; AR.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleExportVideo("1080p")}
+                disabled={busyAction === "video-1080p" || busyAction === "video-720p"}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <Video className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  {busyAction === "video-1080p"
+                    ? "Recording 1080p…"
+                    : "360° Turntable Video (1080p)"}
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  5-second full 360° product spin (.WEBM) ready for Reels, Amazon &amp; websites.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleExportVideo("720p")}
+                disabled={busyAction === "video-1080p" || busyAction === "video-720p"}
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 ${
+                  hasBundleUnlock
+                    ? "border-emerald-500/30 bg-emerald-500/5 hover:border-accent"
+                    : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <Video className="h-5 w-5 text-accent" />
+                  {hasBundleUnlock ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-white/45" />
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-white">
+                  {busyAction === "video-720p"
+                    ? "Recording 720p…"
+                    : "360° Turntable Video (720p)"}
+                </span>
+                <span className="mt-1 text-[11px] text-white/55">
+                  Lightweight 5-second spin (.WEBM) for fast WhatsApp &amp; catalog sharing.
                 </span>
               </button>
 

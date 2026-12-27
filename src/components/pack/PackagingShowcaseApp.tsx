@@ -260,16 +260,17 @@ const PACKAGE_META: Record<
     ],
   },
   full499: {
-    name: "Full Launch Pack",
+    name: "Full Launch Pack + Video",
     price: 499,
     badge: "Most Popular",
-    tagline: "Unlocks the 3D & Dieline Studio instantly — export print, AR & marketplace files yourself.",
+    tagline: "Beats ₹1,579/mo tools — print, AR & 360° video exports with commercial rights included.",
     features: [
       "Instant Studio unlock: 360° 3D Customizer (front & back)",
       "Instant export: 4K PNG (3600×2700), transparent cutout & 4-angle sheet",
+      "Instant export: 5s 360° Turntable Video (.WEBM, 720p & 1080p)",
       "Instant export: 1:1 Print-Ready Vector Dieline (.SVG) + flat labels",
       "Instant export: Real 3D Model (.GLB) for web & AR",
-      "Printable payment invoice (PDF)",
+      "Commercial use included + PDF invoice",
     ],
   },
   combo799: {
@@ -949,14 +950,14 @@ export function PackagingShowcaseApp() {
                     <td className="py-2 font-bold text-emerald-800">Included on all paid packs</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-3 font-medium">Dieline &amp; 4K print</td>
-                    <td className="py-2 pr-3 text-black/60">₹1,579/mo Pro or higher</td>
-                    <td className="py-2 font-bold text-emerald-800">₹499 one-time (no lock-in)</td>
+                    <td className="py-2 pr-3 font-medium">360° video &amp; 4K print</td>
+                    <td className="py-2 pr-3 text-black/60">₹1,579/mo Pro (personal only)</td>
+                    <td className="py-2 font-bold text-emerald-800">₹499 one-time (720p + 1080p video)</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-3 font-medium">Per-seat / credits</td>
-                    <td className="py-2 pr-3 text-black/60">Monthly limits per user</td>
-                    <td className="py-2 font-bold text-emerald-800">No credits, no expiry</td>
+                    <td className="py-2 pr-3 font-medium">Agency / Unlimited</td>
+                    <td className="py-2 pr-3 text-black/60">₹5,481/mo Business</td>
+                    <td className="py-2 font-bold text-emerald-800">₹2,499/mo (54% less)</td>
                   </tr>
                 </tbody>
               </table>
@@ -1177,7 +1178,7 @@ export function PackagingShowcaseApp() {
                           {tk === "front99"
                             ? "Clean Front PNG · Upgrade later!"
                             : tk === "full499"
-                              ? "Front + Back + 3D + Dieline + .GLB"
+                              ? "4K + 3D + Dieline + .GLB + 360° Video"
                               : "Full Pack + Custom Logo + 3 Studio Photos"}
                         </p>
                       </div>
