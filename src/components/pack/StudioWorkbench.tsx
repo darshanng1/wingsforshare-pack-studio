@@ -1494,7 +1494,7 @@ export function StudioWorkbench() {
           onClick={() => setAiOpen(true)}
           className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-[#141210] transition-colors hover:bg-[#ff7442]"
         >
-          <Sparkles className="h-3 w-3" /> AI Photo
+          <Sparkles className="h-3 w-3" /> Studio Photo
         </button>
         <button
           type="button"
@@ -1896,7 +1896,7 @@ export function StudioWorkbench() {
                     className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/45 bg-accent/15 px-3 text-[11px] font-semibold text-white transition-colors hover:bg-accent hover:text-[#141210]"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Generate Flat AI Label (Wraps onto 3D Pack)
+                    Generate Custom Flat Label (Wraps onto 3D Pack)
                   </button>
 
                   {config.artworkDataUrl && (
@@ -3571,7 +3571,7 @@ export function StudioWorkbench() {
           patch({ artworkDataUrl: imageDataUrl });
           setViewMode("3d");
           setPreset("front");
-          notify("AI flat label wrapped onto your 3D pack & 2D dieline!");
+          notify("Custom flat label wrapped onto your 3D pack & 2D dieline!");
         }}
         onRequestPay={(tier) => {
           setCheckoutSource("single");

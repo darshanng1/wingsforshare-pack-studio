@@ -106,7 +106,7 @@ export function AiPhotoshootModal({
       setError(
         isOwnerMode
           ? "Enter your ADMIN_SECRET to run a test generation."
-          : "Enter your verified paid order token — or click Pay via UPI below (no free AI previews)."
+          : "Enter your verified paid order token — or click Pay via UPI below (paid orders only)."
       );
       return;
     }
@@ -174,7 +174,7 @@ export function AiPhotoshootModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="AI Studio Photoshoot"
+      aria-label="Commercial Studio Photoshoot"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -184,7 +184,7 @@ export function AiPhotoshootModal({
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-              <Sparkles className="h-3.5 w-3.5" /> Pacdora-Grade AI Photoshoot · Paid Only
+              <Sparkles className="h-3.5 w-3.5" /> Commercial Studio Photoshoot · Paid Only
             </p>
             <h2 className="mt-1 font-aero text-2xl uppercase leading-none text-white sm:text-3xl">
               Any Product · Real Studio Photo
@@ -193,7 +193,7 @@ export function AiPhotoshootModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close AI Photoshoot"
+            aria-label="Close Studio Photoshoot"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/70 hover:text-white"
           >
             <X className="h-4 w-4" />
@@ -206,7 +206,7 @@ export function AiPhotoshootModal({
           <div className="space-y-4 border-b border-white/10 p-5 md:border-b-0 md:border-r sm:p-6">
             <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-[11px] leading-snug text-amber-100">
               <Lock className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
-              <strong>Zero free AI previews:</strong> generation runs server-side only after a
+              <strong>Verified orders only:</strong> studio rendering runs server-side only after a
               verified paid order token (or owner <code>ADMIN_SECRET</code>).
             </div>
 
@@ -450,7 +450,7 @@ export function AiPhotoshootModal({
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={resultUrl}
-                    alt={`AI commercial photo for ${brandName}`}
+                    alt={`Commercial studio photo for ${brandName}`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -482,7 +482,7 @@ export function AiPhotoshootModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] text-emerald-300">
                       <Check className="mr-1 inline h-3 w-3" />
-                      {usedModel || "AI Studio"}
+                      {usedModel ? "WingsForShare Studio" : "Studio Render"}
                       {remaining !== null ? ` · ${remaining} left` : ""}
                     </span>
                     <button
@@ -559,7 +559,7 @@ export function AiPhotoshootModal({
                     type="button"
                     onClick={() => {
                       onClose();
-                      onRequestPay("single", `${productType} — ${brandName} (1 AI Shot)`);
+                      onRequestPay("single", `${productType} — ${brandName} (1 Studio Photo)`);
                     }}
                     className="rounded-full border border-white/20 py-2 text-[11px] font-semibold text-white/85 hover:border-accent hover:text-white"
                   >
@@ -569,7 +569,7 @@ export function AiPhotoshootModal({
                     type="button"
                     onClick={() => {
                       onClose();
-                      onRequestPay("bundle", `${productType} — ${brandName} (AI Pack + 3D)`);
+                      onRequestPay("bundle", `${productType} — ${brandName} (Full Pack + 3D)`);
                     }}
                     className="rounded-full border border-white/20 py-2 text-[11px] font-semibold text-white/85 hover:border-accent hover:text-white"
                   >

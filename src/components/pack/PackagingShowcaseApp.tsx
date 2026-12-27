@@ -251,42 +251,43 @@ const PACKAGE_META: Record<
     name: "Front Design (Starter)",
     price: 99,
     badge: "Start Here",
-    tagline: "Test your brand with one clean watermark-free front commercial design.",
+    tagline: "Test your packaging with one clean watermark-free front design & printable invoice.",
     features: [
-      "1× clean watermark-free Front Design PNG",
-      "Your custom Brand Name, Product & Weight",
-      "Upgrade anytime to ₹499 Full Pack (pay only ₹400 more!)",
-      "Instant payment invoice (PDF)",
+      "Instant: 1× watermark-free sample Front Design PNG",
+      "Within 24 hrs: Personalized version with your Brand Name & Weight",
+      "Upgrade anytime to ₹499 Full Pack (pay only ₹400 more)",
+      "Instant printable payment invoice (PDF)",
     ],
   },
   full499: {
     name: "Full Launch Pack",
     price: 499,
     badge: "Most Popular",
-    tagline: "Everything you need to print, pitch, and launch on Amazon / Blinkit / Shopify.",
+    tagline: "Unlocks the 3D & Dieline Studio instantly — export print, AR & marketplace files yourself.",
     features: [
-      "Clean Front + Back + 360° 3D Studio access",
-      "4K HD PNG + Transparent Cutout + 4-Angle Sheet",
-      "1:1 Print-Ready Vector Dieline (.SVG)",
-      "Real 3D Model (.GLB) for AR & web",
-      "PDF Invoice included",
+      "Instant Studio unlock: 360° 3D Customizer (front & back)",
+      "Instant export: 4K PNG (3600×2700), transparent cutout & 4-angle sheet",
+      "Instant export: 1:1 Print-Ready Vector Dieline (.SVG) + flat labels",
+      "Instant export: Real 3D Model (.GLB) for web & AR",
+      "Printable payment invoice (PDF)",
     ],
   },
   combo799: {
     name: "Brand Combo Pack",
     price: 799,
     badge: "Best Value",
-    tagline: "Complete done-for-you commercial pack + custom logo design + AI photos.",
+    tagline: "Instant Full Launch Pack + custom logo design & studio product photos by our team.",
     features: [
-      "Everything in ₹499 Full Launch Pack",
-      "Custom Vector Brand Logo Design (SVG + PNG, 2 concepts)",
-      "3× Commercial AI Studio Photos (Café, Marble & Amazon White)",
-      "Priority WhatsApp delivery & support",
+      "Instant: Everything in ₹499 Full Launch Pack (.SVG, .GLB, 4K PNG)",
+      "Within 48 hrs: Custom Vector Logo Design (.SVG + .PNG + .PDF, 2 concepts)",
+      "Within 24 hrs: 3× Commercial Studio Photos (Café, Marble & White)",
+      "Direct WhatsApp delivery & support",
     ],
   },
 };
 
 const STORE_KEY = "wfs.showcase.orders.v1";
+const STUDIO_ORDERS_KEY = "wfs.orders.v1";
 
 interface ShowcaseOrder {
   id: string;
@@ -566,9 +567,31 @@ export function PackagingShowcaseApp() {
 
     setCheckoutOpen(false);
     setActiveDesign(null);
+    // Sync unlock directly into /studio (wfs.orders.v1) so .SVG, .GLB, 4K PNG & proof sheet unlock right away.
+    try {
+      const rawStudio = window.localStorage.getItem(STUDIO_ORDERS_KEY);
+      const studioOrders = rawStudio ? (JSON.parse(rawStudio) as Array<Record<string, unknown>>) : [];
+      const studioTier = targetOrder.tier === "front99" ? "render" : "bundle";
+      const nowTs = Date.now();
+      const nextStudioOrders = [
+        {
+          id: `u${nowTs}`,
+          tier: studioTier,
+          orderRef: targetOrder.orderRef,
+          utr: targetOrder.utr,
+          amountInr: info.amountInr,
+          packLabel: `${targetOrder.brand} · ${targetOrder.weight}`,
+          unlockedAt: nowTs,
+        },
+        ...studioOrders,
+      ].slice(0, 50);
+      window.localStorage.setItem(STUDIO_ORDERS_KEY, JSON.stringify(nextStudioOrders));
+    } catch {
+      // ignore quota
+    }
     setUnlockedOrder(targetOrder);
     setActiveInvoice(invoice);
-    notify("Payment recorded! Your clean files & invoice are unlocked.");
+    notify("Payment recorded! Your clean files & studio exports are unlocked.");
   };
 
   const downloadCleanImage = (order: ShowcaseOrder) => {
@@ -792,14 +815,14 @@ export function PackagingShowcaseApp() {
                 </span>
                 {d.featured && (
                   <span className="absolute right-3 top-3 rounded-full bg-[#e85a2a] px-2.5 py-1 text-[10px] font-bold uppercase text-[#141210]">
-                    AI Ready
+                    Studio Ready
                   </span>
                 )}
               </div>
 
               <div className="flex items-start justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[#171412]">{d.title}</p>
+                  <p className="text-sm font-bold leading-snug text-[#171412]">{d.title}</p>
                   <p className="mt-0.5 text-xs text-black/55">
                     {d.shape} · {d.styleTag}
                   </p>
@@ -1084,7 +1107,7 @@ export function PackagingShowcaseApp() {
                             ? "Clean Front PNG · Upgrade later!"
                             : tk === "full499"
                               ? "Front + Back + 3D + Dieline + .GLB"
-                              : "Full Pack + Custom Logo + 3 AI Photos"}
+                              : "Full Pack + Custom Logo + 3 Studio Photos"}
                         </p>
                       </div>
                       <span className="font-mono text-sm font-bold">{formatInr(p.price)}</span>
@@ -1248,6 +1271,17 @@ export function PackagingShowcaseApp() {
                 </button>
               )}
             </div>
+
+            <a
+              href={`https://wa.me/${MERCHANT.whatsappNumber}?text=${encodeURIComponent(
+                `Hi WingsForShare, I just paid for order ${unlockedOrder.orderRef} (${PACKAGE_META[unlockedOrder.tier].name}).\nBrand: ${unlockedOrder.brand}\nProduct: ${unlockedOrder.subtitle}\nWeight: ${unlockedOrder.weight}\nLogo: ${unlockedOrder.logoChoice}\nUTR: ${unlockedOrder.utr}\nPlease share my personalized files.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-full border border-emerald-700/30 bg-emerald-50 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+            >
+              Send Brand Details on WhatsApp (for personalized files / logo)
+            </a>
 
             {activeInvoice && (
               <a

@@ -32,7 +32,7 @@ export function FrontProfileModal({
               <Sparkles className="h-3.5 w-3.5" /> WingsForShare Pack Studio · MSME Registered
             </p>
             <h2 className="mt-1.5 font-aero text-3xl uppercase leading-[0.95] text-white sm:text-4xl">
-              Commercial 3D Packaging &amp; AI Studio Photos
+              Commercial 3D Packaging &amp; Studio Photos
             </h2>
             <p className="mt-2 max-w-[60ch] text-xs leading-relaxed text-white/75 sm:text-sm">
               Built for Indian &amp; global D2C brands: design <strong>any product</strong> —
@@ -100,7 +100,7 @@ export function FrontProfileModal({
             {
               n: "02",
               title: "Pay by Direct UPI",
-              desc: "₹99 Single Render / AI Shot · ₹499 Full Bundle (.GLB, 4K PNG, 4-angle sheet, SVG dieline). Scan darshanng@okicici or ICICI Bank.",
+              desc: "₹99 Single Render / Studio Photo · ₹499 Full Bundle (.GLB, 4K PNG, 4-angle sheet, SVG dieline). Scan darshanng@okicici or ICICI Bank.",
             },
             {
               n: "03",
@@ -122,7 +122,7 @@ export function FrontProfileModal({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
           <p className="flex items-center gap-1.5 text-[11px] text-white/60">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Paid-only AI generation · Direct MSME UPI · info@wingsforshare.com · +91 86187 64541
+            Verified paid orders only · Direct MSME UPI · info@wingsforshare.com · +91 86187 64541
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -140,7 +140,7 @@ export function FrontProfileModal({
               }}
               className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-5 text-xs font-semibold text-[#141210] hover:bg-[#ff7442]"
             >
-              Open AI Photoshoot <ArrowRight className="h-3.5 w-3.5" />
+              Open Studio Photoshoot <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
