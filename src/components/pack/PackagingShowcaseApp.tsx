@@ -255,24 +255,24 @@ const PACKAGE_META: Record<
     name: "Front Design (Starter)",
     price: 99,
     badge: "Start Here",
-    tagline: "Test your packaging with one clean watermark-free front design & printable invoice.",
+    tagline: "100% self-serve — pay once & download your clean personalized front design immediately.",
     features: [
-      "Instant: 1× watermark-free sample Front Design PNG",
-      "Within 24 hrs: Personalized version with your Brand Name & Weight",
-      "Upgrade anytime to ₹499 Full Pack (pay only ₹400 more)",
-      "Instant printable payment invoice (PDF)",
+      "Instant: Clean watermark-free Front Design PNG with your text",
+      "Instant: Opens pre-filled in /studio with your language & + rows",
+      "Commercial use included (ads, listings & pitch)",
+      "Upgrade anytime to ₹499 Full Pack (+₹400) · PDF invoice",
     ],
   },
   full499: {
     name: "Full Launch Pack + Video",
     price: 499,
     badge: "Most Popular",
-    tagline: "Beats ₹1,579/mo tools — print, AR & 360° video exports with commercial rights included.",
+    tagline: "100% instant self-serve in /studio — print, AR & 2K video with commercial rights.",
     features: [
       "Instant Studio unlock: 360° 3D Customizer (front & back)",
-      "Instant export: 4K PNG (3600×2700), transparent cutout & 4-angle sheet",
+      "Instant export: 4K PNG (3600×2700), cutout & 4-angle sheet",
       "Instant export: 5s 3D Video (720p, 1080p & 2K · 5 animations · MP4/WebM)",
-      "Instant export: 1:1 Print Dieline (.SVG, .PDF & AutoCAD .DXF) + flat labels",
+      "Instant export: 1:1 Print Dieline (.SVG, .PDF & .DXF) + flat labels",
       "Instant export: 3D Models (.GLB & .OBJ) + interactive .HTML embed",
       "Commercial use included + PDF invoice",
     ],
@@ -281,12 +281,12 @@ const PACKAGE_META: Record<
     name: "Brand Combo Pack",
     price: 799,
     badge: "Best Value",
-    tagline: "Instant Full Launch Pack + custom logo design & studio product photos by our team.",
+    tagline: "Instant Full Launch Pack + custom logo design & 3 studio product photos.",
     features: [
-      "Instant: Everything in ₹499 Full Launch Pack (.SVG, .GLB, 4K PNG)",
-      "Within 48 hrs: Custom Vector Logo Design (.SVG + .PNG + .PDF, 2 concepts)",
-      "Within 24 hrs: 3× Commercial Studio Photos (Café, Marble & White)",
-      "Direct WhatsApp delivery & support",
+      "Instant: Everything in ₹499 Full Launch Pack (self-serve download)",
+      "Instant: Personalized Front PNG + printable PDF invoice",
+      "Bonus (optional agency): Custom Vector Logo (2 concepts, .SVG/.PNG/.PDF)",
+      "Bonus (optional agency): 3× Studio Product Photos (Café, Marble & White)",
     ],
   },
 };
@@ -611,13 +611,117 @@ export function PackagingShowcaseApp() {
 
   const downloadCleanImage = (order: ShowcaseOrder) => {
     const slug = (order.brand || "pack").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const link = document.createElement("a");
-    link.href = order.image;
-    link.download = `${slug}-${order.tier}-front-clean.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    notify("Clean watermark-free design downloaded!");
+    const extras = (order.extraRows ?? []).map((r) => r.trim()).filter(Boolean);
+    const hasCustomCopy = Boolean(order.brand || order.subtitle || extras.length);
+
+    if (!hasCustomCopy) {
+      const link = document.createElement("a");
+      link.href = order.image;
+      link.download = `${slug}-${order.tier}-front-clean.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      notify("Clean watermark-free design downloaded!");
+      return;
+    }
+
+    // Composite a crisp 1200x1200 clean PNG instantly in-browser with the user's exact brand,
+    // language script, weight & + rows — zero manual waiting!
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const size = 1200;
+      const footerH = extras.length > 0 ? 185 + Math.min(3, extras.length) * 34 : 150;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size + footerH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        const link = document.createElement("a");
+        link.href = order.image;
+        link.download = `${slug}-${order.tier}-front-clean.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+      }
+      const langFont = getLangMeta(order.labelLang).fontFamily;
+      ctx.fillStyle = "#171412";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw clean watermark-free showcase image at top
+      const iw = img.naturalWidth || size;
+      const ih = img.naturalHeight || size;
+      const scale = Math.max(size / iw, size / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, size, size);
+      ctx.clip();
+      ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      ctx.restore();
+
+      // Brand spec footer strip with native regional font
+      ctx.fillStyle = "#171412";
+      ctx.fillRect(0, size, size, footerH);
+      ctx.fillStyle = "#e85a2a";
+      ctx.fillRect(0, size, size, 6);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f7f4ef";
+      ctx.font = `700 44px ${langFont}`;
+      ctx.fillText(order.brand || "BRAND", size / 2, size + 62, size - 80);
+
+      ctx.fillStyle = "rgba(247,244,239,0.78)";
+      ctx.font = `600 26px ${langFont}`;
+      const subLine = [order.subtitle, order.weight].filter(Boolean).join("  ·  ");
+      ctx.fillText(subLine, size / 2, size + 106, size - 80);
+
+      extras.slice(0, 3).forEach((rowText, idx) => {
+        ctx.fillStyle = "#ffb08f";
+        ctx.font = `600 22px ${langFont}`;
+        ctx.fillText(rowText, size / 2, size + 146 + idx * 34, size - 80);
+      });
+
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = `${slug}-${order.tier}-personalized-clean.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      notify("Personalized clean PNG downloaded instantly!");
+    };
+    img.onerror = () => {
+      const link = document.createElement("a");
+      link.href = order.image;
+      link.download = `${slug}-${order.tier}-front-clean.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      notify("Clean design downloaded!");
+    };
+    img.src = order.image;
+  };
+
+  const openOrderInStudio = (order: ShowcaseOrder) => {
+    const matched = SHOWCASE_DESIGNS.find((d) => d.id === order.designId);
+    try {
+      window.sessionStorage.setItem(
+        "wfs.studio.handoff",
+        JSON.stringify({
+          templateId: matched?.templateId || "pouch",
+          brandName: order.brand,
+          subtitle: order.subtitle,
+          weightText: order.weight,
+          labelLang: order.labelLang ?? "en",
+          extraRows: order.extraRows ?? [],
+        }),
+      );
+    } catch {
+      // ignore sessionStorage error
+    }
+    window.location.href = "/studio";
   };
 
   const startUpgrade = (order: ShowcaseOrder, nextTier: PackageTier) => {
@@ -1430,7 +1534,7 @@ export function PackagingShowcaseApp() {
                 onClick={() => downloadCleanImage(unlockedOrder)}
                 className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
               >
-                <Download className="h-4 w-4" /> Download Clean Front Design
+                <Download className="h-4 w-4" /> Download Personalized PNG
               </button>
               {activeInvoice && (
                 <button
@@ -1443,15 +1547,23 @@ export function PackagingShowcaseApp() {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => openOrderInStudio(unlockedOrder)}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#171412] text-xs font-bold text-white hover:bg-[#e85a2a] hover:text-[#141210]"
+            >
+              <Box className="h-4 w-4" /> Open Pre-Filled in 3D Studio (Instant Downloads)
+            </button>
+
             <a
               href={`https://wa.me/${MERCHANT.whatsappNumber}?text=${encodeURIComponent(
-                `Hi WingsForShare, I just paid for order ${unlockedOrder.orderRef} (${PACKAGE_META[unlockedOrder.tier].name}).\nBrand: ${unlockedOrder.brand}\nProduct: ${unlockedOrder.subtitle}\nWeight: ${unlockedOrder.weight}\nLanguage: ${getLangMeta(unlockedOrder.labelLang).label} (${getLangMeta(unlockedOrder.labelLang).native})${(unlockedOrder.extraRows ?? []).length ? `\nExtra Rows:\n${(unlockedOrder.extraRows ?? []).map((r, i) => `  ${i + 1}. ${r}`).join("\n")}` : ""}\nLogo: ${unlockedOrder.logoChoice}\nUTR: ${unlockedOrder.utr}\nPlease share my personalized files.`
+                `Hi WingsForShare, quick support question on order ${unlockedOrder.orderRef} (${PACKAGE_META[unlockedOrder.tier].name}).\nBrand: ${unlockedOrder.brand}\nLanguage: ${getLangMeta(unlockedOrder.labelLang).label} (${getLangMeta(unlockedOrder.labelLang).native})${(unlockedOrder.extraRows ?? []).length ? `\nExtra Rows: ${(unlockedOrder.extraRows ?? []).join(" | ")}` : ""}\nUTR: ${unlockedOrder.utr}`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-full border border-emerald-700/30 bg-emerald-50 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+              className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-full border border-black/15 text-[11px] font-medium text-black/65 hover:border-black/40 hover:text-black"
             >
-              Send Brand Details on WhatsApp (for personalized files / logo)
+              Need help or custom logo support? Optional WhatsApp chat
             </a>
 
             {activeInvoice && (
@@ -1486,15 +1598,6 @@ export function PackagingShowcaseApp() {
                   </button>
                 </div>
               </div>
-            )}
-
-            {unlockedOrder.tier !== "front99" && (
-              <Link
-                href="/studio"
-                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#171412] text-xs font-bold text-white hover:bg-[#e85a2a] hover:text-[#141210]"
-              >
-                <Box className="h-4 w-4" /> Open Full 3D, Dieline &amp; .GLB Studio
-              </Link>
             )}
           </div>
         </div>

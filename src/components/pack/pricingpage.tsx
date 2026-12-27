@@ -14,8 +14,8 @@ const PLANS = [
     href: "/",
     highlight: false,
     features: [
-      "Instant: Watermark-free sample Front PNG",
-      "Within 24 hrs: Personalized brand text version",
+      "Instant: Personalized clean Front Design PNG (zero waiting)",
+      "Instant: Opens pre-filled in /studio with your language & + rows",
       "Commercial use included (ads & listings)",
       "Upgrade to ₹499 Full Pack anytime (+₹400)",
       "Printable PDF payment invoice",
