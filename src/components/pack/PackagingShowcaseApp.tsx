@@ -563,6 +563,8 @@ export function PackagingShowcaseApp() {
         brand: brand.trim() || activeDesign?.brand || "BRAND",
         subtitle: subtitle.trim() || activeDesign?.subtitle || "",
         weight: weight.trim() || "250 g",
+        labelLang,
+        extraRows: extraRows.map((r) => r.trim()).filter(Boolean),
         logoChoice,
         tier: selectedTier,
         amountPaid: info.amountInr,
