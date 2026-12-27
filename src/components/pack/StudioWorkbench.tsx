@@ -112,7 +112,7 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v3";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v4";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";
@@ -219,7 +219,7 @@ const FINISH_HINTS: Record<MaterialFinishId, string> = {
 };
 
 function defaultConfig(): PackConfig {
-  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "espresso") ?? PHOTO_ART_ASSETS[0];
+  const hero = PHOTO_ART_ASSETS.find((a) => a.id === "coffee") ?? PHOTO_ART_ASSETS[0];
   return {
     templateId: hero.defaultTemplateId,
     brandName: hero.defaultBrand,

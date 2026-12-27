@@ -384,50 +384,69 @@ function drawPhotoRetailLabel(
     const baseY = isPortrait ? 286 : 196;
 
     const eyeSize = isPortrait ? 28 : 20;
+    // Bold top eyebrow pill badge (high-contrast retail shelf pop)
     if (!opts.uploadedImage) {
-      // Fine top gold/accent hairline rule + eyebrow
+      const eyeText = meta.eyebrow;
+      ctx.font = `700 ${eyeSize}px "IBM Plex Mono", monospace`;
+      const bw = Math.min(maxTextW, ctx.measureText(eyeText).width + (isPortrait ? 52 : 38));
+      const bh = isPortrait ? 48 : 34;
       ctx.fillStyle = accent;
-      ctx.fillRect(padX, baseY - 54, isPortrait ? 116 : 84, isPortrait ? 6 : 5);
+      drawRoundedRect(ctx, padX, baseY - bh / 2, bw, bh, bh / 2);
+      ctx.fill();
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = meta.mutedInkHex;
-      ctx.font = `600 ${eyeSize}px "IBM Plex Mono", monospace`;
-      ctx.fillText(meta.eyebrow, padX, baseY, maxTextW);
+      ctx.fillStyle = pickContrastInk(accent);
+      ctx.fillText(eyeText, padX + (isPortrait ? 26 : 19), baseY + 1, bw - 20);
     }
 
-    // Crisp brand title auto-scaled to fit cleanly within safe zone
+    // Crisp brand title with subtle depth so letters pop sharply off glossy photography
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    if (meta.id !== "honey") {
+      ctx.shadowColor = "rgba(0,0,0,0.36)";
+      ctx.shadowBlur = isPortrait ? 20 : 14;
+      ctx.shadowOffsetY = isPortrait ? 5 : 3;
+    }
     ctx.fillStyle = meta.inkHex;
     let size = isPortrait
-      ? lines.length > 1 ? 124 : 148
-      : lines.length > 1 ? 86 : 104;
-    ctx.font = `${meta.serifTitle ? 600 : 800} ${size}px ${titleFontFamily}`;
+      ? lines.length > 1 ? 132 : 156
+      : lines.length > 1 ? 92 : 114;
+    ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     const widestLine = lines.reduce(
       (max, ln) => Math.max(max, ctx.measureText(ln).width),
       1
     );
     if (widestLine > maxTextW) {
       size = Math.max(54, Math.floor(size * (maxTextW / widestLine)));
-      ctx.font = `${meta.serifTitle ? 600 : 800} ${size}px ${titleFontFamily}`;
+      ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     }
 
-    const titleStartY = baseY + (isPortrait ? 124 : 88);
+    const titleStartY = baseY + (isPortrait ? 130 : 94);
     lines.forEach((ln, idx) => {
-      ctx.fillText(ln, padX, titleStartY + idx * (size * 1.04), maxTextW);
+      ctx.fillText(ln, padX, titleStartY + idx * (size * 1.03), maxTextW);
     });
+    ctx.restore();
 
-    const afterTitleY = titleStartY + lines.length * (size * 1.04) + (isPortrait ? 16 : 10);
+    const afterTitleY = titleStartY + lines.length * (size * 1.03) + (isPortrait ? 16 : 10);
 
     // Thin accent divider
     ctx.fillStyle = accent;
     ctx.fillRect(padX, afterTitleY, isPortrait ? 148 : 112, isPortrait ? 5 : 4);
 
-    // Subtitle
+    // Crisp bold subtitle (never washed out!)
+    ctx.save();
+    if (meta.id !== "honey") {
+      ctx.shadowColor = "rgba(0,0,0,0.32)";
+      ctx.shadowBlur = 10;
+    }
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = meta.mutedInkHex;
-    const subSize = isPortrait ? 50 : 34;
-    ctx.font = `500 ${subSize}px ${
-      meta.serifTitle ? '"Cormorant Garamond", Georgia, serif' : '"DM Sans", "Helvetica Neue", Arial, sans-serif'
-    }`;
-    ctx.fillText(sub, padX, afterTitleY + (isPortrait ? 72 : 52), maxTextW);
+    const subSize = isPortrait ? 48 : 34;
+    ctx.font = `700 ${subSize}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(sub, padX, afterTitleY + (isPortrait ? 70 : 50), maxTextW);
+    ctx.restore();
 
     // Bottom real retail spec row (measured to prevent overlap)
     const bottomY = isPortrait ? height - 150 : height - 108;
@@ -458,125 +477,138 @@ function drawPhotoRetailLabel(
   } else {
     // Centered upper negative space composition (Coffee Pouch, Mint Tube, Spice Sachet, Tonic Can)
     const isDarkInk = meta.layout === "top-center-dark";
-    // Soft top wash ONLY where needed so watercolor/silk/shadow textures stay crystal clear
-    const topGrad = ctx.createLinearGradient(0, 0, 0, height * 0.56);
-    const isNewQuietArt =
-      meta.id === "matcha" || meta.id === "espresso" || meta.id === "parfumerie";
-    if (isNewQuietArt) {
-      topGrad.addColorStop(0, "rgba(255,255,255,0)");
-      topGrad.addColorStop(1, "rgba(255,255,255,0)");
-    } else if (isDarkInk) {
-      topGrad.addColorStop(0, "rgba(255,255,255,0.48)");
-      topGrad.addColorStop(0.7, "rgba(255,255,255,0.16)");
+    // Balanced readability scrim so EVERY label stays crisp and punchy across photos
+    const topGrad = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+    if (isDarkInk) {
+      topGrad.addColorStop(0, "rgba(255,255,255,0.52)");
+      topGrad.addColorStop(0.55, "rgba(255,255,255,0.22)");
       topGrad.addColorStop(1, "rgba(255,255,255,0)");
     } else {
-      topGrad.addColorStop(0, "rgba(8,10,14,0.38)");
-      topGrad.addColorStop(0.7, "rgba(8,10,14,0.14)");
-      topGrad.addColorStop(1, "rgba(8,10,14,0)");
+      topGrad.addColorStop(0, "rgba(6,10,16,0.42)");
+      topGrad.addColorStop(0.6, "rgba(6,10,16,0.18)");
+      topGrad.addColorStop(1, "rgba(6,10,16,0)");
     }
     ctx.fillStyle = topGrad;
-    ctx.fillRect(0, 0, width, height * 0.56);
+    ctx.fillRect(0, 0, width, height * 0.62);
 
-    // Subtle luxury top framing border (hairline foil frame)
-    if (isNewQuietArt && isPortrait) {
-      ctx.strokeStyle = `${meta.primaryHex}33`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(58, 58, width - 116, height - 116);
-    } else if (!isDarkInk && isPortrait) {
-      ctx.strokeStyle = `${accent}88`;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(64, 64, width - 128, height - 128);
+    // Clean modern outer frame hairline (only on portrait packs for magazine balance)
+    if (isPortrait) {
+      ctx.strokeStyle = isDarkInk ? `${meta.primaryHex}28` : `${accent}66`;
+      ctx.lineWidth = isDarkInk ? 2 : 3;
+      ctx.strokeRect(56, 56, width - 112, height - 112);
     }
 
     const cx = width / 2;
     const eyeY = isPortrait ? 196 : 108;
     const maxCenterW = isPortrait ? width - 220 : width - 560;
 
+    // Bold top commercial badge pill (instant shelf hierarchy!)
     if (!opts.uploadedImage) {
+      const badgeFontSize = isPortrait ? 26 : 18;
+      ctx.font = `700 ${badgeFontSize}px "IBM Plex Mono", monospace`;
+      const badgeText = meta.eyebrow;
+      const bw = Math.min(maxCenterW, ctx.measureText(badgeText).width + (isPortrait ? 64 : 44));
+      const bh = isPortrait ? 52 : 36;
+      ctx.fillStyle = isDarkInk ? meta.primaryHex : accent;
+      drawRoundedRect(ctx, cx - bw / 2, eyeY - bh / 2, bw, bh, bh / 2);
+      ctx.fill();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = isNewQuietArt ? meta.primaryHex : accent;
-      ctx.font = `600 ${isPortrait ? 28 : 20}px "IBM Plex Mono", monospace`;
-      ctx.fillText(meta.eyebrow, cx, eyeY, maxCenterW);
+      ctx.fillStyle = isDarkInk ? "#ffffff" : pickContrastInk(accent);
+      ctx.fillText(badgeText, cx, eyeY + 1, bw - 24);
     }
 
+    // Hero brand title with subtle depth so letters pop sharply off glossy photography
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (!isDarkInk) {
+      ctx.shadowColor = "rgba(0,0,0,0.34)";
+      ctx.shadowBlur = isPortrait ? 24 : 14;
+      ctx.shadowOffsetY = isPortrait ? 6 : 3;
+    }
     ctx.fillStyle = meta.inkHex;
     let size = isPortrait
-      ? lines.length > 1 ? 140 : brand.length > 10 ? 148 : 172
-      : lines.length > 1 ? 86 : 108;
-    ctx.font = `${meta.serifTitle ? 600 : 800} ${size}px ${titleFontFamily}`;
+      ? lines.length > 1 ? 156 : brand.length > 10 ? 152 : 188
+      : lines.length > 1 ? 94 : 118;
+    ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     const widestLine = lines.reduce(
       (max, ln) => Math.max(max, ctx.measureText(ln).width),
       1
     );
     if (widestLine > maxCenterW) {
-      size = Math.max(54, Math.floor(size * (maxCenterW / widestLine)));
-      ctx.font = `${meta.serifTitle ? 600 : 800} ${size}px ${titleFontFamily}`;
+      size = Math.max(58, Math.floor(size * (maxCenterW / widestLine)));
+      ctx.font = `${meta.serifTitle ? 700 : 800} ${size}px ${titleFontFamily}`;
     }
 
-    const titleStartY = eyeY + (isPortrait ? 132 : 90);
+    const titleStartY = eyeY + (isPortrait ? 142 : 96);
     lines.forEach((ln, idx) => {
-      ctx.fillText(ln, cx, titleStartY + idx * (size * 1.03), maxCenterW);
+      ctx.fillText(ln, cx, titleStartY + idx * (size * 1.02), maxCenterW);
     });
+    ctx.restore();
 
-    const afterTitleY = titleStartY + lines.length * (size * 1.03) + (isPortrait ? 10 : 4);
+    const afterTitleY = titleStartY + lines.length * (size * 1.02) + (isPortrait ? 14 : 6);
 
-    // Symmetrical accent hairlines
-    ctx.fillStyle = isNewQuietArt ? meta.accentHex : accent;
-    const ruleW = isPortrait ? 120 : 84;
-    ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 3 : 2);
-    ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 3 : 2);
+    // Punchy accent divider rule
+    ctx.fillStyle = isDarkInk ? meta.primaryHex : accent;
+    const ruleW = isPortrait ? 110 : 76;
+    ctx.fillRect(cx - ruleW - 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
+    ctx.fillRect(cx + 18, afterTitleY, ruleW, isPortrait ? 4 : 3);
     ctx.save();
-    ctx.translate(cx, afterTitleY + 1.5);
+    ctx.translate(cx, afterTitleY + 2);
     ctx.rotate(Math.PI / 4);
-    const dS = isPortrait ? 10 : 8;
+    const dS = isPortrait ? 11 : 8;
     ctx.fillRect(-dS / 2, -dS / 2, dS, dS);
     ctx.restore();
 
-    // Subtitle
+    // High-contrast crisp subtitle (never faint!)
+    ctx.save();
+    if (!isDarkInk) {
+      ctx.shadowColor = "rgba(0,0,0,0.32)";
+      ctx.shadowBlur = 10;
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = meta.mutedInkHex;
-    ctx.font = `500 ${isPortrait ? 54 : 34}px ${
-      meta.serifTitle ? '"Cormorant Garamond", Georgia, serif' : '"DM Sans", "Helvetica Neue", Arial, sans-serif'
-    }`;
-    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 74 : 50), maxCenterW);
+    ctx.font = `700 ${isPortrait ? 52 : 34}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(sub, cx, afterTitleY + (isPortrait ? 72 : 48), maxCenterW);
+    ctx.restore();
 
-    // Compact clean spec pill dynamically sized from measured text width
-    const specY = afterTitleY + (isPortrait ? 152 : 106);
+    // Bold retail spec pill (clear claims sell!)
+    const specY = afterTitleY + (isPortrait ? 152 : 104);
     const specText = `NET ${wt}  ·  ${
       meta.id === "coffee" || meta.id === "espresso"
-        ? "SINGLE ORIGIN"
-        : meta.id === "matcha"
-          ? "FIRST HARVEST"
-          : meta.id === "parfumerie"
-            ? "SMALL BATCH"
-            : meta.id === "spice"
-              ? "PURE SPICE"
-              : meta.id === "mint"
-                ? "FLUORIDE FREE"
-                : "CRAFT BATCH"
+        ? "100% ARABICA"
+        : meta.id === "tonic"
+          ? "ZERO ADDED SUGAR"
+          : meta.id === "matcha"
+            ? "FIRST HARVEST"
+            : meta.id === "parfumerie"
+              ? "DERMAT TESTED"
+              : meta.id === "spice"
+                ? "PURE SPICE"
+                : meta.id === "mint"
+                  ? "FLUORIDE FREE"
+                  : "SMALL BATCH"
     }`;
-    const pillFontSize = isPortrait ? 26 : 19;
+    const pillFontSize = isPortrait ? 26 : 18;
     ctx.font = `700 ${pillFontSize}px "IBM Plex Mono", monospace`;
     const measuredPillTextW = ctx.measureText(specText).width;
-    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 420 : 320, measuredPillTextW + (isPortrait ? 76 : 56)));
-    const pillH = isPortrait ? 60 : 44;
-    ctx.fillStyle = isNewQuietArt
-      ? "rgba(255,255,255,0.45)"
-      : isDarkInk
-        ? "rgba(15,76,73,0.1)"
-        : "rgba(0,0,0,0.32)";
+    const pillW = Math.min(maxCenterW, Math.max(isPortrait ? 440 : 340, measuredPillTextW + (isPortrait ? 76 : 52)));
+    const pillH = isPortrait ? 60 : 42;
+    ctx.fillStyle = isDarkInk
+      ? "rgba(255,255,255,0.88)"
+      : "rgba(8,12,18,0.56)";
     drawRoundedRect(ctx, cx - pillW / 2, specY - pillH / 2, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = isNewQuietArt
-      ? `${meta.primaryHex}55`
-      : isDarkInk
-        ? "rgba(15,76,73,0.28)"
-        : `${accent}99`;
-    ctx.lineWidth = isNewQuietArt ? 1.5 : 2;
+    ctx.strokeStyle = isDarkInk ? `${meta.primaryHex}66` : `${accent}dd`;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = meta.inkHex;
-    ctx.fillText(specText, cx, specY, pillW - 28);
+    ctx.fillText(specText, cx, specY + 1, pillW - 28);
   }
 }
 
