@@ -1768,7 +1768,7 @@ export function StudioWorkbench() {
                   <div className="flex shrink-0 -space-x-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/showcase/sample-coffee.png"
+                      src="/showcase/sample-coffee.jpg"
                       alt="Sample coffee render"
                       className="h-10 w-10 rounded-lg border border-black/40 object-cover"
                     />

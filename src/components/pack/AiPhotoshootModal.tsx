@@ -25,10 +25,10 @@ interface AiPhotoshootModalProps {
 }
 
 const STYLE_OPTIONS = [
-  { id: "modern-cream", label: "Sunlit Cream Pop", hint: "Modern bright D2C (Sunroom style)" },
-  { id: "kraft-topo", label: "Crinkled Kraft Topo", hint: "Natural kraft + contour lines (Fieldwork)" },
-  { id: "navy-copper", label: "Navy & Copper Foil", hint: "Luxury woodcut engraving (Night Orchard)" },
-  { id: "emerald-crest", label: "Emerald Arch Crest", hint: "Heritage arched serif (Emberfolk)" },
+  { id: "modern-cream", label: "Sunlit Cream Pop", hint: "Modern bright D2C flat-vector style" },
+  { id: "kraft-topo", label: "Earth Kraft Minimal", hint: "Natural matte paper + minimal emblem" },
+  { id: "navy-copper", label: "Navy & Copper Foil", hint: "Luxury deep navy + metallic engraving" },
+  { id: "emerald-crest", label: "Emerald Arch Crest", hint: "Heritage arched serif + gold border" },
   { id: "bold-pop", label: "Supermarket Pop", hint: "High-saturation splash & bold type" },
   { id: "clean-minimal", label: "Clean Apothecary", hint: "Ultra-minimal ivory & hairline grid" },
 ] as const;
@@ -458,7 +458,7 @@ export function AiPhotoshootModal({
                     <div className="grid flex-1 grid-cols-2 gap-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src="/showcase/sample-coffee.png"
+                        src="/showcase/sample-coffee.jpg"
                         alt="Sample coffee packshot"
                         className="h-full w-full rounded-xl object-cover"
                       />

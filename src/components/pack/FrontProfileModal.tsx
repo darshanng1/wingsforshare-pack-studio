@@ -56,14 +56,14 @@ export function FrontProfileModal({
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/40">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/showcase/sample-coffee.png"
-              alt="MALABAR Filter Coffee commercial packaging sample"
+              src="/showcase/sample-coffee.jpg"
+              alt="COORG ESTATE Degree Filter Coffee commercial packaging sample"
               className="aspect-[4/3] w-full object-cover"
             />
             <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
               <div>
-                <p className="font-semibold text-white">MALABAR Filter Coffee</p>
-                <p className="text-[10px] text-white/60">Crinkled Kraft · Warm Café Table</p>
+                <p className="font-semibold text-white">COORG ESTATE Filter Coffee</p>
+                <p className="text-[10px] text-white/60">Peacock Teal &amp; Gold · Morning Café</p>
               </div>
               <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                 Real Output

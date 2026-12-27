@@ -14,7 +14,7 @@ const STYLE_PROMPTS: Record<string, string> = {
   "modern-cream":
     "bright sunlit warm cream matte packaging with crisp bold geometric sans-serif typography, joyful modern flat-vector botanical/ingredient illustration, vibrant coral, emerald and marigold accents, Araku / Blue Bottle / Third Wave flagship aesthetic",
   "kraft-topo":
-    "authentic crinkled natural unbleached kraft paper packaging with black fine-line topographic contours, bold rust-red horizontal label block, crisp minimalist modern typography, tactile organic folds and creases",
+    "natural unbleached matte kraft paper packaging with subtle blind-embossed botanical leaf border, deep forest-green minimalist emblem plaque, clean crisp modern serif typography, authentic tactile paper grain",
   "navy-copper":
     "deep matte midnight-navy packaging with intricate metallic copper-gold woodcut botanical engraving illustration along the lower half, refined editorial serif typography, luxury specialty boutique feel",
   "emerald-crest":
