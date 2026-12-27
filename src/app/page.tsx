@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { StudioWorkbench } from "@/components/pack/StudioWorkbench";
+import { PackagingShowcaseApp } from "@/components/pack/PackagingShowcaseApp";
 
 export const metadata: Metadata = {
-  title: "WingsForShare — 3D Packaging Studio",
+  title: "WingsForShare — Commercial Packaging Design from ₹99",
   description:
-    "Design your 3D packaging, upload artwork or logo, preview live, pay via direct UPI (from ₹99), and download watermark-free 4K renders, proof sheets, SVG dielines, .GLB 3D models & payment invoices.",
+    "Browse commercial AI packaging designs for Coffee, Tea, Jelly, Chocolate, Skincare, Drinks & Spices. Sign up, start at ₹99 for your clean Front Design, and upgrade step-by-step to the ₹499 Full Launch Pack or ₹799 Brand Combo.",
 };
 
 export default function Home() {
-  return <StudioWorkbench />;
+  return <PackagingShowcaseApp />;
 }
