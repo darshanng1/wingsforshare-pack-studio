@@ -20,6 +20,7 @@ import {
   applyThemeToLayeredDoc,
   composeLayeredCanvas,
   createStarterLayeredDoc,
+  generatePackagingDesigns,
   LAYERED_THEME_PRESETS,
   makeLayerId,
   type CanvasSide,
@@ -207,6 +208,7 @@ export function LayeredCanvasEditor({
     const sideLayers = doc.layers.filter((l) => l.side === side);
     for (let i = sideLayers.length - 1; i >= 0; i--) {
       const el = sideLayers[i];
+      if (el.type === "motif") continue; // background illustration should never steal text/logo clicks
       let hw = 0.14;
       let hh = 0.06;
       if (el.type === "rect") {
@@ -320,11 +322,44 @@ export function LayeredCanvasEditor({
   };
 
   const sideLayers = doc.layers.filter((l) => l.side === side);
+  const generatedConcepts = generatePackagingDesigns({
+    brandName,
+    subtitle,
+    weightText,
+    labelLang,
+    bgImageUrl: doc.bgImageUrl ?? null,
+  });
 
   return (
     <div className="flex h-full w-full flex-col gap-3 overflow-y-auto bg-[#ece6dc] p-3 text-[#171412] lg:flex-row lg:overflow-hidden lg:p-4">
       {/* Center Drag-and-Drop Artboard */}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {/* 1-Click Packaging Design Generator Strip */}
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-black/10 bg-[#171412] px-3 py-2 text-white shadow-sm">
+          <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#ff9b75]">
+            Design Generator
+          </span>
+          {generatedConcepts.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                commitChange(c.doc);
+                setSelectedId(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-[#e85a2a] hover:bg-white hover:text-[#171412]"
+            >
+              <span
+                className="h-3 w-3 shrink-0 rounded-full border border-white/30"
+                style={{
+                  background: `linear-gradient(135deg, ${c.swatch[0]} 33%, ${c.swatch[1]} 33% 66%, ${c.swatch[2]} 66%)`,
+                }}
+              />
+              {c.name}
+            </button>
+          ))}
+        </div>
+
         {/* Top Toolbar */}
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-black/10 bg-white px-3 py-2 shadow-sm">
           <div className="flex rounded-full border border-black/15 p-0.5 text-[11px] font-bold">
@@ -1013,9 +1048,11 @@ export function LayeredCanvasEditor({
                         ? "Brand Logo"
                         : el.type === "barcode"
                           ? `Barcode ${el.code}`
-                          : el.type === "rect"
-                            ? "Banner / Frame"
-                            : "Divider Line"}
+                          : el.type === "motif"
+                            ? `Art (${el.kind})`
+                            : el.type === "rect"
+                              ? "Banner / Frame"
+                              : "Divider Line"}
                 </span>
               </button>
             ))}

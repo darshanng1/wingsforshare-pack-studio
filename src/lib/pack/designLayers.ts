@@ -3,6 +3,7 @@ import { getLangMeta, type LabelLang } from "./languages";
 export type CanvasSide = "front" | "back";
 export type LogoLayerPlate = "none" | "white" | "dark" | "gold";
 export type BadgeKind = "veg" | "nonveg" | "seal" | "pill";
+export type MotifKind = "arch-crest" | "sunburst-hills" | "wave-pop" | "art-deco" | "botanical-corners";
 
 export interface BaseLayer {
   id: string;
@@ -65,13 +66,24 @@ export interface RectLayer extends BaseLayer {
   opacity?: number; // 0.05..1
 }
 
+export interface MotifLayer extends BaseLayer {
+  type: "motif";
+  kind: MotifKind;
+  scale: number; // 0.5..1.5
+  color: string;
+  color2?: string;
+  color3?: string;
+  opacity?: number;
+}
+
 export type DesignLayer =
   | TextLayer
   | LogoLayer
   | BadgeLayer
   | BarcodeLayer
   | DividerLayer
-  | RectLayer;
+  | RectLayer
+  | MotifLayer;
 
 export interface LayeredDesignDoc {
   enabled: boolean;
@@ -79,7 +91,8 @@ export interface LayeredDesignDoc {
   bgColor2?: string;
   bgGradient?: boolean;
   bgImageUrl?: string | null;
-  bgDim?: number; // 0..0.65 overlay for readability
+  bgDim?: number;
+  paperGrain?: boolean;
   layers: DesignLayer[];
 }
 
@@ -158,6 +171,7 @@ export function applyThemeToLayeredDoc(
     bgGradient: true,
     layers: doc.layers.map((l) => {
       if (l.type === "divider") return { ...l, color: preset.gold };
+      if (l.type === "motif") return { ...l, color: preset.gold };
       if (l.type === "rect" && l.color === "transparent") return { ...l, borderColor: preset.gold };
       if (l.type === "rect" && l.color !== "transparent") {
         return { ...l, color: preset.bannerBg, borderColor: preset.gold };
@@ -165,8 +179,8 @@ export function applyThemeToLayeredDoc(
       if (l.type === "badge" && l.kind === "seal") {
         return { ...l, bgColor: preset.gold, color: "#141210" };
       }
-      if (l.type === "text" && l.y < 0.4) return { ...l, color: preset.titleColor };
-      if (l.type === "text" && l.y >= 0.45 && l.y <= 0.58 && !l.bgColor) {
+      if (l.type === "text" && l.y < 0.4 && !l.bgColor) return { ...l, color: preset.titleColor };
+      if (l.type === "text" && l.y >= 0.45 && l.y <= 0.6 && !l.bgColor) {
         return { ...l, color: preset.subtitleColor };
       }
       return l;
@@ -178,20 +192,598 @@ export function makeLayerId(prefix = "el"): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/**
- * Rich, 100% editable commercial starter layout (front + back) so users
- * never start from an intimidating blank canvas.
- */
 function isLightHex(hex: string): boolean {
   const clean = hex.replace("#", "").trim();
   if (clean.length !== 6) return false;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.58;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.58;
 }
 
+function buildBackPanelLayers(params: {
+  brand: string;
+  weight: string;
+  lang: LabelLang;
+  textColor: string;
+  mutedColor: string;
+  accent: string;
+  cardBg: string;
+  cardInk: string;
+}): DesignLayer[] {
+  const { brand, lang, textColor, mutedColor, accent, cardBg, cardInk } = params;
+  return [
+    {
+      id: makeLayerId("bmotif"),
+      side: "back",
+      type: "motif",
+      kind: "botanical-corners",
+      x: 0.5,
+      y: 0.5,
+      scale: 1,
+      color: accent,
+      opacity: 0.55,
+    },
+    {
+      id: makeLayerId("btitle"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.13,
+      text: brand,
+      fontSize: 52,
+      color: textColor,
+      fontWeight: 900,
+      align: "center",
+      lang,
+      uppercase: lang === "en",
+      serif: true,
+    },
+    {
+      id: makeLayerId("bdiv"),
+      side: "back",
+      type: "divider",
+      x: 0.5,
+      y: 0.2,
+      width: 0.72,
+      thickness: 3,
+      color: accent,
+    },
+    {
+      id: makeLayerId("bcard"),
+      side: "back",
+      type: "rect",
+      x: 0.5,
+      y: 0.36,
+      width: 0.84,
+      height: 0.24,
+      color: cardBg,
+      borderColor: accent,
+      radius: 18,
+      opacity: 0.96,
+    },
+    {
+      id: makeLayerId("bing"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.3,
+      text: "INGREDIENTS & QUALITY",
+      fontSize: 22,
+      color: cardInk,
+      fontWeight: 900,
+      align: "center",
+      lang: "en",
+      uppercase: true,
+    },
+    {
+      id: makeLayerId("bing2"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.37,
+      text: "100% Selected Natural Produce\nZero Artificial Colours · Small Batch",
+      fontSize: 22,
+      color: cardInk,
+      fontWeight: 600,
+      align: "center",
+      lang: "en",
+    },
+    {
+      id: makeLayerId("bstore"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.53,
+      text: "Store in a cool, dry airtight container away from sunlight.",
+      fontSize: 20,
+      color: mutedColor,
+      fontWeight: 400,
+      align: "center",
+      lang: "en",
+    },
+    {
+      id: makeLayerId("bmrp"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.61,
+      text: "MRP ₹____ (Incl. of all taxes) · Best before 12 months",
+      fontSize: 21,
+      color: cardInk,
+      bgColor: cardBg,
+      fontWeight: 700,
+      align: "center",
+      lang: "en",
+    },
+    {
+      id: makeLayerId("bfssai"),
+      side: "back",
+      type: "text",
+      x: 0.5,
+      y: 0.69,
+      text: "FSSAI Lic. No.: YOUR LICENSE NO.",
+      fontSize: 21,
+      color: accent,
+      fontWeight: 700,
+      align: "center",
+      lang: "en",
+    },
+    {
+      id: makeLayerId("bbc"),
+      side: "back",
+      type: "barcode",
+      x: 0.5,
+      y: 0.83,
+      code: "8901234567890",
+      scale: 0.98,
+      color: "#141210",
+    },
+  ];
+}
+
+export interface GeneratedDesignConcept {
+  id: string;
+  name: string;
+  tagline: string;
+  swatch: [string, string, string];
+  doc: LayeredDesignDoc;
+}
+
+/**
+ * Generates 4 genuinely distinct, modern, agency-grade, 100% EDITABLE layered
+ * Front + Back packaging concepts tailored to the user's brand, copy & regional language.
+ */
+export function generatePackagingDesigns(params?: {
+  brandName?: string;
+  subtitle?: string;
+  weightText?: string;
+  labelLang?: LabelLang;
+  bgImageUrl?: string | null;
+}): GeneratedDesignConcept[] {
+  const lang: LabelLang = params?.labelLang ?? "en";
+  const brand = (params?.brandName || "COORG ESTATE").trim();
+  const sub = (params?.subtitle || "Degree Filter Coffee").trim();
+  const weight = (params?.weightText || "250 g").trim();
+  const bgImg = params?.bgImageUrl ?? null;
+
+  // 1. SUNLIT MODERN POP (Warm cream stock, golden sunburst + emerald & terracotta rolling hills)
+  const sunlit: LayeredDesignDoc = {
+    enabled: true,
+    bgColor: "#faf4e6",
+    bgColor2: "#f1e6cf",
+    bgGradient: true,
+    bgImageUrl: bgImg,
+    bgDim: 0,
+    paperGrain: true,
+    layers: [
+      {
+        id: makeLayerId("motif"),
+        side: "front",
+        type: "motif",
+        kind: "sunburst-hills",
+        x: 0.5,
+        y: 0.78,
+        scale: 1,
+        color: "#006b4f",
+        color2: "#d94b1e",
+        color3: "#f0a500",
+        opacity: 1,
+      },
+      { id: makeLayerId("logo"), side: "front", type: "logo", x: 0.5, y: 0.13, scale: 0.88, plate: "none" },
+      {
+        id: makeLayerId("eye"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.25,
+        text: "FRESH SMALL BATCH",
+        fontSize: 21,
+        color: "#006b4f",
+        fontWeight: 700,
+        align: "center",
+        lang: "en",
+        uppercase: true,
+      },
+      {
+        id: makeLayerId("brand"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.34,
+        text: brand,
+        fontSize: 88,
+        color: "#151916",
+        fontWeight: 900,
+        align: "center",
+        lang,
+        uppercase: lang === "en",
+      },
+      {
+        id: makeLayerId("sub"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.45,
+        text: sub,
+        fontSize: 48,
+        color: "#d94b1e",
+        fontWeight: 700,
+        align: "center",
+        lang,
+      },
+      { id: makeLayerId("div"), side: "front", type: "divider", x: 0.5, y: 0.51, width: 0.24, thickness: 5, color: "#006b4f" },
+      {
+        id: makeLayerId("seal"),
+        side: "front",
+        type: "badge",
+        kind: "seal",
+        x: 0.82,
+        y: 0.62,
+        scale: 0.85,
+        text: "100%\nPURE",
+        color: "#ffffff",
+        bgColor: "#006b4f",
+      },
+      { id: makeLayerId("veg"), side: "front", type: "badge", kind: "veg", x: 0.14, y: 0.9, scale: 0.85, color: "#15803d", bgColor: "#ffffff" },
+      {
+        id: makeLayerId("wt"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.9,
+        text: `NET ${weight}`,
+        fontSize: 32,
+        color: "#faf4e6",
+        bgColor: "rgba(0,0,0,0.28)",
+        fontWeight: 700,
+        align: "center",
+        lang,
+      },
+      ...buildBackPanelLayers({
+        brand,
+        weight,
+        lang,
+        textColor: "#151916",
+        mutedColor: "#4a463d",
+        accent: "#006b4f",
+        cardBg: "#ffffff",
+        cardInk: "#151916",
+      }),
+    ],
+  };
+
+  // 2. HERITAGE ARCH CREST (Peacock Teal & Brushed Gold arched window with botanical leaves)
+  const heritage: LayeredDesignDoc = {
+    enabled: true,
+    bgColor: "#144954",
+    bgColor2: "#0a272f",
+    bgGradient: true,
+    bgImageUrl: bgImg,
+    bgDim: bgImg ? 0.22 : 0,
+    paperGrain: true,
+    layers: [
+      {
+        id: makeLayerId("motif"),
+        side: "front",
+        type: "motif",
+        kind: "arch-crest",
+        x: 0.5,
+        y: 0.5,
+        scale: 1,
+        color: "#d4af64",
+        color2: "#f5efe0",
+        opacity: 1,
+      },
+      { id: makeLayerId("logo"), side: "front", type: "logo", x: 0.5, y: 0.14, scale: 0.85, plate: "white" },
+      {
+        id: makeLayerId("brand"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.29,
+        text: brand,
+        fontSize: 78,
+        color: "#f5efe0",
+        fontWeight: 900,
+        align: "center",
+        lang,
+        uppercase: lang === "en",
+        serif: true,
+      },
+      {
+        id: makeLayerId("sub"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.55,
+        text: sub,
+        fontSize: 46,
+        color: "#144954",
+        fontWeight: 700,
+        align: "center",
+        lang,
+      },
+      {
+        id: makeLayerId("notes"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.63,
+        text: "ARTISAN CRAFT · FINEST ORIGIN",
+        fontSize: 20,
+        color: "#574d3b",
+        fontWeight: 600,
+        align: "center",
+        lang: "en",
+        uppercase: true,
+      },
+      {
+        id: makeLayerId("seal"),
+        side: "front",
+        type: "badge",
+        kind: "seal",
+        x: 0.8,
+        y: 0.78,
+        scale: 0.82,
+        text: "EST.\n2026",
+        color: "#141210",
+        bgColor: "#d4af64",
+      },
+      { id: makeLayerId("veg"), side: "front", type: "badge", kind: "veg", x: 0.15, y: 0.87, scale: 0.82, color: "#15803d", bgColor: "#ffffff" },
+      {
+        id: makeLayerId("wt"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.87,
+        text: `NET ${weight}`,
+        fontSize: 32,
+        color: "#f5efe0",
+        fontWeight: 700,
+        align: "center",
+        lang,
+      },
+      ...buildBackPanelLayers({
+        brand,
+        weight,
+        lang,
+        textColor: "#f5efe0",
+        mutedColor: "rgba(245,239,224,0.8)",
+        accent: "#d4af64",
+        cardBg: "#f5efe0",
+        cardInk: "#144954",
+      }),
+    ],
+  };
+
+  // 3. SUPERMARKET BOLD WAVE POP (Electric Cobalt + Sunshine Yellow + Coral Ribbon)
+  const wavePop: LayeredDesignDoc = {
+    enabled: true,
+    bgColor: "#ff5c28",
+    bgColor2: "#d92b4b",
+    bgGradient: true,
+    bgImageUrl: bgImg,
+    bgDim: bgImg ? 0.18 : 0,
+    paperGrain: false,
+    layers: [
+      {
+        id: makeLayerId("motif"),
+        side: "front",
+        type: "motif",
+        kind: "wave-pop",
+        x: 0.5,
+        y: 0.62,
+        scale: 1,
+        color: "#ffda3a",
+        color2: "#fffaf0",
+        color3: "#1d4ed8",
+        opacity: 1,
+      },
+      { id: makeLayerId("logo"), side: "front", type: "logo", x: 0.5, y: 0.12, scale: 0.85, plate: "white" },
+      {
+        id: makeLayerId("pill"),
+        side: "front",
+        type: "badge",
+        kind: "pill",
+        x: 0.5,
+        y: 0.23,
+        scale: 0.9,
+        text: "BESTSELLER",
+        color: "#141210",
+        bgColor: "#ffda3a",
+      },
+      {
+        id: makeLayerId("brand"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.35,
+        text: brand,
+        fontSize: 94,
+        color: "#ffffff",
+        fontWeight: 900,
+        align: "center",
+        lang,
+        uppercase: lang === "en",
+        rotation: -3,
+      },
+      {
+        id: makeLayerId("sub"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.58,
+        text: sub,
+        fontSize: 52,
+        color: "#1d4ed8",
+        fontWeight: 900,
+        align: "center",
+        lang,
+      },
+      {
+        id: makeLayerId("tag"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.67,
+        text: "BOLD FLAVOUR · ZERO PRESERVATIVES",
+        fontSize: 21,
+        color: "#171412",
+        fontWeight: 700,
+        align: "center",
+        lang: "en",
+      },
+      { id: makeLayerId("veg"), side: "front", type: "badge", kind: "veg", x: 0.14, y: 0.9, scale: 0.85, color: "#15803d", bgColor: "#ffffff" },
+      {
+        id: makeLayerId("wt"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.9,
+        text: weight,
+        fontSize: 36,
+        color: "#ffffff",
+        bgColor: "#1d4ed8",
+        fontWeight: 900,
+        align: "center",
+        lang,
+      },
+      ...buildBackPanelLayers({
+        brand,
+        weight,
+        lang,
+        textColor: "#ffffff",
+        mutedColor: "rgba(255,255,255,0.88)",
+        accent: "#ffda3a",
+        cardBg: "#fffaf0",
+        cardInk: "#171412",
+      }),
+    ],
+  };
+
+  // 4. LUXURY ART-DECO FOIL (Obsidian / Royal Navy + Copper-Gold Geometric Diamond Frame)
+  const artDeco: LayeredDesignDoc = {
+    enabled: true,
+    bgColor: "#171b24",
+    bgColor2: "#0a0c11",
+    bgGradient: true,
+    bgImageUrl: bgImg,
+    bgDim: bgImg ? 0.28 : 0,
+    paperGrain: true,
+    layers: [
+      {
+        id: makeLayerId("motif"),
+        side: "front",
+        type: "motif",
+        kind: "art-deco",
+        x: 0.5,
+        y: 0.5,
+        scale: 1,
+        color: "#e2a96e",
+        color2: "#f5efe6",
+        opacity: 1,
+      },
+      { id: makeLayerId("logo"), side: "front", type: "logo", x: 0.5, y: 0.17, scale: 0.85, plate: "gold" },
+      {
+        id: makeLayerId("brand"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.34,
+        text: brand,
+        fontSize: 80,
+        color: "#e2a96e",
+        fontWeight: 900,
+        align: "center",
+        lang,
+        uppercase: lang === "en",
+        serif: true,
+      },
+      { id: makeLayerId("div"), side: "front", type: "divider", x: 0.5, y: 0.43, width: 0.42, thickness: 3, color: "#e2a96e" },
+      {
+        id: makeLayerId("sub"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.52,
+        text: sub,
+        fontSize: 44,
+        color: "#f5efe6",
+        fontWeight: 600,
+        align: "center",
+        lang,
+      },
+      {
+        id: makeLayerId("notes"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.72,
+        text: "SIGNATURE RESERVE EDITION",
+        fontSize: 20,
+        color: "#e2a96e",
+        fontWeight: 600,
+        align: "center",
+        lang: "en",
+        uppercase: true,
+      },
+      { id: makeLayerId("veg"), side: "front", type: "badge", kind: "veg", x: 0.17, y: 0.84, scale: 0.8, color: "#15803d", bgColor: "#ffffff" },
+      {
+        id: makeLayerId("wt"),
+        side: "front",
+        type: "text",
+        x: 0.5,
+        y: 0.84,
+        text: `NET ${weight}`,
+        fontSize: 30,
+        color: "#f5efe6",
+        fontWeight: 600,
+        align: "center",
+        lang,
+      },
+      ...buildBackPanelLayers({
+        brand,
+        weight,
+        lang,
+        textColor: "#e2a96e",
+        mutedColor: "rgba(245,239,224,0.72)",
+        accent: "#e2a96e",
+        cardBg: "rgba(255,255,255,0.08)",
+        cardInk: "#f5efe6",
+      }),
+    ],
+  };
+
+  return [
+    { id: "sunlit", name: "Sunlit Pop", tagline: "Cream · Sunburst · Hills", swatch: ["#faf4e6", "#006b4f", "#d94b1e"], doc: sunlit },
+    { id: "heritage", name: "Arch Crest", tagline: "Peacock Teal · Gold Arch", swatch: ["#144954", "#d4af64", "#f5efe0"], doc: heritage },
+    { id: "wave-pop", name: "Bold Wave", tagline: "Coral · Yellow · Cobalt", swatch: ["#ff5c28", "#ffda3a", "#1d4ed8"], doc: wavePop },
+    { id: "art-deco", name: "Noir Foil", tagline: "Obsidian · Copper Diamond", swatch: ["#171b24", "#e2a96e", "#f5efe6"], doc: artDeco },
+  ];
+}
+
+/** Starter doc defaults to our sharpest modern Sunlit Botanical Pop / Heritage Arch Crest. */
 export function createStarterLayeredDoc(params?: {
   brandName?: string;
   subtitle?: string;
@@ -201,242 +793,18 @@ export function createStarterLayeredDoc(params?: {
   secondaryHex?: string;
   bgImageUrl?: string | null;
 }): LayeredDesignDoc {
-  const lang: LabelLang = params?.labelLang ?? "en";
-  // Ensure the starter pack base always has rich dark contrast so ivory typography pops sharply!
-  const rawAccent = params?.accentHex || "#144954";
-  const accent = isLightHex(rawAccent) ? "#144954" : rawAccent;
-  const gold = params?.secondaryHex || "#d4af64";
-  const brand = (params?.brandName || "COORG ESTATE").trim();
-  const sub = (params?.subtitle || "Degree Filter Coffee").trim();
-  const weight = (params?.weightText || "250 g").trim();
-
-  const layers: DesignLayer[] = [
-    // FRONT — framed commercial label layout
-    {
-      id: makeLayerId("rect"),
-      side: "front",
-      type: "rect",
-      x: 0.5,
-      y: 0.5,
-      width: 0.88,
-      height: 0.86,
-      color: "transparent",
-      borderColor: gold,
-      radius: 26,
-      opacity: 0.9,
-    },
-    {
-      id: makeLayerId("rect"),
-      side: "front",
-      type: "rect",
-      x: 0.5,
-      y: 0.54,
-      width: 0.92,
-      height: 0.24,
-      color: "#f7f3eb",
-      borderColor: gold,
-      radius: 0,
-      opacity: 0.96,
-    },
-    {
-      id: makeLayerId("logo"),
-      side: "front",
-      type: "logo",
-      x: 0.5,
-      y: 0.16,
-      scale: 0.95,
-      plate: "white",
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "front",
-      type: "text",
-      x: 0.5,
-      y: 0.31,
-      text: brand,
-      fontSize: 82,
-      color: "#f7f3eb",
-      fontWeight: 900,
-      align: "center",
-      lang,
-      uppercase: lang === "en",
-      serif: true,
-    },
-    {
-      id: makeLayerId("div"),
-      side: "front",
-      type: "divider",
-      x: 0.5,
-      y: 0.39,
-      width: 0.32,
-      thickness: 4,
-      color: gold,
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "front",
-      type: "text",
-      x: 0.5,
-      y: 0.52,
-      text: sub,
-      fontSize: 50,
-      color: "#144954",
-      fontWeight: 700,
-      align: "center",
-      lang,
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "front",
-      type: "text",
-      x: 0.5,
-      y: 0.61,
-      text: "SMALL BATCH · PREMIUM QUALITY",
-      fontSize: 22,
-      color: "#3f3a34",
-      fontWeight: 600,
-      align: "center",
-      lang: "en",
-      uppercase: true,
-    },
-    {
-      id: makeLayerId("badge"),
-      side: "front",
-      type: "badge",
-      kind: "seal",
-      x: 0.8,
-      y: 0.77,
-      scale: 0.9,
-      text: "100%\nPURE",
-      color: "#171412",
-      bgColor: gold,
-    },
-    {
-      id: makeLayerId("badge"),
-      side: "front",
-      type: "badge",
-      kind: "veg",
-      x: 0.16,
-      y: 0.85,
-      scale: 0.9,
-      color: "#15803d",
-      bgColor: "#ffffff",
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "front",
-      type: "text",
-      x: 0.5,
-      y: 0.85,
-      text: `NET ${weight}`,
-      fontSize: 34,
-      color: "#f7f3eb",
-      bgColor: "rgba(0,0,0,0.35)",
-      fontWeight: 700,
-      align: "center",
-      lang,
-    },
-
-    // BACK — ready-to-print nutrition / compliance / barcode layout
-    {
-      id: makeLayerId("txt"),
-      side: "back",
-      type: "text",
-      x: 0.5,
-      y: 0.15,
-      text: brand,
-      fontSize: 54,
-      color: "#f7f3eb",
-      fontWeight: 900,
-      align: "center",
-      lang,
-      uppercase: lang === "en",
-      serif: true,
-    },
-    {
-      id: makeLayerId("div"),
-      side: "back",
-      type: "divider",
-      x: 0.5,
-      y: 0.22,
-      width: 0.72,
-      thickness: 3,
-      color: gold,
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "back",
-      type: "text",
-      x: 0.5,
-      y: 0.31,
-      text: "INGREDIENTS: 100% Selected Natural Produce",
-      fontSize: 26,
-      color: "#f7f3eb",
-      fontWeight: 600,
-      align: "center",
-      lang: "en",
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "back",
-      type: "text",
-      x: 0.5,
-      y: 0.42,
-      text: "Store in a cool, dry airtight place away from direct sunlight.",
-      fontSize: 22,
-      color: "rgba(247,243,235,0.8)",
-      fontWeight: 400,
-      align: "center",
-      lang: "en",
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "back",
-      type: "text",
-      x: 0.5,
-      y: 0.55,
-      text: "MRP ₹____  (Incl. of all taxes)  ·  Best before 12 months",
-      fontSize: 24,
-      color: "#171412",
-      bgColor: "#f7f3eb",
-      fontWeight: 700,
-      align: "center",
-      lang: "en",
-    },
-    {
-      id: makeLayerId("txt"),
-      side: "back",
-      type: "text",
-      x: 0.5,
-      y: 0.65,
-      text: "FSSAI Lic. No.: YOUR LICENSE NO.",
-      fontSize: 22,
-      color: gold,
-      fontWeight: 700,
-      align: "center",
-      lang: "en",
-    },
-    {
-      id: makeLayerId("bc"),
-      side: "back",
-      type: "barcode",
-      x: 0.5,
-      y: 0.81,
-      code: "8901234567890",
-      scale: 1,
-      color: "#141210",
-    },
-  ];
-
-  return {
-    enabled: true,
-    bgColor: accent,
-    bgColor2: "#0a272f",
-    bgGradient: true,
-    bgImageUrl: params?.bgImageUrl ?? null,
-    bgDim: 0.18,
-    layers,
-  };
+  const concepts = generatePackagingDesigns(params);
+  // If user selected a dark rich preset color, open Heritage Arch Crest; else vibrant Sunlit Pop!
+  const raw = params?.accentHex || "";
+  if (raw && !isLightHex(raw)) {
+    const doc = concepts[1].doc;
+    return {
+      ...doc,
+      bgColor: raw,
+      bgColor2: "#09181d",
+    };
+  }
+  return concepts[0].doc;
 }
 
 function roundRectPath(
@@ -455,6 +823,185 @@ function roundRectPath(
   ctx.arcTo(x, y + h, x, y, rad);
   ctx.arcTo(x, y, x + w, y, rad);
   ctx.closePath();
+}
+
+function drawLeaf(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  len: number,
+  angle: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.45, -len * 0.34, len, 0);
+  ctx.quadraticCurveTo(len * 0.45, len * 0.34, 0, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMotif(
+  ctx: CanvasRenderingContext2D,
+  el: MotifLayer,
+  width: number,
+  height: number,
+) {
+  ctx.globalAlpha = el.opacity ?? 1;
+  const hw = width / 2;
+  const hh = height / 2;
+
+  if (el.kind === "sunburst-hills") {
+    const hillTop = -hh * 0.25;
+    // Golden sunburst semicircle + crisp editorial rays
+    ctx.save();
+    ctx.translate(0, -height * 0.08);
+    ctx.fillStyle = el.color3 || "#f0a500";
+    ctx.beginPath();
+    ctx.arc(0, 0, width * 0.16, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = el.color3 || "#f0a500";
+    ctx.lineWidth = width * 0.008;
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI + (i / 8) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * width * 0.19, Math.sin(a) * width * 0.19);
+      ctx.lineTo(Math.cos(a) * width * 0.26, Math.sin(a) * width * 0.26);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Rolling terracotta hill
+    ctx.fillStyle = el.color2 || "#d94b1e";
+    ctx.beginPath();
+    ctx.moveTo(-hw, height * 0.35);
+    ctx.lineTo(-hw, hillTop + height * 0.04);
+    ctx.bezierCurveTo(-hw * 0.3, hillTop - height * 0.1, hw * 0.3, hillTop + height * 0.14, hw, hillTop + height * 0.02);
+    ctx.lineTo(hw, height * 0.35);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground deep emerald hill
+    ctx.fillStyle = el.color || "#006b4f";
+    ctx.beginPath();
+    ctx.moveTo(-hw, height * 0.35);
+    ctx.lineTo(-hw, hillTop + height * 0.14);
+    ctx.bezierCurveTo(-hw * 0.25, hillTop + height * 0.02, hw * 0.25, hillTop + height * 0.22, hw, hillTop + height * 0.1);
+    ctx.lineTo(hw, height * 0.35);
+    ctx.closePath();
+    ctx.fill();
+  } else if (el.kind === "arch-crest") {
+    const fw = width * 0.86;
+    const fh = height * 0.86;
+    // Outer double gold foil border
+    ctx.strokeStyle = el.color || "#d4af64";
+    ctx.lineWidth = width * 0.006;
+    roundRectPath(ctx, -fw / 2, -fh / 2, fw, fh, width * 0.03);
+    ctx.stroke();
+    ctx.lineWidth = width * 0.0025;
+    roundRectPath(ctx, -fw / 2 + width * 0.018, -fh / 2 + width * 0.018, fw - width * 0.036, fh - width * 0.036, width * 0.02);
+    ctx.stroke();
+
+    // Central arched ivory window plaque
+    const aw = width * 0.72;
+    const ah = height * 0.34;
+    const ay = height * 0.05;
+    ctx.fillStyle = el.color2 || "#f5efe0";
+    ctx.beginPath();
+    ctx.arc(0, ay - ah * 0.1, aw * 0.34, Math.PI, 0);
+    ctx.lineTo(aw / 2, ay - ah * 0.1);
+    ctx.lineTo(aw / 2, ay + ah * 0.48);
+    ctx.lineTo(-aw / 2, ay + ah * 0.48);
+    ctx.lineTo(-aw / 2, ay - ah * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = el.color || "#d4af64";
+    ctx.lineWidth = width * 0.005;
+    ctx.stroke();
+
+    // Botanical gold leaf sprigs flanking the arch
+    const lx = aw * 0.38;
+    const ly = ay - ah * 0.25;
+    for (let i = 0; i < 3; i++) {
+      drawLeaf(ctx, -lx - i * width * 0.018, ly + i * height * 0.025, width * 0.055, -2.2 + i * 0.35, el.color || "#d4af64");
+      drawLeaf(ctx, lx + i * width * 0.018, ly + i * height * 0.025, width * 0.055, -0.9 - i * 0.35, el.color || "#d4af64");
+    }
+  } else if (el.kind === "wave-pop") {
+    // Yellow energetic pop burst behind middle
+    ctx.fillStyle = el.color || "#ffda3a";
+    ctx.beginPath();
+    ctx.ellipse(0, -height * 0.16, width * 0.44, height * 0.16, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bold cream middle wave sweeping across the pouch
+    ctx.fillStyle = el.color2 || "#fffaf0";
+    ctx.beginPath();
+    ctx.moveTo(-hw, -height * 0.12);
+    ctx.bezierCurveTo(-hw * 0.4, -height * 0.2, hw * 0.4, -height * 0.04, hw, -height * 0.12);
+    ctx.lineTo(hw, height * 0.16);
+    ctx.bezierCurveTo(hw * 0.4, height * 0.22, -hw * 0.4, height * 0.08, -hw, height * 0.16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Deep cobalt lower grounding band
+    ctx.fillStyle = el.color3 || "#1d4ed8";
+    ctx.beginPath();
+    ctx.moveTo(-hw, height * 0.18);
+    ctx.bezierCurveTo(-hw * 0.4, height * 0.1, hw * 0.4, height * 0.26, hw, height * 0.18);
+    ctx.lineTo(hw, height * 0.45);
+    ctx.lineTo(-hw, height * 0.45);
+    ctx.closePath();
+    ctx.fill();
+  } else if (el.kind === "art-deco") {
+    const fw = width * 0.84;
+    const fh = height * 0.86;
+    ctx.strokeStyle = el.color || "#e2a96e";
+    ctx.lineWidth = width * 0.005;
+    roundRectPath(ctx, -fw / 2, -fh / 2, fw, fh, 0);
+    ctx.stroke();
+
+    // Art-deco geometric diamond centerpiece behind subtitle
+    const dr = width * 0.25;
+    ctx.save();
+    ctx.translate(0, height * 0.12);
+    ctx.lineWidth = width * 0.004;
+    ctx.beginPath();
+    ctx.moveTo(0, -dr);
+    ctx.lineTo(dr, 0);
+    ctx.lineTo(0, dr);
+    ctx.lineTo(-dr, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.lineWidth = width * 0.002;
+    ctx.beginPath();
+    ctx.moveTo(0, -dr * 0.72);
+    ctx.lineTo(dr * 0.72, 0);
+    ctx.lineTo(0, dr * 0.72);
+    ctx.lineTo(-dr * 0.72, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    // Corner stepped chevrons
+    const cs = width * 0.07;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+      const cx = sx * (fw / 2);
+      const cy = sy * (fh / 2);
+      ctx.fillStyle = el.color || "#e2a96e";
+      ctx.fillRect(cx - sx * cs, cy - sy * width * 0.008, sx * cs, sy * width * 0.008);
+      ctx.fillRect(cx - sx * width * 0.008, cy - sy * cs, sx * width * 0.008, sy * cs);
+    });
+  } else {
+    // botanical-corners
+    [[-1, -1, 0.7], [1, -1, 2.4], [1, 1, -2.4], [-1, 1, -0.7]].forEach(([sx, sy, a]) => {
+      drawLeaf(ctx, sx * width * 0.42, sy * height * 0.42, width * 0.08, a, el.color || "#d4af64");
+      drawLeaf(ctx, sx * width * 0.38, sy * height * 0.44, width * 0.06, a + 0.4, el.color || "#d4af64");
+    });
+  }
 }
 
 function drawBarcode(
@@ -479,7 +1026,6 @@ function drawBarcode(
   ctx.fillStyle = color;
   let x = cx - innerW / 2;
   const unit = innerW / (digits.length * 6 + 6);
-  // Start guard
   ctx.fillRect(x, barTop, unit, barH + bh * 0.06);
   ctx.fillRect(x + unit * 2, barTop, unit, barH + bh * 0.06);
   x += unit * 4;
@@ -513,10 +1059,6 @@ export interface ComposeLayeredOptions {
   showGuides?: { vCenter?: boolean; hCenter?: boolean };
 }
 
-/**
- * Renders a layered design document deterministically at ANY resolution
- * (preview canvas, 1536×1920 3D texture, or 4K print export).
- */
 export function composeLayeredCanvas(
   ctx: CanvasRenderingContext2D,
   opts: ComposeLayeredOptions,
@@ -535,9 +1077,19 @@ export function composeLayeredCanvas(
     grad.addColorStop(1, doc.bgColor2);
     ctx.fillStyle = grad;
   } else {
-    ctx.fillStyle = doc.bgColor || "#144954";
+    ctx.fillStyle = doc.bgColor || "#faf4e6";
   }
   ctx.fillRect(0, 0, width, height);
+
+  // Subtle tactile paper fiber grain (makes prints look real & rich!)
+  if (doc.paperGrain) {
+    ctx.fillStyle = "rgba(0,0,0,0.018)";
+    for (let i = 0; i < 420; i++) {
+      const gx = ((i * 197) % 997) / 997 * width;
+      const gy = ((i * 353) % 991) / 991 * height;
+      ctx.fillRect(gx, gy, 2 * unit, 2 * unit);
+    }
+  }
 
   // Optional clean text-free background image
   if (bgImage && bgImage.naturalWidth > 0) {
@@ -553,7 +1105,6 @@ export function composeLayeredCanvas(
     }
   }
 
-  // Layers 1..N (filtered by side, exact z-order)
   const sideLayers = doc.layers.filter((l) => l.side === side);
   for (const el of sideLayers) {
     const cx = el.x * width;
@@ -566,7 +1117,11 @@ export function composeLayeredCanvas(
     let selW = 120 * unit;
     let selH = 60 * unit;
 
-    if (el.type === "rect") {
+    if (el.type === "motif") {
+      drawMotif(ctx, el, width * el.scale, height * el.scale);
+      selW = width * 0.4;
+      selH = height * 0.25;
+    } else if (el.type === "rect") {
       const rw = el.width * width;
       const rh = el.height * height;
       selW = rw;
@@ -618,14 +1173,13 @@ export function composeLayeredCanvas(
         }
         ctx.drawImage(logoImage, -lw / 2, -lh / 2, lw, lh);
       } else if (selectedId !== null) {
-        // Editor placeholder when no logo uploaded yet
-        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.strokeStyle = "rgba(128,128,128,0.55)";
         ctx.setLineDash([8 * unit, 6 * unit]);
         ctx.lineWidth = 2.5 * unit;
         roundRectPath(ctx, -selW / 2, -selH / 2, selW, selH, 14 * unit);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.fillStyle = "rgba(128,128,128,0.85)";
         ctx.font = `700 ${Math.round(18 * unit)}px "DM Sans", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -694,9 +1248,10 @@ export function composeLayeredCanvas(
     } else if (el.type === "text") {
       const langMeta = getLangMeta(el.lang);
       const display = el.uppercase ? el.text.toUpperCase() : el.text;
-      const fontFam = el.serif && (el.lang ?? "en") === "en"
-        ? '"Cormorant Garamond", Georgia, serif'
-        : langMeta.fontFamily;
+      const fontFam =
+        el.serif && (el.lang ?? "en") === "en"
+          ? '"Cormorant Garamond", Georgia, serif'
+          : langMeta.fontFamily;
       const fsize = Math.max(12, el.fontSize * unit);
       ctx.font = `${el.fontWeight ?? 700} ${fsize}px ${fontFam}`;
       const maxTextW = width * 0.86;
@@ -725,8 +1280,7 @@ export function composeLayeredCanvas(
       });
     }
 
-    // Selection bounding box (editor canvas only!)
-    if (selectedId && el.id === selectedId) {
+    if (selectedId && el.id === selectedId && el.type !== "motif") {
       ctx.strokeStyle = "#e85a2a";
       ctx.lineWidth = 4 * unit;
       ctx.setLineDash([12 * unit, 8 * unit]);
@@ -736,7 +1290,6 @@ export function composeLayeredCanvas(
     ctx.restore();
   }
 
-  // Magnetic snap guidelines
   if (showGuides?.vCenter) {
     ctx.strokeStyle = "rgba(232,90,42,0.85)";
     ctx.lineWidth = 2.5 * unit;
@@ -754,7 +1307,6 @@ export function composeLayeredCanvas(
     ctx.stroke();
   }
 
-  // Print safe-zone guides
   if (showSafeZones) {
     ctx.strokeStyle = "rgba(56,189,248,0.85)";
     ctx.lineWidth = 3 * unit;
