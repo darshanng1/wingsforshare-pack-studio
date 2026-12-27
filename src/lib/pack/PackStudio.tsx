@@ -94,6 +94,7 @@ export interface PackStudioHandle {
   exportFlatArtwork: (side: "front" | "back", watermark?: boolean) => void;
   captureThumbnail: () => string | null;
   goToPreset: (preset: CameraPresetId) => void;
+  zoomBy: (factor: number) => void;
   resetView: () => void;
 }
 
@@ -275,10 +276,10 @@ const CAMERA_PRESETS: Record<
   CameraPresetId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  hero: { pos: [1.75, 2.05, 7.15], target: [0, 1.18, 0] },
-  front: { pos: [0, 1.25, 7.4], target: [0, 1.18, 0] },
-  back: { pos: [0, 1.25, -7.4], target: [0, 1.18, 0] },
-  top: { pos: [0.3, 7.2, 2.8], target: [0, 1.1, 0] },
+  hero: { pos: [1.5, 1.85, 5.9], target: [0, 1.18, 0] },
+  front: { pos: [0, 1.24, 6.1], target: [0, 1.18, 0] },
+  back: { pos: [0, 1.24, -6.1], target: [0, 1.18, 0] },
+  top: { pos: [0.3, 6.8, 2.5], target: [0, 1.12, 0] },
 };
 
 export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
@@ -304,6 +305,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
     const apiRef = useRef<{
       apply: () => void;
       goToPreset: (preset: CameraPresetId) => void;
+      zoomBy: (factor: number) => void;
       resetView: () => void;
       exportPng: (options?: ExportPngOptions) => void;
       exportProofSheet: (watermark?: boolean) => void;
@@ -418,6 +420,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         apiRef.current?.exportFlatArtwork(side, wm),
       captureThumbnail: () => apiRef.current?.captureThumbnail() ?? null,
       goToPreset: (p: CameraPresetId) => apiRef.current?.goToPreset(p),
+      zoomBy: (factor: number) => apiRef.current?.zoomBy(factor),
       resetView: () => apiRef.current?.resetView(),
     }));
 
@@ -480,7 +483,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(...CAMERA_PRESETS[presetRef.current].target);
       controls.enableZoom = enableZoomRef.current;
-      controls.minDistance = 2.6;
+      controls.minDistance = 2.0;
       controls.maxDistance = 12;
       controls.enablePan = false;
       controls.enableDamping = true;
@@ -775,6 +778,17 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
         link.remove();
       };
 
+      const zoomBy = (factor: number) => {
+        const offset = camera.position.clone().sub(controls.target);
+        const dist = offset.length();
+        const nextDist = Math.max(controls.minDistance, Math.min(controls.maxDistance, dist * factor));
+        offset.setLength(nextDist);
+        targetPos.copy(controls.target).add(offset);
+        targetLook.copy(controls.target);
+        transitionActive = true;
+        dirty = true;
+      };
+
       const resetView = () => {
         if (built) built.group.rotation.y = 0;
         goToPreset("hero");
@@ -1052,6 +1066,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
       apiRef.current = {
         apply,
         goToPreset,
+        zoomBy,
         resetView,
         exportPng,
         exportProofSheet,

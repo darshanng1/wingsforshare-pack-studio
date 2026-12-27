@@ -532,7 +532,56 @@ function drawPhotoRetailLabel(
       ctx.fillText(badgeText, cx, eyeY + 1, bw - 28);
     }
 
-    // Hero brand title with subtle depth so letters pop sharply off glossy photography
+    // Signature top foil trim strip matching back panel + pop-up roaster corner seal on coffee pouches
+    if (isCoffeePouch) {
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, width, 22);
+
+      // Subtle open editorial gold corner brackets (frames hero without a sticker border!)
+      ctx.strokeStyle = `${accent}cc`;
+      ctx.lineWidth = 4;
+      const bLen = 78;
+      const bi = 72;
+      // Top-left & top-right (below valve zone)
+      const bt = 352;
+      ctx.beginPath();
+      ctx.moveTo(bi, bt + bLen);
+      ctx.lineTo(bi, bt);
+      ctx.lineTo(bi + bLen, bt);
+      ctx.moveTo(width - bi - bLen, bt);
+      ctx.lineTo(width - bi, bt);
+      ctx.lineTo(width - bi, bt + bLen);
+      ctx.stroke();
+
+      // Circular golden "ROASTER SEAL" stamp badge at upper-right for authentic shelf pop
+      const sx = width - 196;
+      const sy = 1090;
+      const sr = 88;
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pickContrastInk(accent);
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr - 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = pickContrastInk(accent);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 26px "IBM Plex Mono", monospace`;
+      ctx.fillText("FRESH", sx, sy - 20);
+      ctx.font = `800 24px "IBM Plex Mono", monospace`;
+      ctx.fillText("ROAST", sx, sy + 6);
+      ctx.font = `700 18px "IBM Plex Mono", monospace`;
+      ctx.fillText("BATCH 01", sx, sy + 32);
+      ctx.restore();
+    }
+
+    // Crisp brand title with subtle depth so letters pop sharply off glossy photography
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

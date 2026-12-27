@@ -40,6 +40,8 @@ import {
   Upload,
   User,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import type {
   CameraPresetId,
@@ -2797,6 +2799,36 @@ export function StudioWorkbench() {
                     {cam.label}
                   </button>
                 ))}
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-white/20" />
+                <button
+                  type="button"
+                  onClick={() => studioRef.current?.zoomBy(1.22)}
+                  aria-label="Zoom out"
+                  title="Zoom out"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => studioRef.current?.zoomBy(0.8)}
+                  aria-label="Zoom in"
+                  title="Zoom in"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpin(false);
+                    studioRef.current?.resetView();
+                  }}
+                  title="Reset zoom & angle"
+                  className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white/75 transition-colors hover:bg-white/15 hover:text-white"
+                >
+                  Fit
+                </button>
               </div>
 
               <div className="pointer-events-auto flex items-center gap-1.5">
