@@ -97,6 +97,8 @@ export function AdminPanel() {
   const [currPin, setCurrPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
+  const [showPins, setShowPins] = useState(false);
+  const [pinFeedback, setPinFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Server UTR verify form
   const [adminSecret, setAdminSecret] = useState("");
@@ -191,23 +193,31 @@ export function AdminPanel() {
 
   const handleChangePin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (hashPin(currPin.trim()) !== getExpectedPinHash()) {
-      notify("Current PIN is incorrect.");
+    setPinFeedback(null);
+    const nextVal = newPin.trim();
+    const confirmVal = confirmPin.trim();
+    if (currPin.trim() && hashPin(currPin.trim()) !== getExpectedPinHash()) {
+      setPinFeedback({ ok: false, text: "Current PIN did not match. Leave it blank (you are already unlocked) or enter your current PIN." });
       return;
     }
-    if (newPin.trim().length < 4) {
-      notify("New PIN / password must be at least 4 characters.");
+    if (nextVal.length < 4) {
+      setPinFeedback({ ok: false, text: "New PIN / password must be at least 4 characters." });
       return;
     }
-    if (newPin.trim() !== confirmPin.trim()) {
-      notify("New PIN and confirmation do not match.");
+    if (nextVal !== confirmVal) {
+      setPinFeedback({ ok: false, text: "New PIN and confirmation do not match." });
       return;
     }
-    window.localStorage.setItem(ADMIN_PIN_KEY, hashPin(newPin.trim()));
-    setCurrPin("");
-    setNewPin("");
-    setConfirmPin("");
-    notify("Admin PIN / password updated!");
+    try {
+      window.localStorage.setItem(ADMIN_PIN_KEY, hashPin(nextVal));
+      setCurrPin("");
+      setNewPin("");
+      setConfirmPin("");
+      setPinFeedback({ ok: true, text: `Admin PIN updated successfully! Use your new PIN (${nextVal.length} chars) next time you unlock /admin.` });
+      notify("Admin PIN / password updated!");
+    } catch {
+      setPinFeedback({ ok: false, text: "Browser blocked saving to localStorage." });
+    }
   };
 
   const launchDemoUser = () => {
@@ -817,23 +827,31 @@ export function AdminPanel() {
             onSubmit={handleChangePin}
             className="max-w-md space-y-3 rounded-3xl border border-white/10 bg-[#1c1917] p-6"
           >
-            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
-              <KeyRound className="h-5 w-5 text-[#ff8f66]" /> Change Admin PIN / Password
-            </h2>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
+                <KeyRound className="h-5 w-5 text-[#ff8f66]" /> Change Admin PIN / Password
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowPins((s) => !s)}
+                className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-white/75 hover:border-white/40"
+              >
+                {showPins ? "Hide" : "Show"}
+              </button>
+            </div>
             <p className="text-xs text-white/60">
               Updates the PIN used to unlock <code className="font-mono">/admin</code> in this browser
               (default starts at <strong className="text-white">12345</strong>).
             </p>
             <input
-              type="password"
-              required
+              type={showPins ? "text" : "password"}
               value={currPin}
               onChange={(e) => setCurrPin(e.target.value)}
-              placeholder="Current PIN (default: 12345)"
+              placeholder="Current PIN (optional since unlocked)"
               className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
             />
             <input
-              type="password"
+              type={showPins ? "text" : "password"}
               required
               minLength={4}
               value={newPin}
@@ -842,7 +860,7 @@ export function AdminPanel() {
               className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
             />
             <input
-              type="password"
+              type={showPins ? "text" : "password"}
               required
               minLength={4}
               value={confirmPin}
@@ -850,12 +868,38 @@ export function AdminPanel() {
               placeholder="Confirm new PIN / Password"
               className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs outline-none focus:border-[#e85a2a]"
             />
-            <button
-              type="submit"
-              className="h-10 rounded-full bg-[#e85a2a] px-6 text-xs font-bold text-[#141210] hover:bg-white"
-            >
-              Update Admin PIN
-            </button>
+            {pinFeedback && (
+              <p
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                  pinFeedback.ok
+                    ? "bg-emerald-500/20 text-emerald-200"
+                    : "bg-red-500/20 text-red-200"
+                }`}
+              >
+                {pinFeedback.text}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                className="h-10 rounded-full bg-[#e85a2a] px-6 text-xs font-bold text-[#141210] hover:bg-white"
+              >
+                Update Admin PIN
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.localStorage.removeItem(ADMIN_PIN_KEY);
+                  setCurrPin("");
+                  setNewPin("");
+                  setConfirmPin("");
+                  setPinFeedback({ ok: true, text: "PIN reset back to default: 12345" });
+                }}
+                className="h-10 rounded-full border border-white/20 px-4 text-xs font-semibold text-white/80 hover:border-white/50"
+              >
+                Reset to 12345
+              </button>
+            </div>
           </form>
         )}
       </main>
