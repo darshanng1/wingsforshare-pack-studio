@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brandlogo";
 import { DEMO_ACCOUNT, signInAsDemo } from "@/lib/pack/userStore";
-import { createStarterLayeredDoc } from "@/lib/pack/designLayers";
+import { createFullBleedArtDoc, createStarterLayeredDoc } from "@/lib/pack/designLayers";
 import { formatInr } from "@/lib/pack/services";
 
 const ADMIN_SESSION_KEY = "wfs.admin.session.v1";
@@ -873,12 +873,21 @@ export function AdminPanel() {
                               brandName: genBrand,
                               subtitle: genSubtitle,
                               weightText: genWeight,
-                              layeredDoc: createStarterLayeredDoc({
-                                brandName: genBrand,
-                                subtitle: genSubtitle,
-                                weightText: genWeight,
-                                bgImageUrl: genImage,
-                              }),
+                              accentHex: "#0f2e28",
+                              layeredDoc:
+                                genMode === "photo"
+                                  ? createFullBleedArtDoc({
+                                      imageUrl: genImage,
+                                      brandName: genBrand,
+                                      weightText: genWeight,
+                                      accentHex: "#0f2e28",
+                                    })
+                                  : createStarterLayeredDoc({
+                                      brandName: genBrand,
+                                      subtitle: genSubtitle,
+                                      weightText: genWeight,
+                                      bgImageUrl: genImage,
+                                    }),
                             }),
                           );
                         } catch {
@@ -888,9 +897,15 @@ export function AdminPanel() {
                       }}
                       className="inline-flex h-10 items-center justify-center rounded-full border border-white/20 px-4 text-xs font-semibold text-white hover:border-[#e85a2a]"
                     >
-                      Open in /studio
+                      {genMode === "photo" ? "Wrap Photo in /studio" : "Open in /studio"}
                     </button>
                   </div>
+                  {genMode === "photo" && (
+                    <p className="text-[11px] leading-relaxed text-amber-200/85">
+                      Tip: Full Mockup Photos are ready to download &amp; share as-is. For wrapping onto a 3D pouch without a pouch-inside-a-pouch look, switch to{" "}
+                      <strong>Clean Text-Free BG</strong>.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="text-center text-xs text-white/50">

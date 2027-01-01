@@ -783,6 +783,42 @@ export function generatePackagingDesigns(params?: {
   ];
 }
 
+/**
+ * Pure full-bleed artwork doc (ZERO front text/sun/wave layers) so a finished
+ * studio photo or uploaded flat design wraps cleanly with zero double-printing.
+ */
+export function createFullBleedArtDoc(params: {
+  imageUrl: string;
+  brandName?: string;
+  weightText?: string;
+  labelLang?: LabelLang;
+  accentHex?: string;
+}): LayeredDesignDoc {
+  const lang: LabelLang = params.labelLang ?? "en";
+  const brand = (params.brandName || "BRAND").trim();
+  const weight = (params.weightText || "250 g").trim();
+  const accent = params.accentHex || "#141210";
+  return {
+    enabled: true,
+    bgColor: accent,
+    bgColor2: accent,
+    bgGradient: false,
+    bgImageUrl: params.imageUrl,
+    bgDim: 0,
+    paperGrain: false,
+    layers: buildBackPanelLayers({
+      brand,
+      weight,
+      lang,
+      textColor: "#f5efe0",
+      mutedColor: "rgba(245,239,224,0.8)",
+      accent: "#d4af64",
+      cardBg: "#f5efe0",
+      cardInk: "#141210",
+    }),
+  };
+}
+
 /** Starter doc defaults to our sharpest modern Sunlit Botanical Pop / Heritage Arch Crest. */
 export function createStarterLayeredDoc(params?: {
   brandName?: string;
@@ -793,6 +829,80 @@ export function createStarterLayeredDoc(params?: {
   secondaryHex?: string;
   bgImageUrl?: string | null;
 }): LayeredDesignDoc {
+  // If a clean custom background photo is provided, skip opaque vector hills/waves
+  // so the photo shows cleanly behind crisp editable white typography.
+  if (params?.bgImageUrl) {
+    const lang: LabelLang = params.labelLang ?? "en";
+    const brand = (params.brandName || "COORG ESTATE").trim();
+    const sub = (params.subtitle || "Degree Filter Coffee").trim();
+    const weight = (params.weightText || "250 g").trim();
+    return {
+      enabled: true,
+      bgColor: "#141210",
+      bgColor2: "#0a0908",
+      bgGradient: false,
+      bgImageUrl: params.bgImageUrl,
+      bgDim: 0.28,
+      paperGrain: false,
+      layers: [
+        { id: makeLayerId("logo"), side: "front", type: "logo", x: 0.5, y: 0.14, scale: 0.85, plate: "white" },
+        {
+          id: makeLayerId("brand"),
+          side: "front",
+          type: "text",
+          x: 0.5,
+          y: 0.31,
+          text: brand,
+          fontSize: 82,
+          color: "#ffffff",
+          fontWeight: 900,
+          align: "center",
+          lang,
+          uppercase: lang === "en",
+          serif: true,
+        },
+        { id: makeLayerId("div"), side: "front", type: "divider", x: 0.5, y: 0.38, width: 0.2, thickness: 4, color: "#f2c14e" },
+        {
+          id: makeLayerId("sub"),
+          side: "front",
+          type: "text",
+          x: 0.5,
+          y: 0.44,
+          text: sub,
+          fontSize: 44,
+          color: "#f7f3eb",
+          fontWeight: 700,
+          align: "center",
+          lang,
+        },
+        { id: makeLayerId("veg"), side: "front", type: "badge", kind: "veg", x: 0.15, y: 0.88, scale: 0.82, color: "#15803d", bgColor: "#ffffff" },
+        {
+          id: makeLayerId("wt"),
+          side: "front",
+          type: "text",
+          x: 0.5,
+          y: 0.88,
+          text: `NET ${weight}`,
+          fontSize: 32,
+          color: "#faf4e6",
+          bgColor: "rgba(0,0,0,0.48)",
+          fontWeight: 700,
+          align: "center",
+          lang,
+        },
+        ...buildBackPanelLayers({
+          brand,
+          weight,
+          lang,
+          textColor: "#f5efe0",
+          mutedColor: "rgba(245,239,224,0.8)",
+          accent: "#d4af64",
+          cardBg: "#f5efe0",
+          cardInk: "#141210",
+        }),
+      ],
+    };
+  }
   const concepts = generatePackagingDesigns(params);
   // If user selected a dark rich preset color, open Heritage Arch Crest; else vibrant Sunlit Pop!
   const raw = params?.accentHex || "";
