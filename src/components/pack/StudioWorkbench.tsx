@@ -2989,7 +2989,7 @@ export function StudioWorkbench() {
               <button
                 type="button"
                 onClick={() => setViewMode("3d")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${
                   viewMode === "3d"
                     ? "bg-[#f4efe7] text-[#141210]"
                     : "text-white/70 hover:text-white"
@@ -3016,7 +3016,7 @@ export function StudioWorkbench() {
                   }
                   setViewMode("canvas");
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${
                   viewMode === "canvas"
                     ? "bg-accent text-[#141210]"
                     : "text-white/70 hover:text-white"
@@ -3027,7 +3027,7 @@ export function StudioWorkbench() {
               <button
                 type="button"
                 onClick={() => setViewMode("dieline")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${
                   viewMode === "dieline"
                     ? "bg-[#f4efe7] text-[#141210]"
                     : "text-white/70 hover:text-white"
@@ -3109,7 +3109,12 @@ export function StudioWorkbench() {
                 isPortrait={["pouch", "sachet", "tube", "carton", "hexbox", "bottle", "pump", "bag"].includes(
                   config.templateId,
                 )}
-                onChange={(nextDoc: LayeredDesignDoc) => patch({ layeredDoc: nextDoc })}
+                onChange={(nextDoc: LayeredDesignDoc) =>
+                  patch({
+                    layeredDoc: nextDoc,
+                    ...(nextDoc.enabled && nextDoc.bgColor ? { accentHex: nextDoc.bgColor } : {}),
+                  })
+                }
                 onUploadLogo={(dataUrl) => patch({ logoDataUrl: dataUrl })}
                 onQuickExport={(exportSide) => handleExportFlat(exportSide)}
               />

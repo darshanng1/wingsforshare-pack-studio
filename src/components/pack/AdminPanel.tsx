@@ -111,6 +111,18 @@ export function AdminPanel() {
   const [vResult, setVResult] = useState<string | null>(null);
   const [vBusy, setVBusy] = useState(false);
 
+  // Cloud vault / server readiness status
+  const [vaultStatus, setVaultStatus] = useState<{
+    serverAdminSecretReady: boolean;
+    serverAdminAuthenticated: boolean;
+    supabaseVaultReady: boolean;
+    resendEmailReady: boolean;
+    razorpayReady: boolean;
+  } | null>(null);
+  const [srvSecret, setSrvSecret] = useState("");
+  const [srvMsg, setSrvMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [srvBusy, setSrvBusy] = useState(false);
+
   const notify = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3500);
@@ -150,6 +162,95 @@ export function AdminPanel() {
     } catch {
       // ignore
     }
+    void fetch("/api/vault/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setVaultStatus(d);
+      })
+      .catch(() => null);
+  };
+
+  const exportVaultBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      source: "wingsforshare-pack-studio",
+      showcaseOrders: orders,
+      studioUnlocks: unlocks,
+      registeredUsersRaw: (() => {
+        try {
+          return JSON.parse(window.localStorage.getItem(USERS_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      })(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `wfs-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("Vault backup (.JSON) downloaded.");
+  };
+
+  const importVaultBackup = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}")) as {
+          showcaseOrders?: ShowcaseOrderRow[];
+          studioUnlocks?: StudioUnlockRow[];
+          registeredUsersRaw?: Record<string, unknown>;
+        };
+        if (Array.isArray(parsed.showcaseOrders)) {
+          window.localStorage.setItem(SHOWCASE_ORDERS_KEY, JSON.stringify(parsed.showcaseOrders));
+        }
+        if (Array.isArray(parsed.studioUnlocks)) {
+          window.localStorage.setItem(STUDIO_ORDERS_KEY, JSON.stringify(parsed.studioUnlocks));
+        }
+        if (parsed.registeredUsersRaw && typeof parsed.registeredUsersRaw === "object") {
+          window.localStorage.setItem(USERS_KEY, JSON.stringify(parsed.registeredUsersRaw));
+        }
+        refreshData();
+        notify("Vault backup restored cleanly.");
+      } catch {
+        notify("Invalid backup JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleServerAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSrvBusy(true);
+    setSrvMsg(null);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: srvSecret.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setSrvMsg({ ok: false, text: data.error || "Failed to authenticate." });
+      } else {
+        setSrvMsg({ ok: true, text: "Signed in with secure HttpOnly cookie (12h)." });
+        setSrvSecret("");
+        refreshData();
+      }
+    } catch {
+      setSrvMsg({ ok: false, text: "Could not reach /api/admin/auth." });
+    } finally {
+      setSrvBusy(false);
+    }
+  };
+
+  const handleServerAdminLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => null);
+    setSrvMsg({ ok: true, text: "Server admin session cleared." });
+    refreshData();
   };
 
   useEffect(() => {
@@ -502,6 +603,82 @@ export function AdminPanel() {
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Reset Local Test Data
                 </button>
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#1c1917] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+                    Cloud Vault &amp; Server Readiness
+                  </p>
+                  <h2 className="mt-1 text-base font-bold text-white">
+                    Live Backend Status &amp; Data Backup
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={exportVaultBackup}
+                    className="h-9 rounded-full border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white hover:border-emerald-400"
+                  >
+                    Download Backup (.JSON)
+                  </button>
+                  <label className="inline-flex h-9 cursor-pointer items-center rounded-full border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white hover:border-[#e85a2a]">
+                    Restore (.JSON)
+                    <input
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        importVaultBackup(e.target.files?.[0] ?? null);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    label: "Server Admin Auth",
+                    on: Boolean(vaultStatus?.serverAdminAuthenticated),
+                    hint: vaultStatus?.serverAdminSecretReady
+                      ? vaultStatus.serverAdminAuthenticated
+                        ? "HttpOnly cookie active"
+                        : "Sign in under Security tab"
+                      : "Set ADMIN_SECRET in Vercel",
+                  },
+                  {
+                    label: "Supabase Cloud Vault",
+                    on: Boolean(vaultStatus?.supabaseVaultReady),
+                    hint: vaultStatus?.supabaseVaultReady ? "Connected" : "See PHASE2_SETUP.md",
+                  },
+                  {
+                    label: "Invoice Email (Resend)",
+                    on: Boolean(vaultStatus?.resendEmailReady),
+                    hint: vaultStatus?.resendEmailReady ? "Connected" : "Set RESEND_API_KEY",
+                  },
+                  {
+                    label: "Razorpay Webhook",
+                    on: Boolean(vaultStatus?.razorpayReady),
+                    hint: vaultStatus?.razorpayReady ? "Connected" : "Optional (UPI active)",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-3 text-xs"
+                  >
+                    <p className="font-semibold text-white">{item.label}</p>
+                    <p
+                      className={`mt-1 text-[11px] font-medium ${
+                        item.on ? "text-emerald-300" : "text-amber-300/90"
+                      }`}
+                    >
+                      {item.on ? "● READY" : "○ Pending Env"} — {item.hint}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -866,6 +1043,7 @@ export function AdminPanel() {
 
         {/* SECURITY / CHANGE PIN */}
         {tab === "security" && (
+          <>
           <form
             onSubmit={handleChangePin}
             className="max-w-md space-y-3 rounded-3xl border border-white/10 bg-[#1c1917] p-6"
@@ -944,6 +1122,56 @@ export function AdminPanel() {
               </button>
             </div>
           </form>
+
+          <form
+            onSubmit={handleServerAdminLogin}
+            className="mt-5 max-w-md space-y-3 rounded-3xl border border-emerald-500/25 bg-[#1c1917] p-6"
+          >
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
+              <ShieldCheck className="h-5 w-5 text-emerald-300" /> Server Admin Session
+            </h2>
+            <p className="text-xs text-white/60">
+              Sign in with Vercel&apos;s <code className="font-mono">ADMIN_SECRET</code> to issue a
+              signed <strong>HttpOnly cookie</strong> for <code className="font-mono">/api/vault/*</code>{" "}
+              and <code className="font-mono">/api/email/invoice</code>.
+            </p>
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={srvSecret}
+              onChange={(e) => setSrvSecret(e.target.value)}
+              placeholder="Enter server ADMIN_SECRET (not 12345)"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white outline-none focus:border-emerald-400"
+            />
+            {srvMsg && (
+              <p
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                  srvMsg.ok ? "bg-emerald-500/20 text-emerald-200" : "bg-red-500/20 text-red-200"
+                }`}
+              >
+                {srvMsg.text}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={srvBusy || !srvSecret.trim()}
+                className="h-10 rounded-full bg-emerald-500 px-6 text-xs font-bold text-[#141210] hover:bg-emerald-400 disabled:opacity-50"
+              >
+                {srvBusy ? "Verifying…" : "Start Server Session"}
+              </button>
+              {vaultStatus?.serverAdminAuthenticated && (
+                <button
+                  type="button"
+                  onClick={handleServerAdminLogout}
+                  className="h-10 rounded-full border border-white/20 px-4 text-xs font-semibold text-white/80 hover:border-red-400"
+                >
+                  Clear Cookie
+                </button>
+              )}
+            </div>
+          </form>
+          </>
         )}
       </main>
 
