@@ -34,6 +34,10 @@
 }
 
 :root {
+  --font-anton: "Anton", Impact, sans-serif;
+  --font-rubik: "Rubik", "DM Sans", sans-serif;
+  --font-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-modern: "DM Sans", "Helvetica Neue", Arial, sans-serif;
   /* colorway "Beach" is the landing temper */
   --wash: #efe7da;
   --ink: #191410;

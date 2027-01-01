@@ -305,6 +305,14 @@ export function PricingPage() {
           </a>{" "}
           · {MERCHANT.phoneDisplay}
         </p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-[11px] text-ink/60">
+          <Link href="/privacy" className="underline hover:text-ink">Privacy Policy</Link>
+          <Link href="/terms" className="underline hover:text-ink">Terms &amp; License</Link>
+          <Link href="/refund" className="underline hover:text-ink">Refund Policy</Link>
+        </div>
+        <p className="mx-auto mt-2 max-w-2xl text-center text-[10px] text-ink/45">
+          Sample barcodes, badges &amp; nutrition text are editable templates. Verify FSSAI, GS1 barcode, MRP &amp; Legal Metrology declarations before commercial printing.
+        </p>
       </main>
     </div>
   );

@@ -1,0 +1,20 @@
+import type { MetadataRoute } from "next";
+import { absoluteUrl } from "@/lib/pack/siteConfig";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+  return [
+    { url: absoluteUrl("/"), lastModified: now, changeFrequency: "weekly", priority: 1.0 },
+    { url: absoluteUrl("/studio"), lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: absoluteUrl("/pricing"), lastModified: now, changeFrequency: "weekly", priority: 0.85 },
+    {
+      url: absoluteUrl("/services/3d-packaging-design"),
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    { url: absoluteUrl("/privacy"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: absoluteUrl("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: absoluteUrl("/refund"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+  ];
+}

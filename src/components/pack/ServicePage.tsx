@@ -558,8 +558,14 @@ export function ServicePage() {
             <Link href="/pricing" className="transition-colors hover:text-wash">
               Pricing
             </Link>
-            <Link href="/portal" className="transition-colors hover:text-wash">
-              Client Portal
+            <Link href="/privacy" className="transition-colors hover:text-wash">
+              Privacy
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-wash">
+              Terms
+            </Link>
+            <Link href="/refund" className="transition-colors hover:text-wash">
+              Refunds
             </Link>
             <a
               href={MERCHANT.website}

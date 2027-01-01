@@ -1248,7 +1248,7 @@ export function PackagingShowcaseApp() {
       </section>
 
       {/* ---------------- Clean Footer ---------------- */}
-      <footer className="border-t border-black/10 bg-[#f7f4ef] py-6 text-center text-xs text-black/60">
+      <footer className="border-t border-black/10 bg-[#f7f4ef] px-4 py-7 text-center text-xs text-black/60">
         <p>
           <strong>WingsForShare Digital Solutions</strong> · Direct UPI (
           <span className="font-mono">{MERCHANT.upiId}</span>) ·{" "}
@@ -1259,6 +1259,16 @@ export function PackagingShowcaseApp() {
           <a href={MERCHANT.website} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#171412]">
             wingsforshare.com
           </a>
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-black/65">
+          <Link href="/pricing" className="underline hover:text-[#171412]">Pricing</Link>
+          <Link href="/studio" className="underline hover:text-[#171412]">3D Studio</Link>
+          <Link href="/privacy" className="underline hover:text-[#171412]">Privacy Policy</Link>
+          <Link href="/terms" className="underline hover:text-[#171412]">Terms &amp; License</Link>
+          <Link href="/refund" className="underline hover:text-[#171412]">Refund Policy</Link>
+        </div>
+        <p className="mx-auto mt-2.5 max-w-2xl text-[10px] text-black/45">
+          Sample barcodes, badges &amp; nutrition text are editable templates. Please verify FSSAI, GS1 barcode, MRP &amp; Legal Metrology declarations before commercial print.
         </p>
       </footer>
 
