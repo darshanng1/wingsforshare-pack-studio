@@ -714,7 +714,7 @@ export const PackStudio = forwardRef<PackStudioHandle, PackStudioProps>(
               side: "back",
               width: fw,
               height: fh,
-              bgImage: layerBgRef.current,
+              bgImage: null,
               logoImage: logoImg,
               selectedId: null,
               showSafeZones,

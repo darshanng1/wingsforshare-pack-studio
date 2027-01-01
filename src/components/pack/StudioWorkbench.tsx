@@ -125,7 +125,7 @@ const PackStudio = dynamic(
   },
 );
 
-const AUTOSAVE_KEY = "wfs.studio.autosave.v6";
+const AUTOSAVE_KEY = "wfs.studio.autosave.v7";
 const HANDOFF_KEY = "wfs.studio.handoff";
 const ORDERS_KEY = "wfs.orders.v1";
 const CART_KEY = "wfs.studio.cart.v1";

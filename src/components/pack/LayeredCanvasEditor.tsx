@@ -154,7 +154,7 @@ export function LayeredCanvasEditor({
       side,
       width: canvasW,
       height: canvasH,
-      bgImage: bgImgRef.current,
+      bgImage: side === "front" ? bgImgRef.current : null,
       logoImage: logoImgRef.current,
       selectedId: selectedId ?? "__none__",
       showSafeZones: showSafe,
@@ -327,7 +327,7 @@ export function LayeredCanvasEditor({
     subtitle,
     weightText,
     labelLang,
-    bgImageUrl: doc.bgImageUrl ?? null,
+    bgImageUrl: null,
   });
 
   return (

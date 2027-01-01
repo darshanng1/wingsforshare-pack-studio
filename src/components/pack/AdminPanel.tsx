@@ -865,7 +865,27 @@ export function AdminPanel() {
                     </a>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
+                        let handoffImg = genImage;
+                        // Shrink large PNGs to JPEG q=0.9 so sessionStorage never silently drops the handoff
+                        if (genImage.length > 900_000) {
+                          handoffImg = await new Promise<string>((resolve) => {
+                            const img = new window.Image();
+                            img.onload = () => {
+                              const max = 1024;
+                              const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                              const c = document.createElement("canvas");
+                              c.width = Math.round(img.naturalWidth * scale);
+                              c.height = Math.round(img.naturalHeight * scale);
+                              const cx = c.getContext("2d");
+                              if (!cx) return resolve(genImage);
+                              cx.drawImage(img, 0, 0, c.width, c.height);
+                              resolve(c.toDataURL("image/jpeg", 0.9));
+                            };
+                            img.onerror = () => resolve(genImage);
+                            img.src = genImage;
+                          });
+                        }
                         try {
                           window.sessionStorage.setItem(
                             "wfs.studio.handoff",
@@ -877,7 +897,7 @@ export function AdminPanel() {
                               layeredDoc:
                                 genMode === "photo"
                                   ? createFullBleedArtDoc({
-                                      imageUrl: genImage,
+                                      imageUrl: handoffImg,
                                       brandName: genBrand,
                                       weightText: genWeight,
                                       accentHex: "#0f2e28",
@@ -886,14 +906,14 @@ export function AdminPanel() {
                                       brandName: genBrand,
                                       subtitle: genSubtitle,
                                       weightText: genWeight,
-                                      bgImageUrl: genImage,
+                                      bgImageUrl: handoffImg,
                                     }),
                             }),
                           );
+                          window.location.href = "/studio";
                         } catch {
-                          // ignore quota
+                          notify("Image too large for browser handoff — click Download Clean PNG and upload it inside /studio.");
                         }
-                        window.location.href = "/studio";
                       }}
                       className="inline-flex h-10 items-center justify-center rounded-full border border-white/20 px-4 text-xs font-semibold text-white hover:border-[#e85a2a]"
                     >

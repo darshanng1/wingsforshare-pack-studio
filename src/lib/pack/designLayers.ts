@@ -1201,8 +1201,8 @@ export function composeLayeredCanvas(
     }
   }
 
-  // Optional clean text-free background image
-  if (bgImage && bgImage.naturalWidth > 0) {
+  // Optional clean text-free background image (front panel only — never bleed under back barcode/nutrition)
+  if (side === "front" && bgImage && bgImage.naturalWidth > 0) {
     const iw = bgImage.naturalWidth;
     const ih = bgImage.naturalHeight;
     const scale = Math.max(width / iw, height / ih);
