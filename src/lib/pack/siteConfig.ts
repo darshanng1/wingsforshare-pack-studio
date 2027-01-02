@@ -6,7 +6,7 @@
  */
 const RAW_APP_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  "https://wingsforshare-pack-studio.vercel.app";
+  "https://pack.wingsforshare.com";
 
 export const APP_URL = RAW_APP_URL.replace(/\/+$/, "");
 

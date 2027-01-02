@@ -37,7 +37,7 @@ export function buildHtmlEmbedSnippet(params: {
   ></model-viewer>
   <footer>
     <span><strong>${safeBrand}</strong> · ${safeSub} (Drag to spin 360° · Scroll to zoom)</span>
-    <a href="https://wingsforshare-pack-studio.vercel.app" target="_blank" rel="noopener">Made with WingsForShare Pack Studio</a>
+    <a href="https://pack.wingsforshare.com" target="_blank" rel="noopener">Made with WingsForShare Pack Studio</a>
   </footer>
 </body>
 </html>
